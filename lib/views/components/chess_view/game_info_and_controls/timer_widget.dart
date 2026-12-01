@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,205 +9,286 @@ class TimerWidget extends StatelessWidget {
   final ValueListenable<Duration> timeLeft;
   final ValueListenable<int>? delayLeft;
   final bool isActive;
+  final bool isWhite;
   final String label;
   final AppTheme theme;
+  final int incrementSeconds;
+  final String timerMode;
 
   const TimerWidget({
-    Key? key,
+    super.key,
     required this.timeLeft,
     this.delayLeft,
     required this.isActive,
+    this.isWhite = true,
     required this.label,
     required this.theme,
-  }) : super(key: key);
+    this.incrementSeconds = 0,
+    this.timerMode = 'increment',
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: ValueListenableBuilder<Duration>(
-        valueListenable: timeLeft,
-        builder: (context, duration, child) {
-          final isLowTime = duration.inSeconds > 0 && duration.inSeconds <= 20;
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
 
-          // Resolve active theme colors or warning red
-          final activeColor =
-              isLowTime ? const Color(0xFFFC5C5C) : theme.lightTile;
-          final inactiveColor = theme.lightTile.withValues(alpha: 0.12);
-          final borderColor = isActive ? activeColor : inactiveColor;
+    final inner = ValueListenableBuilder<Duration>(
+      valueListenable: timeLeft,
+      builder: (context, duration, child) {
+        final isExpired = duration == Duration.zero;
+        final isLowTime = !isExpired && duration.inSeconds <= 20;
+        final isUrgent = isExpired || isLowTime;
 
-          final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+        // Resolve active theme colors or warning red
+        final activeColor =
+            isUrgent ? const Color(0xFFFC5C5C) : theme.lightTile;
+        final inactiveColor = theme.lightTile.withValues(alpha: 0.12);
+        final borderColor =
+            (isActive || isExpired) ? activeColor : inactiveColor;
 
-          final Color resolvedBgColor;
-          if (isActive) {
-            if (isLowTime) {
-              resolvedBgColor =
-                  isAndroid ? const Color(0x50FC5C5C) : const Color(0x28FC5C5C);
-            } else {
-              resolvedBgColor =
-                  isAndroid ? const Color(0x70201F1F) : const Color(0x36201F1F);
-            }
-          } else {
-            resolvedBgColor =
-                isAndroid ? const Color(0x30201F1F) : const Color(0x10201F1F);
-          }
+        final Color resolvedBgColor;
+        if (isExpired || (isActive && isLowTime)) {
+          resolvedBgColor =
+              isAndroid ? const Color(0x50FC5C5C) : const Color(0x28FC5C5C);
+        } else if (isActive) {
+          resolvedBgColor =
+              isAndroid ? const Color(0x70201F1F) : const Color(0x36201F1F);
+        } else {
+          resolvedBgColor =
+              isAndroid ? const Color(0x30201F1F) : const Color(0x10201F1F);
+        }
 
-          final containerContent = AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 66,
-            decoration: BoxDecoration(
-              color: resolvedBgColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: borderColor,
-                width: isActive ? 1.8 : 1.0,
-              ),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: activeColor.withValues(
-                          alpha: isLowTime ? 0.25 : 0.15,
-                        ),
-                        blurRadius: isLowTime ? 12 : 8,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : [],
+        final Color accentBarColor;
+        if (isExpired || (isActive && isLowTime)) {
+          accentBarColor = const Color(0xFFFC5C5C);
+        } else if (isActive) {
+          accentBarColor = theme.lightTile;
+        } else {
+          accentBarColor = Colors.transparent;
+        }
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 44,
+          decoration: BoxDecoration(
+            color: resolvedBgColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: borderColor,
+              width: (isActive || isExpired) ? 1.5 : 1.0,
             ),
-            child: Stack(
-              children: [
-                // Top Left Label + Active Indicator Dot
-                Positioned(
-                  top: 8,
-                  left: 12,
-                  right: 12,
+            boxShadow: isActive
+                ? [
+                    BoxShadow(
+                      color: activeColor.withValues(
+                        alpha: isLowTime ? 0.25 : 0.14,
+                      ),
+                      blurRadius: isLowTime ? 10 : 6,
+                      spreadRadius: 0.5,
+                    ),
+                  ]
+                : [],
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (isActive) ...[
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isLowTime
-                                ? const Color(0xFFFC5C5C)
-                                : theme.lightTile,
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isLowTime
-                                        ? const Color(0xFFFC5C5C)
-                                        : theme.lightTile)
-                                    .withValues(alpha: 0.5),
-                                blurRadius: 4,
-                                spreadRadius: 1,
+                      // Left cluster: color dot + label + optional inline mode badge
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _PieceColorDot(
+                                isWhite: isWhite,
+                                isActive: isActive,
                               ),
+                              const SizedBox(width: 6),
+                              Text(
+                                label.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.9,
+                                  height: 1.1,
+                                  color: (isActive || isExpired)
+                                      ? (isUrgent
+                                          ? const Color(0xFFFC5C5C)
+                                          : theme.lightTile)
+                                      : theme.lightTile.withValues(alpha: 0.50),
+                                ),
+                                maxLines: 1,
+                              ),
+                              _buildModeInlineBadge(isUrgent: isUrgent),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: delayLeft == null
-                            ? Text(
-                                label.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
-                                  color: isActive
-                                      ? (isLowTime
-                                          ? const Color(0xFFFC5C5C)
-                                          : theme.lightTile)
-                                      : theme.lightTile.withValues(alpha: 0.45),
-                                ),
-                              )
-                            : ValueListenableBuilder<int>(
-                                valueListenable: delayLeft!,
-                                builder: (context, delayVal, child) {
-                                  final showDelay = isActive && delayVal > 0;
-                                  final displayLabel = showDelay
-                                      ? '${label.toUpperCase()} [DELAY: ${(delayVal / 1000).toStringAsFixed(1)}s]'
-                                      : label.toUpperCase();
-                                  return Text(
-                                    displayLabel,
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.2,
-                                      color: isActive
-                                          ? (isLowTime
-                                              ? const Color(0xFFFC5C5C)
-                                              : theme.lightTile)
-                                          : theme.lightTile.withValues(
-                                              alpha: 0.45,
-                                            ),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  );
-                                },
-                              ),
+                      ),
+                      const SizedBox(width: 6),
+                      // Right cluster: tabular clock
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _durationToString(duration),
+                          style: TextStyle(
+                            fontSize: 17.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.3,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: isExpired
+                                ? const Color(0xFFFC5C5C)
+                                : isActive
+                                    ? (isLowTime
+                                        ? const Color(0xFFFC5C5C)
+                                        : const Color(0xFFE5E2E1))
+                                    : const Color(0x8C8D928C),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                // Centered Clock Display
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Text(
-                      _durationToString(duration),
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                        color: isActive
-                            ? (isLowTime
-                                ? const Color(0xFFFC5C5C)
-                                : const Color(0xFFE5E2E1))
-                            : const Color(0x8C8D928C),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-
-          if (isAndroid) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: containerContent,
-            );
-          }
-
-          return RepaintBoundary(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 8.0, sigmaY: 8.0),
-                child: containerContent,
               ),
-            ),
-          );
-        },
+              // Bottom Accent Bar
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 2,
+                  color: accentBarColor,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (isAndroid) {
+      return Expanded(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: inner,
+        ),
+      );
+    }
+
+    return Expanded(
+      child: RepaintBoundary(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8.0, sigmaY: 8.0),
+            child: inner,
+          ),
+        ),
       ),
     );
   }
 
+  Widget _buildModeInlineBadge({required bool isUrgent}) {
+    if (timerMode == 'delay' && delayLeft != null) {
+      return ValueListenableBuilder<int>(
+        valueListenable: delayLeft!,
+        builder: (context, delayVal, _) {
+          if (!isActive || delayVal <= 0) {
+            return const SizedBox.shrink();
+          }
+          final color = isUrgent ? const Color(0xFFFC5C5C) : theme.lightTile;
+          return Padding(
+            padding: const EdgeInsets.only(left: 5),
+            child: Text(
+              'DELAY ${(delayVal / 1000).toStringAsFixed(1)}s',
+              style: TextStyle(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+                height: 1.1,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: color.withValues(alpha: 0.9),
+              ),
+              maxLines: 1,
+            ),
+          );
+        },
+      );
+    }
+
+    if (timerMode == 'increment' && incrementSeconds > 0) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 5),
+        child: Text(
+          '+${incrementSeconds}s',
+          style: TextStyle(
+            fontSize: 8.5,
+            fontWeight: FontWeight.w700,
+            height: 1.1,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: theme.lightTile.withValues(alpha: isActive ? 0.65 : 0.35),
+          ),
+          maxLines: 1,
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
   String _durationToString(Duration duration) {
+    if (duration <= Duration.zero) {
+      return '00:00';
+    }
     if (duration.inHours > 0) {
-      String hours = duration.inHours.toString();
-      String minutes =
+      final hours = duration.inHours.toString();
+      final minutes =
           duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-      String seconds =
+      final seconds =
           duration.inSeconds.remainder(60).toString().padLeft(2, '0');
       return '$hours:$minutes:$seconds';
-    } else {
-      String minutes = duration.inMinutes.toString().padLeft(2, '0');
-      String seconds =
-          duration.inSeconds.remainder(60).toString().padLeft(2, '0');
-      return '$minutes:$seconds';
     }
+    if (duration.inSeconds < 20) {
+      final seconds = duration.inSeconds.toString().padLeft(2, '0');
+      final tenths = (duration.inMilliseconds % 1000) ~/ 100;
+      return '0:$seconds.$tenths';
+    }
+    final minutes = duration.inMinutes.toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+}
+
+class _PieceColorDot extends StatelessWidget {
+  final bool isWhite;
+  final bool isActive;
+
+  const _PieceColorDot({
+    required this.isWhite,
+    required this.isActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: isWhite ? const Color(0xFFF5F5F0) : const Color(0xFF1E1E1E),
+        border: Border.all(
+          color: isWhite
+              ? const Color(0x66000000)
+              : Color(isActive ? 0xCCF5F5F0 : 0x77F5F5F0),
+          width: 1.0,
+        ),
+      ),
+    );
   }
 }

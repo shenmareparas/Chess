@@ -8,9 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../model/app_model.dart';
 import '../model/app_themes.dart';
 import '../model/player.dart';
-import 'chess_board.dart';
 import 'chess_notation_service.dart';
-import 'chess_piece.dart';
 import 'move_calculation/move_classes/move.dart';
 import 'shared_functions.dart';
 
@@ -80,26 +78,6 @@ class ChessgroundAdapter {
     return rank * 8 + square.file;
   }
 
-  /// Converts a `dartchess` [dc.Role] to an internal [ChessPieceType].
-  static ChessPieceType? roleToPieceType(dc.Role? role) {
-    switch (role) {
-      case dc.Role.queen:
-        return ChessPieceType.queen;
-      case dc.Role.rook:
-        return ChessPieceType.rook;
-      case dc.Role.bishop:
-        return ChessPieceType.bishop;
-      case dc.Role.knight:
-        return ChessPieceType.knight;
-      case dc.Role.king:
-        return ChessPieceType.king;
-      case dc.Role.pawn:
-        return ChessPieceType.pawn;
-      case null:
-        return null;
-    }
-  }
-
   /// Builds the [GameData] snapshot consumed by [ChessboardController].
   static GameData buildGameData(AppModel appModel) {
     final controller = appModel.gameController;
@@ -158,27 +136,10 @@ class ChessgroundAdapter {
   }
 
   /// Translates a `chessground` [dc.NormalMove] into internal `(fromTile, toTile)`
-  /// coordinates, converting standard UCI castling (`e1g1` -> king-captures-rook `60 -> 63`)
-  /// so [ChessBoard.push] recognizes it.
-  static (int, int) chessgroundMoveToInternalTiles(
-    dc.NormalMove move,
-    ChessBoard board,
-  ) {
-    final int fromTile = squareToTile(move.from);
-    int toTile = squareToTile(move.to);
-
-    final movingPiece = board.tiles[fromTile];
-    if (movingPiece != null && movingPiece.type == ChessPieceType.king) {
-      if (fromTile == 60) {
-        if (toTile == 62) toTile = 63; // White O-O
-        if (toTile == 58) toTile = 56; // White O-O-O
-      } else if (fromTile == 4) {
-        if (toTile == 6) toTile = 7; // Black O-O
-        if (toTile == 2) toTile = 0; // Black O-O-O
-      }
-    }
-
-    return (fromTile, toTile);
+  /// coordinates. Castling normalization (`e1g1` -> `60 -> 63`) is handled in
+  /// [GameController.executeMove].
+  static (int, int) chessgroundMoveToRawTiles(dc.NormalMove move) {
+    return (squareToTile(move.from), squareToTile(move.to));
   }
 
   /// Maps [AppModel.isBoardInverted] to `chessground` board [dc.Side] orientation.

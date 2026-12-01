@@ -34,6 +34,19 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   late final AnimationController _rotationController;
   late final Animation<double> _rotationTurns;
   late bool _lastInverted;
+  String? _loadedPieceTheme;
+  (
+    Object?,
+    int,
+    int,
+    Object?,
+    Object,
+    int?,
+    bool,
+    bool,
+    bool,
+    Object
+  )? _lastBoardSignature;
 
   @override
   void initState() {
@@ -47,6 +60,7 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     _rotationTurns = Tween<double>(begin: 0.5, end: 0.0).animate(
       CurvedAnimation(parent: _rotationController, curve: Curves.easeInOut),
     );
+    _lastBoardSignature = _boardSignature(widget.appModel);
     _controller = ChessboardController(
       game: ChessgroundAdapter.buildGameData(widget.appModel),
     );
@@ -54,7 +68,27 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     _ensurePieceThemeLoaded(widget.appModel.pieceTheme);
   }
 
+  (Object?, int, int, Object?, Object, int?, bool, bool, bool, Object)
+      _boardSignature(
+    AppModel appModel,
+  ) {
+    return (
+      appModel.gameController,
+      appModel.boardMoveCount,
+      appModel.moveMetaList.length,
+      appModel.latestMove,
+      appModel.turn,
+      appModel.historyViewIndex,
+      appModel.gameOver,
+      appModel.promotionRequested,
+      appModel.showHints,
+      appModel.playerSide,
+    );
+  }
+
   void _ensurePieceThemeLoaded(String pieceTheme) {
+    if (_loadedPieceTheme == pieceTheme) return;
+    _loadedPieceTheme = pieceTheme;
     ChessgroundAdapter.preloadPieceTheme(pieceTheme).then((_) {
       if (mounted) setState(() {});
     });
@@ -95,10 +129,13 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   void _onAppModelChanged() {
     if (!mounted) return;
     _ensurePieceThemeLoaded(widget.appModel.pieceTheme);
-    final bool shouldAnimate = !widget.appModel.snapNextBoardUpdate;
-    widget.appModel.snapNextBoardUpdate = false;
+    final bool shouldAnimate = !widget.appModel.consumeSnapNextBoardUpdate();
     _checkBoardRotation();
-    _syncController(animate: shouldAnimate);
+    final sig = _boardSignature(widget.appModel);
+    if (sig != _lastBoardSignature) {
+      _lastBoardSignature = sig;
+      _syncController(animate: shouldAnimate);
+    }
     setState(() {});
   }
 
@@ -121,51 +158,29 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   }
 
   void _handleMove(dc.Move move, {bool? viaDragAndDrop}) {
-    final controller = widget.appModel.gameController;
-    if (controller == null || move is! dc.NormalMove) return;
+    if (move is! dc.NormalMove) return;
 
     final (
       fromTile,
       toTile,
-    ) = ChessgroundAdapter.chessgroundMoveToInternalTiles(
-      move,
-      controller.board,
-    );
+    ) = ChessgroundAdapter.chessgroundMoveToRawTiles(move);
 
     // autoQueenPromotion is enabled on ChessboardSettings solely to suppress
-    // chessground's inline PromotionSelector; passing promotionType: null
-    // triggers the GlassPanel PromotionDialog.
-    controller.executeMove(fromTile, toTile, promotionType: null);
+    // chessground's inline PromotionSelector; AppModel passes promotionType: null
+    // to trigger the GlassPanel PromotionDialog.
+    widget.appModel.executeBoardMove(fromTile, toTile);
   }
 
   void _handleTouchedSquare(dc.Square square) {
-    final appModel = widget.appModel;
-    final controller = appModel.gameController;
-    if (controller == null ||
-        appModel.gameOver ||
-        appModel.isAIsTurn ||
-        appModel.historyViewIndex != null) {
-      return;
-    }
-
     final tile = ChessgroundAdapter.squareToTile(square);
-    final piece = controller.board.tiles[tile];
-    if (piece != null && piece.player == appModel.turn) {
-      final moves = controller.board.movesForPiece(piece);
-      if (moves.isEmpty) {
-        controller.triggerWarningTile(tile);
-      } else {
-        appModel.haptic.selection();
-      }
-    }
+    widget.appModel.onBoardSquareTouched(tile);
   }
 
   @override
   Widget build(BuildContext context) {
     final appModel = widget.appModel;
-    final warningTile = appModel.gameController?.warningTile;
-    final checkHintTile =
-        appModel.showHints ? appModel.gameController?.checkHintTile : null;
+    final warningTile = appModel.warningTile;
+    final checkHintTile = appModel.showHints ? appModel.checkHintTile : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {

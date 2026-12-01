@@ -24,97 +24,18 @@ class GameController {
   static final _random = math.Random();
 
   CancelableOperation? aiOperation;
-  List<int> validMoves = [];
-  ChessPiece? selectedPiece;
   int? checkHintTile;
   int? warningTile;
   Move? latestMove;
 
   GameController(this.appModel);
 
-  // ── Piece Selection ──
-
-  /// Routing logic for a board tap at [tile].
-  ///
-  /// Called by the Flame view after it converts a touch position to a tile
-  /// index. Contains all tap-routing decisions so the view stays logic-free.
-  ///
-  /// Guards:
-  /// - No input while it's the AI's turn (unless the game is already over).
-  /// - Deselect: tapping the already-selected piece clears selection.
-  /// - Re-select: tapping a friendly piece swaps selection (or moves if valid).
-  /// - Move: tapping any other tile forwards to [movePiece].
-  void handleTap(int tile) {
-    if (!appModel.gameOver && appModel.isAIsTurn) return;
-    final touchedPiece = board.tiles[tile];
-    if (touchedPiece == selectedPiece) {
-      // Deselect: tap the already-selected piece again.
-      validMoves = [];
-      selectedPiece = null;
-      appModel.haptic.selection();
-    } else if (selectedPiece != null &&
-        touchedPiece != null &&
-        touchedPiece.player == selectedPiece?.player) {
-      // Tap a friendly piece while another is selected.
-      if (validMoves.contains(tile)) {
-        movePiece(tile);
-      } else {
-        validMoves = [];
-        selectPiece(touchedPiece);
-      }
-    } else if (selectedPiece == null) {
-      // No piece selected — try to select this one.
-      selectPiece(touchedPiece);
-    } else {
-      // A piece is selected — try to move to this tile.
-      movePiece(tile);
-    }
-  }
-
-  void selectPiece(ChessPiece? piece) {
-    if (piece != null) {
-      if (piece.player == appModel.turn) {
-        selectedPiece = piece;
-        if (selectedPiece != null) {
-          validMoves = board.movesForPiece(piece);
-        }
-        if (validMoves.isEmpty) {
-          selectedPiece = null;
-          warningTile = piece.tile;
-          appModel.haptic.warning();
-          appModel.update();
-          Future.delayed(const Duration(milliseconds: 500), () {
-            if (warningTile == piece.tile) {
-              warningTile = null;
-              appModel.update();
-            }
-          });
-        } else {
-          appModel.haptic.selection();
-        }
-      }
-    }
-  }
-
-  void movePiece(int tile) {
-    if (validMoves.contains(tile)) {
-      validMoves = [];
-      var meta = board.push(
-        Move(selectedPiece?.tile ?? 0, tile),
-        getMeta: true,
-      );
-      appModel.audio.playMovedSound();
-      if (meta.promotion) {
-        appModel.requestPromotion();
-      }
-      _moveCompletion(meta, changeTurn: !meta.promotion);
-    } else if (selectedPiece != null) {
-      appModel.haptic.warning();
-    }
-  }
+  // ── Board Input & Move Execution ──
 
   /// Executes a move initiated from the `chessground` board widget.
   ///
+  /// Normalizes standard UCI castling coordinates (`e1g1` -> king-captures-rook
+  /// `60 -> 63`) so [ChessBoard.push] recognizes castling moves.
   /// When [promotionType] is provided (inline selector), promotion completes
   /// immediately without triggering the modal dialog. When `null` on a pawn
   /// promotion, [appModel.requestPromotion] is triggered for the GlassPanel UI.
@@ -122,12 +43,21 @@ class GameController {
     if (!appModel.gameOver && appModel.isAIsTurn) return;
     if (appModel.historyViewIndex != null) return;
 
-    validMoves = [];
-    selectedPiece = null;
+    int normalizedToTile = toTile;
+    final movingPiece = board.tiles[fromTile];
+    if (movingPiece != null && movingPiece.type == ChessPieceType.king) {
+      if (fromTile == 60) {
+        if (toTile == 62) normalizedToTile = 63; // White O-O
+        if (toTile == 58) normalizedToTile = 56; // White O-O-O
+      } else if (fromTile == 4) {
+        if (toTile == 6) normalizedToTile = 7; // Black O-O
+        if (toTile == 2) normalizedToTile = 0; // Black O-O-O
+      }
+    }
 
     final move = Move(
       fromTile,
-      toTile,
+      normalizedToTile,
       promotionType: promotionType ?? ChessPieceType.promotion,
     );
     final meta = board.push(move, getMeta: true);
@@ -143,6 +73,20 @@ class GameController {
         appModel.requestPromotion();
       }
       _moveCompletion(meta, changeTurn: !meta.promotion);
+    }
+  }
+
+  /// Handles touching a board square: triggers selection haptic if the piece
+  /// has legal moves, or flashes the red warning tile if it has none.
+  void handleTouchedSquare(int tile) {
+    final piece = board.tiles[tile];
+    if (piece != null && piece.player == appModel.turn) {
+      final moves = board.movesForPiece(piece);
+      if (moves.isEmpty) {
+        triggerWarningTile(tile);
+      } else {
+        appModel.haptic.selection();
+      }
     }
   }
 
@@ -209,7 +153,6 @@ class GameController {
             !appModel.isAIsTurn ||
             appModel.historyViewIndex != null) return;
 
-        validMoves = [];
         var meta = board.push(randomMove, getMeta: true);
         appModel.audio.playMovedSound();
         _moveCompletion(meta, changeTurn: !meta.promotion);
@@ -232,7 +175,6 @@ class GameController {
           appModel.gameOver) {
         appModel.endGame();
       } else {
-        validMoves = [];
         var meta = board.push(move, getMeta: true);
         appModel.audio.playMovedSound();
         _moveCompletion(meta, changeTurn: !meta.promotion);
@@ -294,8 +236,6 @@ class GameController {
   }
 
   void _undoOpeningMove() {
-    selectedPiece = null;
-    validMoves = [];
     latestMove = null;
     checkHintTile = null;
     warningTile = null;
@@ -353,7 +293,6 @@ class GameController {
     if (clearRedo) {
       board.redoStack = [];
     }
-    validMoves = [];
     latestMove = meta.move;
     checkHintTile = null;
     warningTile = null;
@@ -399,7 +338,6 @@ class GameController {
       }
       appModel.changeTurn(silent: true);
     }
-    selectedPiece = null;
 
     if (!undoing && changeTurn) {
       final outcome = ChessNotationService.instance.evaluateOutcome(

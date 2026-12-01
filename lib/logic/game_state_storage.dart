@@ -28,9 +28,10 @@ class GameStateStorage {
 
   static Future<void> saveGameState(AppModel appModel) async {
     if (appModel.gameOver || appModel.isExiting) return;
-    if (appModel.gameController == null) return;
-    var gameController = appModel.gameController;
-    if (gameController == null) return;
+    final gameController = appModel.gameController;
+    if (gameController == null || gameController.board.moveStack.isEmpty) {
+      return;
+    }
 
     final prefs = await _getPrefs();
     await prefs.setBool(_gameStateKey, true);

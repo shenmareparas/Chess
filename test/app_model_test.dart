@@ -41,17 +41,13 @@ void main() {
       final controller = GameController(appModel);
       appModel.gameController = controller;
 
-      // Simulate a selected piece and valid moves
-      controller.selectedPiece = controller.board.player1Pieces.first;
-      controller.validMoves = [16, 24];
+      // Simulate an active warning tile
       controller.warningTile = 12;
 
       // Navigate history
       appModel.setHistoryViewIndex(0);
 
-      // Verify that active selections and hints are cleared
-      expect(controller.selectedPiece, isNull);
-      expect(controller.validMoves, isEmpty);
+      // Verify that active hints are cleared
       expect(controller.warningTile, isNull);
     });
 
@@ -178,7 +174,9 @@ void main() {
         final prefs = UserPreferences();
         await prefs.load();
         final appModel = AppModel(prefs: prefs);
+        appModel.playerCount = 2;
         appModel.newGame();
+        appModel.executeBoardMove(52, 36); // Play first move (e2 -> e4)
 
         // Save game state
         appModel.saveGameStateImmediate();
@@ -200,12 +198,31 @@ void main() {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
+      appModel.playerCount = 2;
       appModel.newGame();
+      appModel.executeBoardMove(52, 36); // Play first move (e2 -> e4)
 
       await appModel.saveAndExitChessView();
       expect(appModel.isExiting, isTrue);
       expect(await GameStateStorage.hasSavedGame(), isTrue);
       expect(appModel.hasSavedGame, isTrue);
+    });
+
+    test('does not auto-save if no first move has been played', () async {
+      final prefs = UserPreferences();
+      await prefs.load();
+      final appModel = AppModel(prefs: prefs);
+      appModel.playerCount = 2;
+      appModel.newGame();
+
+      appModel.saveGameStateImmediate();
+      await Future<void>.delayed(Duration.zero);
+      expect(await GameStateStorage.hasSavedGame(), isFalse);
+
+      await appModel.saveAndExitChessView();
+      expect(appModel.isExiting, isTrue);
+      expect(await GameStateStorage.hasSavedGame(), isFalse);
+      expect(appModel.hasSavedGame, isFalse);
     });
 
     test('showCapturedPieces defaults to true and persists changes', () async {
@@ -439,22 +456,18 @@ void main() {
       appModel.playerCount = 2;
 
       // 1. e4 (52->36)
-      controller.handleTap(52);
-      controller.handleTap(36);
+      controller.executeMove(52, 36);
       // 1... f6 (13->21)
-      controller.handleTap(13);
-      controller.handleTap(21);
+      controller.executeMove(13, 21);
       // 2. Qh5+ (59->31) placing Black King (tile 4) in check
-      controller.handleTap(59);
-      controller.handleTap(31);
+      controller.executeMove(59, 31);
 
       // Verify Black King is in check and highlighted
       expect(controller.checkHintTile, 4);
       expect(appModel.turn, Player.player2);
 
       // Black plays 2... g6 (14->22) escaping check
-      controller.handleTap(14);
-      controller.handleTap(22);
+      controller.executeMove(14, 22);
 
       // Verify check highlight is cleared
       expect(controller.checkHintTile, isNull);
@@ -479,26 +492,21 @@ void main() {
       appModel.playerCount = 2;
 
       // 1. e4 (52->36)
-      controller.handleTap(52);
-      controller.handleTap(36);
+      controller.executeMove(52, 36);
       // 1... f6 (13->21)
-      controller.handleTap(13);
-      controller.handleTap(21);
+      controller.executeMove(13, 21);
       // 2. Qh5+ (59->31) placing Black King (tile 4) in check
-      controller.handleTap(59);
-      controller.handleTap(31);
+      controller.executeMove(59, 31);
 
       // Verify Black King is in check and highlighted
       expect(controller.checkHintTile, 4);
 
       // Black (Human) plays 2... g6 (14->22) escaping check
-      controller.handleTap(14);
-      controller.handleTap(22);
+      controller.executeMove(14, 22);
       expect(controller.checkHintTile, isNull);
 
       // Opponent moves Queen 31 -> 39 (Qh4)
-      controller.handleTap(31);
-      controller.handleTap(39);
+      controller.executeMove(31, 39);
       expect(controller.checkHintTile, isNull);
 
       // Set to AI mode with Human as Black so appModel.undo() triggers undoTwoMoves

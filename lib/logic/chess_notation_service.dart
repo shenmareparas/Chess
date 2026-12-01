@@ -43,6 +43,50 @@ class ChessNotationService {
 
   static final ChessNotationService instance = ChessNotationService._();
 
+  final List<({int key, dc.Position pos, int zobrist})> _prefixCache = [];
+
+  int _msoKey(MoveStackObject mso) => Object.hash(
+        mso.move.from,
+        mso.move.to,
+        mso.promotionType,
+      );
+
+  /// Updates [_prefixCache] to match [moveStack] from the first diverging index
+  /// and returns the resulting [dc.Position].
+  dc.Position _syncCache(List<MoveStackObject> moveStack) {
+    int matchLen = 0;
+    final minLen = moveStack.length < _prefixCache.length
+        ? moveStack.length
+        : _prefixCache.length;
+    while (matchLen < minLen &&
+        _prefixCache[matchLen].key == _msoKey(moveStack[matchLen])) {
+      matchLen++;
+    }
+
+    if (matchLen < _prefixCache.length) {
+      _prefixCache.removeRange(matchLen, _prefixCache.length);
+    }
+
+    dc.Position position =
+        matchLen == 0 ? dc.Chess.initial : _prefixCache[matchLen - 1].pos;
+
+    for (int i = matchLen; i < moveStack.length; i++) {
+      final mso = moveStack[i];
+      final uci = StockfishService.msoToUCI(mso);
+      final move = parseUciMove(position, uci);
+      if (move != null) {
+        position = position.play(move);
+      }
+      _prefixCache.add((
+        key: _msoKey(mso),
+        pos: position,
+        zobrist: position.zobristHash(),
+      ));
+    }
+
+    return position;
+  }
+
   /// Converts a UCI string to a legal [dc.Move] in the given [pos],
   /// supporting standard e1g1/e8g8 castling and normalized formats.
   dc.Move? parseUciMove(dc.Position pos, String uci) {
@@ -59,30 +103,12 @@ class ChessNotationService {
   /// Replays a list of [MoveStackObject]s from the standard starting position
   /// and returns the resulting immutable [dc.Position].
   dc.Position replayMoves(List<MoveStackObject> moveStack) {
-    dc.Position position = dc.Chess.initial;
-    for (final mso in moveStack) {
-      final uci = StockfishService.msoToUCI(mso);
-      final move = parseUciMove(position, uci);
-      if (move != null) {
-        position = position.play(move);
-      }
-    }
-    return position;
+    return _syncCache(moveStack);
   }
 
   /// Evaluates checkmate and FIDE draw conditions across the entire move history.
   PositionOutcome evaluateOutcome(List<MoveStackObject> moveStack) {
-    dc.Position position = dc.Chess.initial;
-    final historyHashes = <int>[position.zobristHash()];
-
-    for (final mso in moveStack) {
-      final uci = StockfishService.msoToUCI(mso);
-      final move = parseUciMove(position, uci);
-      if (move != null) {
-        position = position.play(move);
-        historyHashes.add(position.zobristHash());
-      }
-    }
+    final dc.Position position = _syncCache(moveStack);
 
     if (position.isCheckmate) {
       return const PositionOutcome(isCheckmate: true);
@@ -105,9 +131,9 @@ class ChessNotationService {
 
     // Threefold repetition: exact same position occurs >= 3 times
     final currentHash = position.zobristHash();
-    int occurrences = 0;
-    for (final hash in historyHashes) {
-      if (hash == currentHash) {
+    int occurrences = currentHash == dc.Chess.initial.zobristHash() ? 1 : 0;
+    for (final entry in _prefixCache) {
+      if (entry.zobrist == currentHash) {
         occurrences++;
         if (occurrences >= 3) {
           return const PositionOutcome(

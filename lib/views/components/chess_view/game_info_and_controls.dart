@@ -14,7 +14,7 @@ class GameInfoAndControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasTimer = appModel.timeLimit != 0;
-    final extraHeight = hasTimer ? 74 : 0;
+    final extraHeight = hasTimer ? 52 : 0;
     final screenHeight = MediaQuery.sizeOf(context).height;
 
     // Adaptively scale max height based on available screen height so controls fit cleanly without truncation

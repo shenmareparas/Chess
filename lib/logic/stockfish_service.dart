@@ -92,9 +92,11 @@ class StockfishService {
     await _readyOkCompleter!.future.timeout(
       const Duration(seconds: 10),
       onTimeout: () {
-        debugPrint(
-          '[Stockfish] WARNING: readyok never received — proceeding anyway',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[Stockfish] WARNING: readyok never received — proceeding anyway',
+          );
+        }
       },
     );
 
@@ -127,9 +129,11 @@ class StockfishService {
     await _readyOkCompleter!.future.timeout(
       const Duration(seconds: 10),
       onTimeout: () {
-        debugPrint(
-          '[Stockfish] WARNING: readyok never received — proceeding anyway',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[Stockfish] WARNING: readyok never received — proceeding anyway',
+          );
+        }
       },
     );
   }
@@ -140,7 +144,9 @@ class StockfishService {
       engine = await _ensureEngine();
       await _waitUntilReady();
     } catch (e) {
-      debugPrint('[Stockfish] Engine not ready: $e');
+      if (kDebugMode) {
+        debugPrint('[Stockfish] Engine not ready: $e');
+      }
       return Move(0, 0);
     }
 

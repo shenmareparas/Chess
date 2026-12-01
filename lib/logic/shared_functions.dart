@@ -9,14 +9,6 @@ int tileToCol(int tile) {
   return tile % 8;
 }
 
-double getXFromTile(int tile, double tileSize) {
-  return tileToCol(tile) * tileSize;
-}
-
-double getYFromTile(int tile, double tileSize) {
-  return tileToRow(tile) * tileSize;
-}
-
 Player oppositePlayer(Player player) {
   return player == Player.player1 ? Player.player2 : Player.player1;
 }

@@ -68,11 +68,9 @@ class AppModel extends ChangeNotifier {
   bool get hasRatedApp => prefs.hasRatedApp;
 
   ValueNotifier<Duration> get player1TimeLeft => timerService.player1TimeLeft;
-  set player1TimeLeft(ValueNotifier<Duration> val) =>
-      timerService.player1TimeLeft.value = val.value;
   ValueNotifier<Duration> get player2TimeLeft => timerService.player2TimeLeft;
-  set player2TimeLeft(ValueNotifier<Duration> val) =>
-      timerService.player2TimeLeft.value = val.value;
+  ValueNotifier<int> get player1DelayLeft => timerService.player1DelayLeft;
+  ValueNotifier<int> get player2DelayLeft => timerService.player2DelayLeft;
 
   // ── Game State (Model) ──
   /// Pure game-outcome data, separated from ViewModel concerns.
@@ -171,6 +169,26 @@ class AppModel extends ChangeNotifier {
   /// Returns an empty list if no game or board is active.
   List<ChessPieceType> capturedPiecesFor(Player player) =>
       gameController?.board.capturedPiecesFor(player) ?? const [];
+
+  int? get warningTile => gameController?.warningTile;
+  int? get checkHintTile => gameController?.checkHintTile;
+  int get boardMoveCount => gameController?.board.moveStack.length ?? 0;
+  Object? get latestMove => gameController?.latestMove;
+
+  bool consumeSnapNextBoardUpdate() {
+    final snap = snapNextBoardUpdate;
+    snapNextBoardUpdate = false;
+    return snap;
+  }
+
+  void executeBoardMove(int fromTile, int toTile) {
+    gameController?.executeMove(fromTile, toTile, promotionType: null);
+  }
+
+  void onBoardSquareTouched(int tile) {
+    if (gameOver || isAIsTurn || historyViewIndex != null) return;
+    gameController?.handleTouchedSquare(tile);
+  }
 
   // ── Save Debounce ──
   Timer? _saveDebounceTimer;
@@ -396,7 +414,7 @@ class AppModel extends ChangeNotifier {
     }
     _saveDebounceTimer?.cancel();
     _saveDebounceTimer = null;
-    if (!gameOver) {
+    if (!gameOver && moveMetaList.isNotEmpty) {
       await GameStateStorage.saveGameState(this);
     }
     await refreshHasSavedGame();
@@ -416,6 +434,9 @@ class AppModel extends ChangeNotifier {
   // ── In-App Purchases & Ads Delegation ──
 
   bool get isPurchasePending => InAppPurchaseService.instance.isPurchasePending;
+
+  String? consumePurchaseError() =>
+      InAppPurchaseService.instance.consumePurchaseError();
 
   String get removeAdsPriceLabel =>
       InAppPurchaseService.instance.removeAdsProduct?.price ?? 'Buy';
@@ -493,9 +514,7 @@ class AppModel extends ChangeNotifier {
     if (gameController == null) return;
     _historyAnimationTimer?.cancel();
 
-    // Clear any selection/hints on history navigation.
-    gameController!.selectedPiece = null;
-    gameController!.validMoves = const [];
+    // Clear any hints on history navigation.
     gameController!.warningTile = null;
 
     // If returning to current live state (latest move or null)
@@ -945,7 +964,7 @@ class AppModel extends ChangeNotifier {
   /// Rapid undo/redo or move bursts collapse into a single write,
   /// preventing SharedPreferences I/O on every single event.
   void saveGameState() {
-    if (gameOver || isExiting) return;
+    if (gameOver || isExiting || moveMetaList.isEmpty) return;
     _saveDebounceTimer?.cancel();
     _saveDebounceTimer = Timer(
       const Duration(milliseconds: 400),
@@ -957,7 +976,7 @@ class AppModel extends ChangeNotifier {
   /// Use this in lifecycle events (app pause, explicit exit) to ensure
   /// no data is lost.
   void saveGameStateImmediate() {
-    if (gameOver || isExiting) return;
+    if (gameOver || isExiting || moveMetaList.isEmpty) return;
     _saveDebounceTimer?.cancel();
     _saveDebounceTimer = null;
     GameStateStorage.saveGameState(this);

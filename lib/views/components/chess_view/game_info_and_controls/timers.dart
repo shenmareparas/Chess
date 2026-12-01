@@ -15,14 +15,14 @@ class Timers extends StatelessWidget {
   Widget build(BuildContext context) {
     if (appModel.timeLimit == 0) return const SizedBox.shrink();
 
-    return Selector<AppModel, (AppTheme, Player)>(
-      selector: (_, m) => (m.theme, m.turn),
+    return Selector<AppModel, (AppTheme, Player, bool)>(
+      selector: (_, m) => (m.theme, m.turn, m.gameOver),
       builder: (_, data, __) {
-        final (theme, turn) = data;
+        final (theme, turn, gameOver) = data;
 
-        // Check active states
-        final isP1Active = turn == Player.player1;
-        final isP2Active = turn == Player.player2;
+        // Check active states (deactivate both clocks once the game ends)
+        final isP1Active = !gameOver && turn == Player.player1;
+        final isP2Active = !gameOver && turn == Player.player2;
 
         // Label logic (P1 is White, P2 is Black)
         final p1Label = appModel.playingWithAI
@@ -38,22 +38,28 @@ class Timers extends StatelessWidget {
               children: [
                 TimerWidget(
                   timeLeft: appModel.player1TimeLeft,
-                  delayLeft: appModel.timerService.player1DelayLeft,
+                  delayLeft: appModel.player1DelayLeft,
                   isActive: isP1Active,
+                  isWhite: true,
                   label: p1Label,
                   theme: theme,
+                  incrementSeconds: appModel.timerIncrement,
+                  timerMode: appModel.timerMode,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 TimerWidget(
                   timeLeft: appModel.player2TimeLeft,
-                  delayLeft: appModel.timerService.player2DelayLeft,
+                  delayLeft: appModel.player2DelayLeft,
                   isActive: isP2Active,
+                  isWhite: false,
                   label: p2Label,
                   theme: theme,
+                  incrementSeconds: appModel.timerIncrement,
+                  timerMode: appModel.timerMode,
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
           ],
         );
       },

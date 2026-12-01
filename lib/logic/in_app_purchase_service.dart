@@ -31,6 +31,15 @@ class InAppPurchaseService {
   bool _isPurchasePending = false;
   bool get isPurchasePending => _isPurchasePending;
 
+  String? _lastPurchaseError;
+
+  /// Returns and clears the most recent purchase error message, if any.
+  String? consumePurchaseError() {
+    final error = _lastPurchaseError;
+    _lastPurchaseError = null;
+    return error;
+  }
+
   /// Notifier to let listeners (e.g. Settings UI) update when products/statuses change.
   final ValueNotifier<bool> purchaseStateNotifier = ValueNotifier<bool>(false);
 
@@ -56,6 +65,7 @@ class InAppPurchaseService {
       onError: (error) {
         debugPrint('[InAppPurchaseService] Purchase stream error: $error');
         _isPurchasePending = false;
+        _lastPurchaseError = 'Purchase failed. Please try again.';
         purchaseStateNotifier.value = !purchaseStateNotifier.value;
       },
     );
@@ -93,12 +103,16 @@ class InAppPurchaseService {
 
   /// Launches the native store flow to buy Remove Ads (non-consumable).
   Future<bool> buyRemoveAds() async {
+    _lastPurchaseError = null;
+
     if (_removeAdsProduct == null) {
       await loadProducts();
     }
 
     if (_removeAdsProduct == null) {
       debugPrint('[InAppPurchaseService] remove_ads product not found');
+      _lastPurchaseError = 'Store product unavailable. Please try again later.';
+      purchaseStateNotifier.value = !purchaseStateNotifier.value;
       return false;
     }
 
@@ -115,12 +129,14 @@ class InAppPurchaseService {
       );
       if (!started) {
         _isPurchasePending = false;
+        _lastPurchaseError = 'Could not start purchase. Please try again.';
         purchaseStateNotifier.value = !purchaseStateNotifier.value;
       }
       return started;
     } catch (e) {
       debugPrint('[InAppPurchaseService] buyNonConsumable exception: $e');
       _isPurchasePending = false;
+      _lastPurchaseError = 'Purchase failed. Please try again.';
       purchaseStateNotifier.value = !purchaseStateNotifier.value;
       return false;
     }
@@ -129,6 +145,7 @@ class InAppPurchaseService {
   /// Restores previous non-consumable purchases made on this store account.
   Future<void> restorePurchases() async {
     if (!_isAvailable) return;
+    _lastPurchaseError = null;
     _isPurchasePending = true;
     purchaseStateNotifier.value = !purchaseStateNotifier.value;
 
@@ -137,6 +154,7 @@ class InAppPurchaseService {
     } catch (e) {
       debugPrint('[InAppPurchaseService] restorePurchases exception: $e');
       _isPurchasePending = false;
+      _lastPurchaseError = 'Could not restore purchases. Please try again.';
       purchaseStateNotifier.value = !purchaseStateNotifier.value;
     }
   }
@@ -145,6 +163,12 @@ class InAppPurchaseService {
   Future<void> _onPurchaseDetailsUpdated(
     List<PurchaseDetails> purchaseDetailsList,
   ) async {
+    if (purchaseDetailsList.isEmpty) {
+      _isPurchasePending = false;
+      purchaseStateNotifier.value = !purchaseStateNotifier.value;
+      return;
+    }
+
     for (final purchaseDetails in purchaseDetailsList) {
       if (purchaseDetails.productID == removeAdsProductId) {
         if (purchaseDetails.status == PurchaseStatus.pending) {
@@ -155,11 +179,16 @@ class InAppPurchaseService {
           if (purchaseDetails.status == PurchaseStatus.purchased ||
               purchaseDetails.status == PurchaseStatus.restored) {
             // Unlock ad-free & unlimited undos
+            _lastPurchaseError = null;
             await _unlockAdFree();
           } else if (purchaseDetails.status == PurchaseStatus.error) {
             debugPrint(
               '[InAppPurchaseService] Purchase error: ${purchaseDetails.error}',
             );
+            final detailMsg = purchaseDetails.error?.message.trim();
+            _lastPurchaseError = (detailMsg != null && detailMsg.isNotEmpty)
+                ? 'Purchase failed: $detailMsg'
+                : 'Purchase failed. Please try again.';
           } else if (purchaseDetails.status == PurchaseStatus.canceled) {
             debugPrint('[InAppPurchaseService] Purchase canceled');
           }

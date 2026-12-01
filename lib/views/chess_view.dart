@@ -344,12 +344,14 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                 selector: (_, m) => m.theme,
                 builder: (_, currentTheme, __) => Align(
                   alignment: Alignment.topCenter,
-                  child: ConfettiWidget(
-                    key: ValueKey('${currentTheme.name}_confetti'),
-                    confettiController: _confettiController,
-                    blastDirectionality: BlastDirectionality.explosive,
-                    shouldLoop: false,
-                    colors: _getConfettiColors(currentTheme),
+                  child: RepaintBoundary(
+                    child: ConfettiWidget(
+                      key: ValueKey('${currentTheme.name}_confetti'),
+                      confettiController: _confettiController,
+                      blastDirectionality: BlastDirectionality.explosive,
+                      shouldLoop: false,
+                      colors: _getConfettiColors(currentTheme),
+                    ),
                   ),
                 ),
               ),

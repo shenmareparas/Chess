@@ -18,35 +18,41 @@ class RemoveAdsButton extends StatelessWidget {
     BuildContext context,
     String message, {
     IconData icon = Icons.info_outline_rounded,
+    bool isError = false,
   }) {
     final theme = appModel.theme;
     final fToast = FToast()..init(context);
     fToast.removeCustomToast();
     fToast.showToast(
       gravity: ToastGravity.BOTTOM,
-      toastDuration: const Duration(milliseconds: 2500),
-      child: GlassPanel(
-        borderRadius: 16,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        color: const Color(0x90201F1F),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: theme.lightTile,
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              message,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFFE5E2E1),
+      toastDuration: const Duration(milliseconds: 3000),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: GlassPanel(
+          borderRadius: 16,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          color: isError ? const Color(0xCC3A1B1B) : const Color(0x90201F1F),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                color: isError ? const Color(0xFFFC5C5C) : theme.lightTile,
+                size: 18,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFE5E2E1),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -150,9 +156,14 @@ class RemoveAdsButton extends StatelessWidget {
                               if (!success &&
                                   !appModel.isAdFree &&
                                   context.mounted) {
+                                final errorMsg =
+                                    appModel.consumePurchaseError();
                                 _showToast(
                                   context,
-                                  'Purchase unavailable or canceled.',
+                                  errorMsg ??
+                                      'Purchase unavailable or canceled.',
+                                  icon: Icons.error_outline_rounded,
+                                  isError: true,
                                 );
                               }
                             },
@@ -199,6 +210,21 @@ class RemoveAdsButton extends StatelessWidget {
           (m.isAdFree, m.isPurchasePending, m.removeAdsPriceLabel, m.theme),
       builder: (context, data, _) {
         final (isAdFree, isPending, priceLabel, theme) = data;
+
+        final pendingError = appModel.consumePurchaseError();
+        if (pendingError != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              _showToast(
+                context,
+                pendingError,
+                icon: Icons.error_outline_rounded,
+                isError: true,
+              );
+            }
+          });
+        }
+
         if (isAdFree) {
           return const SizedBox.shrink();
         }

@@ -605,80 +605,57 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   }
 
   Widget _buildColorToggle(Color highlightColor) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Tooltip(
-            message: 'White Pieces',
-            child: _colorCircle(
-              colorVal: Colors.white,
-              isSelected: _selectedColor == 'white',
-              highlightColor: highlightColor,
-              onTap: () {
-                if (_selectedColor != 'white') {
-                  setState(() => _selectedColor = 'white');
-                }
-              },
-            ),
+    final isWhite = _selectedColor == 'white';
+    return Tooltip(
+      message: isWhite ? 'Switch to Black Pieces' : 'Switch to White Pieces',
+      child: CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: Size.zero,
+        onPressed: () {
+          Provider.of<AppModel>(context, listen: false).haptic.light();
+          setState(() {
+            _selectedColor = isWhite ? 'black' : 'white';
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
           ),
-          const SizedBox(width: 6),
-          Tooltip(
-            message: 'Black Pieces',
-            child: _colorCircle(
-              colorVal: const Color(0xFF18181B),
-              isSelected: _selectedColor == 'black',
-              highlightColor: highlightColor,
-              onTap: () {
-                if (_selectedColor != 'black') {
-                  setState(() => _selectedColor = 'black');
-                }
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _colorCircle({
-    required Color colorVal,
-    required bool isSelected,
-    required Color highlightColor,
-    required VoidCallback onTap,
-  }) {
-    return CupertinoButton(
-      padding: EdgeInsets.zero,
-      onPressed: onTap,
-      minimumSize: Size.zero,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: colorVal,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: isSelected
-                ? highlightColor
-                : Colors.white.withValues(alpha: 0.2),
-            width: isSelected ? 2.5 : 1.0,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: highlightColor.withValues(alpha: 0.4),
-                    blurRadius: 6,
-                    spreadRadius: 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: isWhite ? Colors.white : const Color(0xFF18181B),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: highlightColor,
+                    width: 2.0,
                   ),
-                ]
-              : null,
+                  boxShadow: [
+                    BoxShadow(
+                      color: highlightColor.withValues(alpha: 0.35),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.swap_horiz_rounded,
+                size: 16,
+                color: Colors.white.withValues(alpha: 0.75),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -818,15 +795,6 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                                   : highlightColor.withValues(alpha: 0.4),
                               width: 1.2,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: isKing
-                                    ? Colors.amber.withValues(alpha: 0.25)
-                                    : highlightColor.withValues(alpha: 0.2),
-                                blurRadius: 10,
-                                spreadRadius: 0,
-                              ),
-                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,

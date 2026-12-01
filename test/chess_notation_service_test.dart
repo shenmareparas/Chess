@@ -183,8 +183,7 @@ void main() {
 
       // Make a move
       final controller = appModel.gameController!;
-      controller.handleTap(52); // e2
-      controller.handleTap(36); // e4
+      controller.executeMove(52, 36); // e2 -> e4
 
       final pgn = appModel.exportPgn();
       expect(pgn, contains('[Event "Casual Match"]'));
