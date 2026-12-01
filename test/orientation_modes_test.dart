@@ -17,8 +17,8 @@ import '../lib/model/user_preferences.dart';
 import '../lib/views/chess_view.dart';
 import '../lib/views/components/chess_view/captured_pieces_row.dart';
 import '../lib/views/components/chess_view/promotion_dialog.dart';
+import '../lib/views/components/settings_view/orientation_mode_picker.dart';
 import '../lib/views/components/settings_view/toggle.dart';
-import '../lib/views/components/settings_view/toggles.dart';
 
 Future<AppModel> _createModel({
   required int playerCount,
@@ -86,7 +86,7 @@ void main() {
     );
   });
 
-  group('1P vs AI orientation, dead pills, and promotion', () {
+  group('1P vs AI orientation, captured pieces, and promotion', () {
     testWidgets('Human as White keeps White at bottom and facingUser', (
       tester,
     ) async {
@@ -152,7 +152,8 @@ void main() {
   });
 
   group('2P Auto-Rotate Board mode', () {
-    testWidgets('Board and dead pills flip each turn with upright pieces', (
+    testWidgets('Board and captured pieces flip each turn with upright pieces',
+        (
       tester,
     ) async {
       final appModel = await _createModel(
@@ -400,29 +401,49 @@ void main() {
             value: appModel,
             child: CupertinoApp(
               home: Scaffold(
-                body: SingleChildScrollView(child: Toggles(appModel)),
+                body: SingleChildScrollView(
+                  child: OrientationModePicker(appModel),
+                ),
               ),
             ),
           ),
         );
 
-        final toggles = tester.widgetList<Toggle>(find.byType(Toggle)).toList();
-        final boardToggle = toggles.firstWhere(
-          (t) => t.label == 'Auto-Rotate Board (2P)',
+        expect(
+          find.text('All face active turn'),
+          findsOneWidget,
         );
-        final piecesToggle = toggles.firstWhere(
-          (t) => t.label == 'Flip Pieces Each Turn (2P)',
+        var animToggle = tester.widget<Toggle>(
+          find.byWidgetPredicate(
+            (w) => w is Toggle && w.label == 'Rotation Animation',
+          ),
         );
-        final oppToggle = toggles.firstWhere(
-          (t) => t.label == 'Flip Opponent Pieces (2P)',
-        );
-        final animToggle = toggles.firstWhere(
-          (t) => t.label == 'Rotation Animation',
-        );
+        expect(animToggle.enabled, isFalse);
 
-        expect(boardToggle.enabled, isFalse);
-        expect(piecesToggle.enabled, isTrue);
-        expect(oppToggle.enabled, isFalse);
+        // Tap Rotate Board -> enables enableRotation and Rotation Animation
+        await tester.tap(find.text('Rotate Board'));
+        await tester.pump();
+        expect(prefs.enableRotation, isTrue);
+        expect(prefs.enablePieceRotation, isFalse);
+        expect(prefs.flipOpponentPieces, isFalse);
+        animToggle = tester.widget<Toggle>(
+          find.byWidgetPredicate(
+            (w) => w is Toggle && w.label == 'Rotation Animation',
+          ),
+        );
+        expect(animToggle.enabled, isTrue);
+
+        // Tap Fixed -> disables all three rotation modes and Rotation Animation
+        await tester.tap(find.text('Fixed'));
+        await tester.pump();
+        expect(prefs.enableRotation, isFalse);
+        expect(prefs.enablePieceRotation, isFalse);
+        expect(prefs.flipOpponentPieces, isFalse);
+        animToggle = tester.widget<Toggle>(
+          find.byWidgetPredicate(
+            (w) => w is Toggle && w.label == 'Rotation Animation',
+          ),
+        );
         expect(animToggle.enabled, isFalse);
       },
     );

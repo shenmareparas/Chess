@@ -25,6 +25,23 @@ class NotificationService {
   static const String _playHistoryKey = 'player_game_hour_history';
   static const String _defaultReminderHourKey = 'daily_reminder_hour';
 
+  static const _dailyNotificationDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'daily_practice_channel',
+      'Daily Chess Practice',
+      channelDescription:
+          'Reminds you to train and play chess daily at your optimal time.',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: '@mipmap/launcher_icon',
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    ),
+  );
+
   /// Initialize time zones and local notification plugin.
   Future<void> initialize() async {
     if (_initialized) return;
@@ -222,27 +239,6 @@ class NotificationService {
         scheduledDate = scheduledDate.add(const Duration(days: 1));
       }
 
-      const androidDetails = AndroidNotificationDetails(
-        'daily_practice_channel',
-        'Daily Chess Practice',
-        channelDescription:
-            'Reminds you to train and play chess daily at your optimal time.',
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: '@mipmap/launcher_icon',
-      );
-
-      const darwinDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      );
-
-      const notificationDetails = NotificationDetails(
-        android: androidDetails,
-        iOS: darwinDetails,
-      );
-
       final messages = [
         ('Daily Chess Training', 'Time for your daily chess practice!'),
         (
@@ -261,7 +257,7 @@ class NotificationService {
         title: selectedMessage.$1,
         body: selectedMessage.$2,
         scheduledDate: scheduledDate,
-        notificationDetails: notificationDetails,
+        notificationDetails: _dailyNotificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
       );
@@ -273,6 +269,29 @@ class NotificationService {
       debugPrint(
         'NotificationService: scheduleAdaptiveDailyReminder error: $e',
       );
+    }
+  }
+
+  /// Show an immediate local notification for testing in debug builds.
+  Future<bool> showTestNotificationNow() async {
+    if (!kDebugMode) return false;
+    if (!_initialized) await initialize();
+
+    try {
+      final granted =
+          await arePermissionsGranted() || await requestPermissions();
+      if (!granted) return false;
+
+      await _notificationsPlugin.show(
+        id: _dailyNotificationId + 1,
+        title: 'Daily Chess Training',
+        body: 'Test notification from Dev Dashboard!',
+        notificationDetails: _dailyNotificationDetails,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('NotificationService: showTestNotificationNow error: $e');
+      return false;
     }
   }
 

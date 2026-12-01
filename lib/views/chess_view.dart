@@ -580,8 +580,8 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
   Widget _buildSideCapturedPiecesButton(AppTheme theme, bool sideCaptured) {
     return Tooltip(
       message: sideCaptured
-          ? 'Move dead pieces to top/bottom'
-          : 'Move dead pieces to sides',
+          ? 'Move captured pieces to top/bottom'
+          : 'Move captured pieces to sides',
       child: Container(
         width: 40,
         height: 40,
@@ -620,7 +620,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
 
   Widget _buildFlipSideCapturedPiecesButton(AppTheme theme, bool flipped) {
     return Tooltip(
-      message: 'Flip left and right dead pieces',
+      message: 'Flip left and right captured pieces',
       child: Container(
         width: 40,
         height: 40,

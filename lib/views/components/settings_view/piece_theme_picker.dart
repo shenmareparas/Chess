@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:provider/provider.dart';
 
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
-import '../chess_view/promotion_dialog.dart';
 import '../shared/glass_panel.dart';
 import 'piece_preview.dart';
 
@@ -21,15 +19,9 @@ class _PieceThemePickerState extends State<PieceThemePicker> {
   late FixedExtentScrollController _scrollController;
   Timer? _debounceTimer;
 
-  int _easterEggTapCount = 0;
-  Timer? _easterEggResetTimer;
-  late FToast _fToast;
-
   @override
   void initState() {
     super.initState();
-    _fToast = FToast();
-    _fToast.init(context);
     final appModel = Provider.of<AppModel>(context, listen: false);
     _scrollController = FixedExtentScrollController(
       initialItem: appModel.pieceThemeIndex,
@@ -40,72 +32,7 @@ class _PieceThemePickerState extends State<PieceThemePicker> {
   void dispose() {
     _debounceTimer?.cancel();
     _scrollController.dispose();
-    _easterEggResetTimer?.cancel();
-    _fToast.removeCustomToast();
     super.dispose();
-  }
-
-  void _onPiecePreviewTap(AppModel appModel) {
-    _easterEggResetTimer?.cancel();
-    _easterEggTapCount++;
-    if (_easterEggTapCount >= 7) {
-      _easterEggTapCount = 0;
-      _fToast.removeCustomToast();
-      showGeneralDialog(
-        context: context,
-        barrierColor: CupertinoColors.black.withValues(alpha: 0.6),
-        barrierDismissible: true,
-        barrierLabel: '',
-        transitionDuration: const Duration(milliseconds: 240),
-        pageBuilder: (dialogContext, anim1, anim2) =>
-            PromotionDialog(appModel, animation: anim1, canPop: true),
-        transitionBuilder: (context, anim1, anim2, child) {
-          return FadeTransition(
-            opacity: anim1.drive(CurveTween(curve: Curves.easeOut)),
-            child: child,
-          );
-        },
-      );
-    } else {
-      _easterEggResetTimer = Timer(const Duration(seconds: 2), () {
-        _easterEggTapCount = 0;
-      });
-      // Start showing the countdown toast on the 4th tap (3 steps remaining)
-      if (_easterEggTapCount >= 4) {
-        final stepsRemaining = 7 - _easterEggTapCount;
-        _fToast.removeCustomToast();
-        _fToast.showToast(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xCC201F1F),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: CupertinoColors.white.withValues(alpha: 0.12),
-                width: 1,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x40000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Text(
-              'You are $stepsRemaining step${stepsRemaining == 1 ? "" : "s"} away from promotion preview',
-              style: const TextStyle(
-                color: Color(0xFFE5E2E1),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          gravity: ToastGravity.BOTTOM,
-          toastDuration: const Duration(milliseconds: 1200),
-        );
-      }
-    }
   }
 
   @override
@@ -189,16 +116,12 @@ class _PieceThemePickerState extends State<PieceThemePicker> {
                 children: [
                   Expanded(child: child!),
                   const SizedBox(width: 16),
-                  GestureDetector(
-                    onTap: () => _onPiecePreviewTap(appModel),
-                    behavior: HitTestBehavior.opaque,
-                    child: SizedBox(
-                      height: 120,
-                      width: 80,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: PiecePreview(appModel),
-                      ),
+                  SizedBox(
+                    height: 120,
+                    width: 80,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: PiecePreview(appModel),
                     ),
                   ),
                 ],

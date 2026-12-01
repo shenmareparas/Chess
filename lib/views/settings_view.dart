@@ -1,13 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../model/app_model.dart';
 import '../model/app_themes.dart';
-import 'components/settings_view/app_theme_picker.dart';
-import 'components/settings_view/piece_theme_picker.dart';
-import 'components/settings_view/toggles.dart';
-import 'components/shared/bottom_padding.dart';
+import 'components/settings_view/dev_tab.dart';
+import 'components/settings_view/gameplay_tab.dart';
+import 'components/settings_view/general_tab.dart';
 import 'components/shared/glass_panel.dart';
 
 class SettingsView extends StatefulWidget {
@@ -18,17 +18,28 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  late final ScrollController _scrollController;
+  static const _tabLabels = [
+    'General',
+    'Gameplay',
+    if (kDebugMode) 'Dev',
+  ];
+  late final List<ScrollController> _scrollControllers;
+  int _selectedTabIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController();
+    _scrollControllers = List.generate(
+      _tabLabels.length,
+      (_) => ScrollController(),
+    );
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    for (final controller in _scrollControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -157,6 +168,94 @@ class _SettingsViewState extends State<SettingsView> {
     );
   }
 
+  Widget _buildSegmentedTabs(
+    BuildContext context,
+    AppTheme theme,
+    AppModel appModel,
+  ) {
+    final primaryColor = theme.lightTile;
+    final activeBgColor = theme.darkTile.withValues(alpha: 0.4);
+    final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
+    final isDarkBg =
+        ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
+    final inactiveTextColor =
+        isDarkBg ? const Color(0x99C3C8C2) : const Color(0x99313030);
+
+    return GlassPanel(
+      padding: const EdgeInsets.all(4),
+      borderRadius: 14,
+      child: Row(
+        children: List.generate(_tabLabels.length, (index) {
+          final isSelected = _selectedTabIndex == index;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                if (_selectedTabIndex != index) {
+                  appModel.haptic.selection();
+                  setState(() => _selectedTabIndex = index);
+                }
+              },
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected ? activeBgColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  _tabLabels[index],
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? primaryColor : inactiveTextColor,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildActiveTab(AppModel appModel) {
+    switch (_selectedTabIndex) {
+      case 0:
+        return GeneralTab(
+          appModel,
+          key: const ValueKey(0),
+          scrollController: _scrollControllers[0],
+        );
+      case 1:
+        return GameplayTab(
+          appModel,
+          key: const ValueKey(1),
+          scrollController: _scrollControllers[1],
+        );
+      case 2:
+        if (kDebugMode) {
+          return DevTab(
+            appModel,
+            key: const ValueKey(2),
+            scrollController: _scrollControllers[2],
+          );
+        }
+        return GameplayTab(
+          appModel,
+          key: const ValueKey(1),
+          scrollController: _scrollControllers[1],
+        );
+      default:
+        return GeneralTab(
+          appModel,
+          key: const ValueKey(0),
+          scrollController: _scrollControllers[0],
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Selector<AppModel, AppTheme>(
@@ -234,8 +333,10 @@ class _SettingsViewState extends State<SettingsView> {
                                   ),
                                   GestureDetector(
                                     onTap: () {
-                                      if (_scrollController.hasClients) {
-                                        _scrollController.animateTo(
+                                      final controller =
+                                          _scrollControllers[_selectedTabIndex];
+                                      if (controller.hasClients) {
+                                        controller.animateTo(
                                           0,
                                           duration: const Duration(
                                             milliseconds: 300,
@@ -276,88 +377,20 @@ class _SettingsViewState extends State<SettingsView> {
                                 ],
                               ),
                             ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                              child: _buildSegmentedTabs(
+                                context,
+                                theme,
+                                Provider.of<AppModel>(context, listen: false),
+                              ),
+                            ),
                             Expanded(
-                              child: ListView(
-                                controller: _scrollController,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 16,
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                child: _buildActiveTab(
+                                  Provider.of<AppModel>(context, listen: false),
                                 ),
-                                physics: const BouncingScrollPhysics(),
-                                children: [
-                                  const AppThemePicker(),
-                                  const SizedBox(height: 24),
-                                  const PieceThemePicker(),
-                                  const SizedBox(height: 24),
-                                  Selector<
-                                      AppModel,
-                                      (
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        bool,
-                                        AppTheme,
-                                      )>(
-                                    selector: (_, m) => (
-                                      m.enableRotation,
-                                      m.enablePieceRotation,
-                                      m.flipOpponentPieces,
-                                      m.enableRotationAnimation,
-                                      m.showHints,
-                                      m.showNotation,
-                                      m.allowUndoRedo,
-                                      m.showMoveHistory,
-                                      m.showCapturedPieces,
-                                      m.soundEnabled,
-                                      m.hapticEnabled,
-                                      m.dailyPracticeNotification,
-                                      m.isAdFree,
-                                      m.theme,
-                                    ),
-                                    builder: (context, _, __) => Toggles(
-                                      Provider.of<AppModel>(
-                                        context,
-                                        listen: false,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 32),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Text(
-                                        'Made with ',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFFC3C8C2),
-                                        ),
-                                      ),
-                                      Icon(
-                                        Icons.favorite_rounded,
-                                        color: theme.lightTile,
-                                        size: 13,
-                                      ),
-                                      const Text(
-                                        ' by Paras Shenmare',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFFC3C8C2),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  BottomPadding(),
-                                ],
                               ),
                             ),
                           ],

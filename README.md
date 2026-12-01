@@ -25,7 +25,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **8 Beautiful Themes**: Amoled Carbon, Forest Mint, Jargon Jade, Midnight Slate, Oceanic Breeze, Royal Velvet, Warm Walnut, and Winter Glacier
 - **6 Piece Themes**: Classic, Angular, 8-Bit, Letters, Old School, and Fairy Tale
 - **Dark Mode Support**: Multiple dark theme options including pure AMOLED black
-- **Dynamic Mid-Game Theme Propagation**: Switching board or piece themes mid-match immediately re-renders all match UI elements (top bar, status badge, timers, dead pieces counters) and swaps `chessground` board colors and piece textures on-the-fly without resetting match state
+- **Dynamic Mid-Game Theme Propagation**: Switching board or piece themes mid-match immediately re-renders all match UI elements (top bar, status badge, timers, captured pieces counters) and swaps `chessground` board colors and piece textures on-the-fly without resetting match state
 - **Custom Font**: Inter font for clean, readable UI typography
 - **Settings Reset**: One-tap reset to factory defaults via a confirmation dialog
 - **⚡ Performance Optimizations**:
@@ -39,7 +39,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
   - **Lightweight Previews**: Piece preview uses a cached Flutter `StatelessWidget` asset renderer rather than instantiating a full `Chessboard` widget.
   - **On-Demand Piece Theme Loading**: Non-active piece themes load lazily on-demand when selected or previewed, preventing excessive memory usage and GC pauses (`dart::MarkingVisitor`).
   - **Isolated Background Repaints**: Heavy background paint layers (dot grids in `MainMenuView` and `SettingsView`, and radial blurs) are wrapped in `RepaintBoundary` objects and isolated via `Selector` to prevent unnecessary redraws.
-  - **Responsive Foldable & Dynamic Orientation Support**: `ChessBoardWidget` uses dynamic parent constraints (`LayoutBuilder` `min(maxWidth - horizontalReserve, maxHeight - verticalReserve)`) to automatically scale the board for any aspect ratio without `RenderFlex` overflows, stretching edge-to-edge horizontally on mobile devices. Supports a dedicated Fullscreen mode on foldable devices and wide displays (`shortestSide >= 600` or display features with fold/hinge) via an interactive top bar toggle. In fullscreen, the top bar collapses and the board expands all the way up to the top of the screen (`SafeArea(top: false)`), hiding exit/restart controls and status badges during match play while floating controls on the right side provide exit fullscreen, a dead pieces side-toggle (moving captured pieces to left/right flanks to eliminate 84px of vertical reserve and maximize board size), and a left/right flip toggle. Automatically exits when folded back to a normal phone form factor. The app dynamically manages orientation settings: standard phones and folded outer displays (`shortestSide < 600`) lock to portrait mode, while unfolded inner displays (`shortestSide >= 600`) allow multi-orientation rotation. Main menu options and settings lists are constrained to a max-width of 600px for clean display on large inner screens. The Piece Guide also features an adaptive dual-pane layout on unfolded foldable devices and wide screens, positioning controls and hero previews on the left screen and comprehensive strategy panels on the right screen with dynamic physical hinge and crease avoidance.
+  - **Responsive Foldable & Dynamic Orientation Support**: `ChessBoardWidget` uses dynamic parent constraints (`LayoutBuilder` `min(maxWidth - horizontalReserve, maxHeight - verticalReserve)`) to automatically scale the board for any aspect ratio without `RenderFlex` overflows, stretching edge-to-edge horizontally on mobile devices. Supports a dedicated Fullscreen mode on foldable devices and wide displays (`shortestSide >= 600` or display features with fold/hinge) via an interactive top bar toggle. In fullscreen, the top bar collapses and the board expands all the way up to the top of the screen (`SafeArea(top: false)`), hiding exit/restart controls and status badges during match play while floating controls on the right side provide exit fullscreen, a captured pieces side-toggle (moving captured pieces to left/right flanks to eliminate 84px of vertical reserve and maximize board size), and a left/right flip toggle. Automatically exits when folded back to a normal phone form factor. The app dynamically manages orientation settings: standard phones and folded outer displays (`shortestSide < 600`) lock to portrait mode, while unfolded inner displays (`shortestSide >= 600`) allow multi-orientation rotation. Main menu options and settings lists are constrained to a max-width of 600px for clean display on large inner screens. The Piece Guide also features an adaptive dual-pane layout on unfolded foldable devices and wide screens, positioning controls and hero previews on the left screen and comprehensive strategy panels on the right screen with dynamic physical hinge and crease avoidance.
   - **Zero-Ticker `CustomPainter` Board**: Powered by `chessground`'s `CustomPainter` architecture and padded `ChessgroundImages` cache, eliminating continuous frame-loop overhead when the board is idle.
   - **Lazy & Guarded Move List**: `MoveList` renders turns lazily via `ListView.builder` and tracks `_lastMoveCount` and `_lastHistoryIndex` so `addPostFrameCallback` only runs when the list or history selection actually changes — not on every timer tick or AI notification.
   - **Column Layout for Controls Panel**: `GameInfoAndControls` uses a `Column` instead of `ListView(shrinkWrap: true)`, eliminating the double layout pass that occurred on every AppModel notification.
@@ -68,8 +68,8 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **Accessible Tooltips**: Action buttons across Main Menu, Game View, and Settings (Settings, Back, Reset, Close, Piece Guide) feature accessible tooltips.
 - **Move Hints & Highlights**: Visual indicators and highlights for valid moves and selected tiles
 - **Edge-to-Edge Flat Board Layout**: Stretches right to the borders of the screen with zero side margins and flat, border-aligned sharp corners (no outer borders, rounded corners, or shadows)
-- **Foldable Fullscreen Mode**: Dedicated one-tap fullscreen mode on foldable devices and wide displays that expands the chessboard all the way up to the top of the display (`SafeArea(top: false)`), hiding the top bar, turn status pill, and restart/exit controls to maximize board size across square-ish inner displays. A floating action column on the right side provides instant exit fullscreen, a dead-pieces side layout toggle (relocating captured pieces to the left and right flanks to remove 84px of vertical reserve), and a left/right side flip toggle. Automatically exits when folding to outer cover screens.
-- **Captured Pieces Display**: Shows dead pieces count-grouped (e.g. Pawn 4, Knight 2) inside theme-tinted frosted glass pills. Supports standard horizontal rows (top and bottom of the board) as well as vertical flank capsules (left and right sides of the board in fullscreen mode). Features an ambient silhouette glow for black pieces on dark backgrounds, automatically counts captured promoted pieces under their promoted type, and dynamically flips alignment on board rotation. Can be toggled on/off in Settings (default: on).
+- **Foldable Fullscreen Mode**: Dedicated one-tap fullscreen mode on foldable devices and wide displays that expands the chessboard all the way up to the top of the display (`SafeArea(top: false)`), hiding the top bar, turn status pill, and restart/exit controls to maximize board size across square-ish inner displays. A floating action column on the right side provides instant exit fullscreen, a captured-pieces side layout toggle (relocating captured pieces to the left and right flanks to remove 84px of vertical reserve), and a left/right side flip toggle. Automatically exits when folding to outer cover screens.
+- **Captured Pieces Display**: Shows captured pieces count-grouped (e.g. Pawn 4, Knight 2) inside theme-tinted frosted glass pills. Supports standard horizontal rows (top and bottom of the board) as well as vertical flank capsules (left and right sides of the board in fullscreen mode). Features an ambient silhouette glow for black pieces on dark backgrounds, automatically counts captured promoted pieces under their promoted type, and dynamically flips alignment on board rotation. Can be toggled on/off in Settings (default: on).
 - **Alternating Board Notation**: Algebraic coordinates on the board borders dynamically use the alternating background tile color (e.g. dark text on light tiles, light text on dark tiles) for crisp legibility.
 - **Sound Effects**: Audio feedback for piece movements using a pooled `AudioPool` for rapid playback
 - **Haptic Feedback**: Configurable vibration patterns — light for moves, medium for captures/checks, heavy for stalemates, vibrate for checkmates (default: on)
@@ -124,7 +124,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **[Google Mobile Ads](https://pub.dev/packages/google_mobile_ads)** — Rewarded interstitial ads ("1 Ad = 1 Undo" mechanic) and exit interstitial ads (`google_mobile_ads` 9.1.0 with native `Google-Mobile-Ads-SDK` 13.9.0)
 - **[Games Services](https://pub.dev/packages/games_services)** — Google Play Games (Android) achievements
 - **[Confetti](https://pub.dev/packages/confetti)** — Celebration effects on win
-- **[Fluttertoast](https://pub.dev/packages/fluttertoast)** — Native platform toast notifications (developer Easter egg countdown)
+- **[Fluttertoast](https://pub.dev/packages/fluttertoast)** — Custom glassmorphic toast notifications (move list copy & purchase feedback)
 - **[flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications)** — Local scheduled reminders for daily practice
 - **[in_app_purchase](https://pub.dev/packages/in_app_purchase)** — In-app purchases / monetization
 - **[async](https://pub.dev/packages/async)** — `CancelableOperation` for cancellable AI compute tasks
@@ -230,11 +230,11 @@ lib/
     ├── main_menu_view.dart        # Main menu: game mode, difficulty, time, side selection
     ├── chess_view.dart            # Game screen: board, timers, controls, confetti, exit dialog
     ├── piece_guide_view.dart      # Interactive piece movement & strategy guide
-    ├── settings_view.dart         # Settings: theme pickers, toggles, achievements tile, reset
+    ├── settings_view.dart         # Settings: tabbed General, Gameplay, and debug-only Dev dashboard
     └── components/
         ├── chess_view/
         │   ├── chess_board_widget.dart         # chessground Chessboard host with top/bottom/side captured pieces slots and notation/check/warning overlays
-        │   ├── captured_pieces_row.dart        # Frosted glass dead pieces display (horizontal row & vertical flank modes)
+        │   ├── captured_pieces_row.dart        # Frosted glass captured pieces display (horizontal row & vertical flank modes)
         │   ├── promotion_dialog.dart           # Animated glassmorphic promotion picker
         │   ├── promotion_option.dart           # Individual promotion piece option
         │   ├── piece_guide/
@@ -264,11 +264,14 @@ lib/
         │       └── side_picker.dart            # White / Black / Random side picker
         ├── settings_view/
         │   ├── app_theme_picker.dart           # Board theme CupertinoPicker (debounced 150ms)
-        │   ├── piece_theme_picker.dart         # Piece theme CupertinoPicker + Easter egg
+        │   ├── dev_tab.dart                    # Debug-only developer dashboard tab
+        │   ├── gameplay_tab.dart               # 2P orientation and board/match toggles
+        │   ├── general_tab.dart                # Theme pickers, audio/haptics, reminders & GDPR
+        │   ├── orientation_mode_picker.dart    # Visual 2x2 cards for 2P orientation modes
+        │   ├── piece_theme_picker.dart         # Piece theme CupertinoPicker
         │   ├── piece_preview.dart              # Lightweight StatelessWidget piece preview
-        │   ├── remove_ads_tile.dart            # In-app purchase tile for remove_ads & restore
-        │   ├── toggle.dart                     # Reusable switch row
-        │   └── toggles.dart                    # All settings toggles, GDPR consent + Achievements
+        │   ├── settings_tile.dart              # Reusable action row for settings & dev tabs
+        │   └── toggle.dart                     # Reusable switch row
         └── shared/
             ├── glass_panel.dart               # Glassmorphic container with optional animation
             └── bottom_padding.dart            # Safe-area bottom padding

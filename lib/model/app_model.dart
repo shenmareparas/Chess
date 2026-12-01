@@ -11,6 +11,7 @@ import '../logic/game_controller.dart';
 import '../logic/game_state_storage.dart';
 import '../logic/haptic_service.dart';
 import '../logic/in_app_purchase_service.dart';
+import '../logic/in_app_update_service.dart';
 import '../logic/move_calculation/move_classes/move_meta.dart';
 import '../logic/move_calculation/move_classes/move_stack_object.dart';
 import '../logic/notification_service.dart';
@@ -1053,6 +1054,95 @@ class AppModel extends ChangeNotifier {
       animateBoardRotation = true;
       notifyListeners();
     });
+  }
+
+  // ── Debug-Only Dashboard Helpers ──
+  bool get isRewardedAdLoaded => kDebugMode && AdService.instance.isAdLoaded;
+
+  bool get isExitAdLoaded => kDebugMode && AdService.instance.isExitAdLoaded;
+
+  Future<void> debugSetAdFree(bool value) async {
+    if (!kDebugMode) return;
+    await prefs.setIsAdFree(value);
+    AdService.instance.setAdFree(value);
+    notifyListeners();
+  }
+
+  void debugPreloadRewardedAd() {
+    if (!kDebugMode) return;
+    AdService.instance.preloadRewardedAd();
+    notifyListeners();
+  }
+
+  void debugPreloadExitAd() {
+    if (!kDebugMode) return;
+    AdService.instance.preloadExitInterstitialAd();
+    notifyListeners();
+  }
+
+  void debugAddFreeUndos(int count) {
+    if (!kDebugMode) return;
+    _availableUndos += count;
+    notifyListeners();
+  }
+
+  void debugResetUndos() {
+    if (!kDebugMode) return;
+    _availableUndos = 0;
+    notifyListeners();
+  }
+
+  Future<void> debugClearSavedGame() async {
+    if (!kDebugMode) return;
+    await GameStateStorage.clearGameState();
+    await refreshHasSavedGame();
+  }
+
+  void debugForceEndGame({required bool draw}) {
+    if (!kDebugMode || gameController == null || gameOver) return;
+    endGame(
+      winner: draw ? null : Player.player1,
+      stalemate: draw,
+    );
+  }
+
+  Future<void> debugTriggerRatingPrompt() async {
+    if (!kDebugMode) return;
+    await prefs.setHasRatedApp(false);
+    await RatingService.instance.showRatingPrompt(
+      prefs: prefs,
+      onComplete: () {},
+    );
+  }
+
+  Future<void> debugCheckInAppUpdate() async {
+    if (!kDebugMode) return;
+    await InAppUpdateService.instance.checkForUpdate();
+  }
+
+  Future<int> debugGetRecommendedReminderHour() async {
+    if (!kDebugMode) return 0;
+    return NotificationService.instance.getRecommendedReminderHour();
+  }
+
+  Future<void> debugScheduleDailyReminder() async {
+    if (!kDebugMode) return;
+    await NotificationService.instance.scheduleAdaptiveDailyReminder();
+  }
+
+  Future<bool> debugSendTestNotificationNow() async {
+    if (!kDebugMode) return false;
+    return NotificationService.instance.showTestNotificationNow();
+  }
+
+  Future<void> debugCancelDailyReminder() async {
+    if (!kDebugMode) return;
+    await NotificationService.instance.cancelDailyReminder();
+  }
+
+  void debugPlayTestSound() {
+    if (!kDebugMode) return;
+    audio.playMovedSound();
   }
 
   @override

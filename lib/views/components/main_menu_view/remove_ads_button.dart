@@ -14,7 +14,11 @@ class RemoveAdsButton extends StatelessWidget {
 
   const RemoveAdsButton(this.appModel, {Key? key}) : super(key: key);
 
-  void _showToast(BuildContext context, String message) {
+  void _showToast(
+    BuildContext context,
+    String message, {
+    IconData icon = Icons.info_outline_rounded,
+  }) {
     final theme = appModel.theme;
     final fToast = FToast()..init(context);
     fToast.removeCustomToast();
@@ -29,7 +33,7 @@ class RemoveAdsButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.check_circle_outline_rounded,
+              icon,
               color: theme.lightTile,
               size: 18,
             ),
