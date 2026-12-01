@@ -145,6 +145,17 @@ class Toggles extends StatelessWidget {
           ),
           Divider(height: 1, color: themeColor, thickness: 1),
           Toggle(
+            'Rotation Animation',
+            subtitle: 'Smoothly animate board rotation',
+            icon: Icons.animation_rounded,
+            toggle: appModel.enableRotation
+                ? appModel.enableRotationAnimation
+                : false,
+            setFunc: appModel.setEnableRotationAnimation,
+            enabled: appModel.enableRotation,
+          ),
+          Divider(height: 1, color: themeColor, thickness: 1),
+          Toggle(
             'Flip Pieces Each Turn (2P)',
             subtitle: 'Point all pieces toward the current player',
             icon: Icons.rotate_left_rounded,
@@ -160,17 +171,6 @@ class Toggles extends StatelessWidget {
             toggle: appModel.flipOpponentPieces,
             setFunc: appModel.setFlipOpponentPieces,
             enabled: !appModel.enableRotation && !appModel.enablePieceRotation,
-          ),
-          Divider(height: 1, color: themeColor, thickness: 1),
-          Toggle(
-            'Rotation Animation',
-            subtitle: 'Smoothly animate board rotation',
-            icon: Icons.animation_rounded,
-            toggle: appModel.enableRotation
-                ? appModel.enableRotationAnimation
-                : false,
-            setFunc: appModel.setEnableRotationAnimation,
-            enabled: appModel.enableRotation,
           ),
           Divider(height: 1, color: themeColor, thickness: 1),
           Toggle(

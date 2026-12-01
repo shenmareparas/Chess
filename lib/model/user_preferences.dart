@@ -24,10 +24,10 @@ class UserPreferences {
   bool soundEnabled = true;
   bool showHints = true;
   bool showNotation = false;
-  bool enableRotation = true;
+  bool enableRotation = false;
   bool enablePieceRotation = false;
-  bool flipOpponentPieces = false;
-  bool enableRotationAnimation = true;
+  bool flipOpponentPieces = true;
+  bool enableRotationAnimation = false;
   bool hapticEnabled = true;
   bool showCapturedPieces = true;
   bool isAdFree = false;
@@ -64,9 +64,9 @@ class UserPreferences {
     soundEnabled = _prefs!.getBool('soundEnabled') ?? true;
     showHints = _prefs!.getBool('showHints') ?? true;
     showNotation = _prefs!.getBool('showNotation') ?? false;
-    enableRotation = _prefs!.getBool('enableRotation') ?? true;
+    enableRotation = _prefs!.getBool('enableRotation') ?? false;
     enablePieceRotation = _prefs!.getBool('enablePieceRotation') ?? false;
-    flipOpponentPieces = _prefs!.getBool('flipOpponentPieces') ?? false;
+    flipOpponentPieces = _prefs!.getBool('flipOpponentPieces') ?? true;
     if (enableRotation) {
       enablePieceRotation = false;
       flipOpponentPieces = false;
@@ -74,7 +74,7 @@ class UserPreferences {
       enablePieceRotation = false;
     }
     enableRotationAnimation =
-        _prefs!.getBool('enableRotationAnimation') ?? true;
+        _prefs!.getBool('enableRotationAnimation') ?? false;
     allowUndoRedo = _prefs!.getBool('allowUndoRedo') ?? true;
     hapticEnabled = _prefs!.getBool('hapticEnabled') ?? true;
     showCapturedPieces = _prefs!.getBool('showCapturedPieces') ?? true;
@@ -251,10 +251,10 @@ class UserPreferences {
     soundEnabled = true;
     showHints = true;
     showNotation = false;
-    enableRotation = true;
+    enableRotation = false;
     enablePieceRotation = false;
-    flipOpponentPieces = false;
-    enableRotationAnimation = true;
+    flipOpponentPieces = true;
+    enableRotationAnimation = false;
     allowUndoRedo = true;
     hapticEnabled = true;
     showCapturedPieces = true;

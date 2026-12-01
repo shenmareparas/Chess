@@ -178,112 +178,138 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
           constraints.maxWidth - horizontalReserve,
           constraints.maxHeight - verticalReserve,
         );
-        final double boardSize = maxSide.clamp(0.0, double.infinity);
+        final double targetBoardSize = maxSide.clamp(0.0, double.infinity);
 
-        final settings = ChessboardSettings(
-          pieceAssets: ChessgroundAdapter.buildPieceAssets(appModel.pieceTheme),
-          colorScheme: ChessgroundAdapter.buildColorScheme(appModel.theme),
-          enableCoordinates: false,
-          animationDuration: const Duration(milliseconds: 200),
-          showLastMove: appModel.showHints,
-          showValidMoves: appModel.showHints,
-          pieceOrientationBehavior: ChessgroundAdapter.buildPieceOrientation(
-            appModel,
-          ),
-          pieceShiftMethod: PieceShiftMethod.either,
-          autoQueenPromotion: true,
-          enablePremoves: appModel.playingWithAI,
-          dragFeedbackOffset: const Offset(0.0, -1.0),
-        );
-
-        final Widget board = SizedBox(
-          width: boardSize,
-          height: boardSize,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: RotationTransition(
-                  turns: _rotationTurns,
-                  child: Stack(
-                    children: [
-                      Chessboard(
-                        size: boardSize,
-                        orientation: ChessgroundAdapter.buildOrientation(
-                          appModel.isBoardInverted,
-                        ),
-                        controller: _controller,
-                        settings: settings,
-                        onMove: appModel.historyViewIndex == null
-                            ? _handleMove
-                            : null,
-                        onTouchedSquare: _handleTouchedSquare,
-                      ),
-                      if (checkHintTile != null)
-                        _buildCheckOverlay(
-                          checkHintTile,
-                          boardSize,
-                          appModel.isBoardInverted,
-                          appModel.theme.checkHint,
-                        ),
-                      if (warningTile != null)
-                        _buildWarningOverlay(
-                          warningTile,
-                          boardSize,
-                          appModel.isBoardInverted,
-                        ),
-                    ],
-                  ),
-                ),
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: targetBoardSize),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+          builder: (context, boardSize, _) {
+            final settings = ChessboardSettings(
+              pieceAssets:
+                  ChessgroundAdapter.buildPieceAssets(appModel.pieceTheme),
+              colorScheme: ChessgroundAdapter.buildColorScheme(appModel.theme),
+              enableCoordinates: false,
+              animationDuration: const Duration(milliseconds: 200),
+              showLastMove: appModel.showHints,
+              showValidMoves: appModel.showHints,
+              pieceOrientationBehavior:
+                  ChessgroundAdapter.buildPieceOrientation(
+                appModel,
               ),
-              if (appModel.showNotation)
-                Positioned.fill(
-                  child: _NotationOverlay(
-                    lightTileColor: appModel.theme.lightTile,
-                    darkTileColor: appModel.theme.darkTile,
-                    isRotated: appModel.isBoardInverted,
-                    size: boardSize,
+              pieceShiftMethod: PieceShiftMethod.either,
+              autoQueenPromotion: true,
+              enablePremoves: appModel.playingWithAI,
+              dragFeedbackOffset: const Offset(0.0, -1.0),
+            );
+
+            final Widget board = SizedBox(
+              width: boardSize,
+              height: boardSize,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: RotationTransition(
+                      turns: _rotationTurns,
+                      child: Stack(
+                        children: [
+                          Chessboard(
+                            size: boardSize,
+                            orientation: ChessgroundAdapter.buildOrientation(
+                              appModel.isBoardInverted,
+                            ),
+                            controller: _controller,
+                            settings: settings,
+                            onMove: appModel.historyViewIndex == null
+                                ? _handleMove
+                                : null,
+                            onTouchedSquare: _handleTouchedSquare,
+                          ),
+                          if (checkHintTile != null)
+                            _buildCheckOverlay(
+                              checkHintTile,
+                              boardSize,
+                              appModel.isBoardInverted,
+                              appModel.theme.checkHint,
+                            ),
+                          if (warningTile != null)
+                            _buildWarningOverlay(
+                              warningTile,
+                              boardSize,
+                              appModel.isBoardInverted,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
+                  if (appModel.showNotation)
+                    Positioned.fill(
+                      child: _NotationOverlay(
+                        lightTileColor: appModel.theme.lightTile,
+                        darkTileColor: appModel.theme.darkTile,
+                        isRotated: appModel.isBoardInverted,
+                        size: boardSize,
+                      ),
+                    ),
+                ],
+              ),
+            );
+
+            final Widget boardLayout = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  child: widget.topWidget != null
+                      ? SizedBox(width: boardSize, child: widget.topWidget)
+                      : const SizedBox.shrink(),
                 ),
-            ],
-          ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      child: widget.leftWidget != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: widget.leftWidget,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    board,
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      child: widget.rightWidget != null
+                          ? Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: widget.rightWidget,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  child: widget.bottomWidget != null
+                      ? SizedBox(width: boardSize, child: widget.bottomWidget)
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            );
+
+            return Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: boardLayout,
+              ),
+            );
+          },
         );
-
-        Widget boardLayout = board;
-
-        if (widget.leftWidget != null || widget.rightWidget != null) {
-          boardLayout = Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (widget.leftWidget != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: widget.leftWidget,
-                ),
-              board,
-              if (widget.rightWidget != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: widget.rightWidget,
-                ),
-            ],
-          );
-        }
-
-        if (widget.topWidget != null || widget.bottomWidget != null) {
-          boardLayout = Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.topWidget != null)
-                SizedBox(width: boardSize, child: widget.topWidget),
-              boardLayout,
-              if (widget.bottomWidget != null)
-                SizedBox(width: boardSize, child: widget.bottomWidget),
-            ],
-          );
-        }
-
-        return Center(child: boardLayout);
       },
     );
   }
@@ -320,19 +346,45 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
       isInverted,
       Container(
         decoration: BoxDecoration(
-          color: checkColor.withValues(alpha: 0.45),
-          border: Border.all(color: checkColor, width: 2.0),
+          gradient: RadialGradient(
+            colors: [
+              Colors.transparent,
+              checkColor.withValues(alpha: 0.15),
+              checkColor.withValues(alpha: 0.55),
+            ],
+            stops: const [0.35, 0.7, 1.0],
+          ),
+          border: Border.all(
+            color: checkColor.withValues(alpha: 0.9),
+            width: 2.5,
+          ),
         ),
       ),
     );
   }
 
   Widget _buildWarningOverlay(int tile, double boardSize, bool isInverted) {
+    const warningColor = Color(0xFFFF453A);
     return _buildTileOverlay(
       tile,
       boardSize,
       isInverted,
-      Container(color: const Color(0xAAFF3B30)),
+      Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            colors: [
+              Colors.transparent,
+              warningColor.withValues(alpha: 0.12),
+              warningColor.withValues(alpha: 0.4),
+            ],
+            stops: const [0.4, 0.75, 1.0],
+          ),
+          border: Border.all(
+            color: warningColor.withValues(alpha: 0.85),
+            width: 2.5,
+          ),
+        ),
+      ),
     );
   }
 }

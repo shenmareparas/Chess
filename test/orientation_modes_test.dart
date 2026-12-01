@@ -383,13 +383,13 @@ void main() {
         await prefs.load();
         final appModel = AppModel(prefs: prefs);
 
-        // Default: Auto-Rotate Board ON
-        expect(prefs.enableRotation, isTrue);
+        // Default: Flip Opponent Pieces ON
+        expect(prefs.enableRotation, isFalse);
         expect(prefs.enablePieceRotation, isFalse);
-        expect(prefs.flipOpponentPieces, isFalse);
+        expect(prefs.flipOpponentPieces, isTrue);
 
         // Switch to Flip Pieces Each Turn
-        await prefs.setEnableRotation(false);
+        await prefs.setFlipOpponentPieces(false);
         await prefs.setEnablePieceRotation(true);
         expect(prefs.enableRotation, isFalse);
         expect(prefs.enablePieceRotation, isTrue);

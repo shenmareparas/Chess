@@ -74,10 +74,10 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **Sound Effects**: Audio feedback for piece movements using a pooled `AudioPool` for rapid playback
 - **Haptic Feedback**: Configurable vibration patterns — light for moves, medium for captures/checks, heavy for stalemates, vibrate for checkmates (default: on)
 - **Daily Practice Notifications**: Adaptively schedules daily reminder notifications at the player's most frequent playing hour, with built-in permission handling and blocked-notification recovery (default: on)
-- **Auto-Rotate Board (2P)**: Automatically rotates the board to face the active player in offline 2-Player mode (default: on)
-- **Flip Pieces Each Turn (2P)**: Points all pieces toward the current player on each turn in offline 2-Player mode (`PieceOrientationBehavior.sideToPlay`)
-- **Flip Opponent Pieces (2P)**: Keeps opponent pieces permanently upside down for face-to-face play in offline 2-Player mode (`PieceOrientationBehavior.opponentUpsideDown`), with all three 2P rotation modes mutually exclusive
-- **Rotation Animation**: Smoothly animates board rotation transitions (`RotationTransition` over 600ms); enabled when **Auto-Rotate Board (2P)** is on (default: on)
+- **Auto-Rotate Board (2P)**: Automatically rotates the board to face the active player in offline 2-Player mode (default: off)
+- **Rotation Animation**: Smoothly animates board rotation transitions (`RotationTransition` over 600ms); enabled when **Auto-Rotate Board (2P)** is on (default: off)
+- **Flip Pieces Each Turn (2P)**: Points all pieces toward the current player on each turn in offline 2-Player mode (`PieceOrientationBehavior.sideToPlay`, default: off)
+- **Flip Opponent Pieces (2P)**: Keeps opponent pieces permanently upside down for face-to-face play in offline 2-Player mode (`PieceOrientationBehavior.opponentUpsideDown`, default: on), with all three 2P rotation modes mutually exclusive
 - **Context-aware Game Status**: The status indicator uses custom background, border, text, and dot colors that adapt dynamically to the active state or outcome of the game (e.g., success green for wins, red for losses, gray for stalemates and FIDE draws)
 - **Smooth Animated Promotion Handling**: Glassmorphic pawn promotion picker with custom spring scale and fade transition (`Curves.easeOutBack` over 240ms) via `showGeneralDialog` (wrapped in `PopScope(canPop: false)` to require an explicit piece choice).
 - **Check Detection & Dynamic Undo Sync**: Visual red check mark highlight on the king piece for checks and checkmate. Dynamically synchronizes across both forward moves and move undos (in single-player AI games and two-player offline matches), as well as during move history navigation without stale indicators.
@@ -260,7 +260,7 @@ lib/
         │       ├── ai_difficulty_picker.dart   # Difficulty 1-5 selection
         │       ├── time_limit_picker.dart      # Time control selection
         │       ├── timer_increment_picker.dart # Time increment value selection
-        │       ├── timer_mode_picker.dart      # Time control mode (Fischer increment vs USCF delay)
+        │       ├── timer_mode_picker.dart      # Time control mode (Fischer increment vs USCF delay) with interactive info dialog
         │       └── side_picker.dart            # White / Black / Random side picker
         ├── settings_view/
         │   ├── app_theme_picker.dart           # Board theme CupertinoPicker (debounced 150ms)
@@ -302,9 +302,9 @@ The app stores user preferences locally using SharedPreferences:
 - Hint display settings (`showHints`)
 - Board notation visibility (`showNotation`)
 - Show captured pieces (`showCapturedPieces`, default: `true`)
-- Board rotation preference (`enableRotation`)
-- Piece rotation preference (`enablePieceRotation`, `flipOpponentPieces`)
-- Rotation animation preference (`enableRotationAnimation`, default: `true`)
+- Board rotation preference (`enableRotation`, default: `false`)
+- Piece rotation preferences (`enablePieceRotation`, default: `false`; `flipOpponentPieces`, default: `true`)
+- Rotation animation preference (`enableRotationAnimation`, default: `false`)
 - Undo/Redo availability (`allowUndoRedo`)
 - Haptic feedback (`hapticEnabled`, default: `true`)
 - Daily practice notification (`dailyPracticeNotification`, default: `true`)

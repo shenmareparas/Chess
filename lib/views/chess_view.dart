@@ -212,13 +212,21 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                     top: !isFullscreen,
                     child: Column(
                       children: [
-                        if (!isFullscreen)
-                          Selector<AppModel, (AppTheme, int)>(
-                            selector: (_, m) => (m.theme, m.aiDifficulty),
-                            builder: (_, data, __) => _buildTopBar(data.$1),
-                          ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                          child: isFullscreen
+                              ? const SizedBox.shrink()
+                              : Selector<AppModel, (AppTheme, int)>(
+                                  selector: (_, m) => (m.theme, m.aiDifficulty),
+                                  builder: (_, data, __) =>
+                                      _buildTopBar(data.$1),
+                                ),
+                        ),
                         Expanded(
-                          child: Align(
+                          child: AnimatedAlign(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOut,
                             alignment: isFullscreen
                                 ? Alignment.topCenter
                                 : Alignment.center,
@@ -249,7 +257,9 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                                 final rightSidePlayer =
                                     isFlipped ? bottomPlayer : topPlayer;
 
-                                return Padding(
+                                return AnimatedPadding(
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut,
                                   padding: EdgeInsets.only(
                                     top: isFullscreen ? 8.0 : 0.0,
                                   ),
@@ -272,20 +282,44 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                                                 isBottom: true,
                                               )
                                             : null,
-                                    leftWidget:
-                                        showCapturedPieces && isSideCaptured
-                                            ? _buildCapturedPiecesWidget(
+                                    leftWidget: showCapturedPieces &&
+                                            isSideCaptured
+                                        ? AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 250,
+                                            ),
+                                            switchInCurve: Curves.easeOut,
+                                            switchOutCurve: Curves.easeOut,
+                                            child: KeyedSubtree(
+                                              key: ValueKey(
+                                                'left_${leftSidePlayer.name}',
+                                              ),
+                                              child: _buildCapturedPiecesWidget(
                                                 player: leftSidePlayer,
                                                 isVertical: true,
-                                              )
-                                            : null,
-                                    rightWidget:
-                                        showCapturedPieces && isSideCaptured
-                                            ? _buildCapturedPiecesWidget(
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                    rightWidget: showCapturedPieces &&
+                                            isSideCaptured
+                                        ? AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 250,
+                                            ),
+                                            switchInCurve: Curves.easeOut,
+                                            switchOutCurve: Curves.easeOut,
+                                            child: KeyedSubtree(
+                                              key: ValueKey(
+                                                'right_${rightSidePlayer.name}',
+                                              ),
+                                              child: _buildCapturedPiecesWidget(
                                                 player: rightSidePlayer,
                                                 isVertical: true,
-                                              )
-                                            : null,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
                                   ),
                                 );
                               },

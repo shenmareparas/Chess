@@ -34,7 +34,7 @@ class GameInfoAndControls extends StatelessWidget {
             builder: (_, isFullscreen, __) {
               return AnimatedSize(
                 duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
+                curve: Curves.easeOut,
                 child: isFullscreen
                     ? const SizedBox.shrink()
                     : RestartExitButtons(appModel),
