@@ -62,15 +62,7 @@ class UndoRedoButtons extends StatelessWidget {
   /// - If the player still has free undos: execute the undo and decrement.
   /// - If the player has 0 undos: show a Cupertino dialog offering to watch an ad.
   void _handleUndo(BuildContext context) {
-    if (appModel.isAdFree) {
-      appModel.undo();
-      return;
-    }
-
-    if (appModel.availableUndos > 0) {
-      appModel.undo();
-      appModel.decrementUndo();
-    } else {
+    if (!appModel.tryExecuteUndo()) {
       _showOutOfUndosDialog(context);
     }
   }
@@ -204,15 +196,7 @@ class UndoRedoButtons extends StatelessWidget {
   /// to execute it manually when they are ready.
   void _requestAdUndo(BuildContext context) {
     appModel.requestRewardedUndo(
-      onRewardEarned: () {
-        // Grant the undo from the ad to the bank.
-        appModel.grantUndoFromAd();
-      },
-      onAdNotAvailable: () {
-        // Ad not ready yet (e.g. offline/loading failure) — grant the undo anyway to prevent the user from being stuck.
-        appModel.grantUndoFromAd();
-        _showAdNotReadyDialog(context);
-      },
+      onAdNotAvailable: () => _showAdNotReadyDialog(context),
     );
   }
 

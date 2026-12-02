@@ -5,12 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../../logic/chess_piece.dart';
 import '../../../../../logic/move_calculation/move_classes/move_meta.dart';
-import '../../../../../logic/shared_functions.dart';
 import '../../../../../model/app_model.dart';
 import '../../../../../model/app_themes.dart';
-import '../../../../../model/player.dart';
 import '../../../shared/glass_panel.dart';
 
 class MoveList extends StatefulWidget {
@@ -53,7 +50,7 @@ class _MoveListState extends State<MoveList> {
   void _copyMovesToClipboard(BuildContext context) {
     String pgn = appModel.exportPgn();
     if (pgn.isEmpty) {
-      pgn = _allMoves();
+      pgn = appModel.formatMoveHistoryText();
     }
     if (pgn.isEmpty) return;
     Clipboard.setData(ClipboardData(text: pgn));
@@ -177,7 +174,7 @@ class _MoveListState extends State<MoveList> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      _moveToString(whiteMove),
+                      appModel.formatMove(whiteMove),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight:
@@ -193,7 +190,9 @@ class _MoveListState extends State<MoveList> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      blackMove != null ? _moveToString(blackMove) : '___',
+                      blackMove != null
+                          ? appModel.formatMove(blackMove)
+                          : '___',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight:
@@ -275,9 +274,9 @@ class _MoveListState extends State<MoveList> {
         (turnIndex * 2 + 1 < list.length) ? list[turnIndex * 2 + 1] : null;
 
     final String turnStr = '$turnNum.';
-    final String whiteStr = _moveToString(whiteMove);
+    final String whiteStr = appModel.formatMove(whiteMove);
     final String blackStr =
-        blackMove != null ? _moveToString(blackMove) : '___';
+        blackMove != null ? appModel.formatMove(blackMove) : '___';
 
     // Monospace character width is approximately 0.6 * fontSize (14) = 8.4 pixels.
     final double textWidth =
@@ -328,96 +327,5 @@ class _MoveListState extends State<MoveList> {
         );
       }
     }
-  }
-
-  String _allMoves() {
-    var moveString = '';
-    final list = appModel.moveMetaList;
-    for (int index = 0; index < list.length; index++) {
-      final move = list[index];
-      final turnNumber = ((index + 1) / 2).ceil();
-      if (index % 2 == 0) {
-        moveString += index == 0 ? '$turnNumber. ' : '\n$turnNumber. ';
-      }
-      moveString += _moveToString(move);
-      if (index % 2 == 0) {
-        moveString += ' ';
-      }
-    }
-    if (appModel.gameOver) {
-      if (appModel.turn == Player.player1) {
-        moveString += ' ';
-      }
-      if (appModel.stalemate) {
-        moveString += '  ½-½';
-      } else {
-        moveString += appModel.turn == Player.player2 ? '  1-0' : '  0-1';
-      }
-    }
-    return moveString;
-  }
-
-  String _moveToString(MoveMeta meta) {
-    String move;
-    if (meta.kingCastle) {
-      move = 'O-O';
-    } else if (meta.queenCastle) {
-      move = 'O-O-O';
-    } else {
-      String ambiguity = meta.rowIsAmbiguous
-          ? '${_colToChar(tileToCol(meta.move?.from ?? 0))}'
-          : '';
-      ambiguity +=
-          meta.colIsAmbiguous ? '${8 - tileToRow(meta.move?.from ?? 0)}' : '';
-      String takeString = meta.took ? 'x' : '';
-      String promotion = meta.promotion
-          ? '=${_pieceToChar(meta.promotionType ?? ChessPieceType.promotion)}'
-          : '';
-      String row = '${8 - tileToRow(meta.move?.to ?? 0)}';
-      String col = '${_colToChar(tileToCol(meta.move?.to ?? 0))}';
-      move =
-          '${_pieceToChar(meta.type ?? ChessPieceType.promotion)}$ambiguity$takeString' +
-              '$col$row$promotion';
-    }
-    String check = meta.isCheck ? '+' : '';
-    String checkmate = meta.isCheckmate && !meta.isStalemate ? '#' : '';
-    return move + '$check$checkmate';
-  }
-
-  String _pieceToChar(ChessPieceType type) {
-    switch (type) {
-      case ChessPieceType.king:
-        {
-          return 'K';
-        }
-      case ChessPieceType.queen:
-        {
-          return 'Q';
-        }
-      case ChessPieceType.rook:
-        {
-          return 'R';
-        }
-      case ChessPieceType.bishop:
-        {
-          return 'B';
-        }
-      case ChessPieceType.knight:
-        {
-          return 'N';
-        }
-      case ChessPieceType.pawn:
-        {
-          return '';
-        }
-      default:
-        {
-          return '?';
-        }
-    }
-  }
-
-  String _colToChar(int col) {
-    return String.fromCharCode(97 + col);
   }
 }

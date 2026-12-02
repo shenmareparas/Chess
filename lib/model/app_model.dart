@@ -29,11 +29,13 @@ class AppModel extends ChangeNotifier {
   // ── Game Settings ──
   int playerCount = 1;
   int aiDifficulty = 1;
+  int? customAiElo;
   Player selectedSide = Player.player1;
   Player playerSide = Player.player1;
 
   /// The side Player 1 chooses to start on in a 2-player game.
   Player selectedSideP1 = Player.player1;
+  bool _isDisposed = false;
 
   // ── Services ──
   final UserPreferences prefs;
@@ -42,7 +44,29 @@ class AppModel extends ChangeNotifier {
   final HapticService haptic = HapticService();
 
   // ── Delegated Accessors (backward compatibility) ──
+  bool get isCustomDifficulty => customAiElo != null;
+  int get effectiveAiElo => customAiElo ?? getDifficultyElo(aiDifficulty);
+  String get aiDifficultyLabel =>
+      isCustomDifficulty ? 'Stockfish Custom' : 'Stockfish L$aiDifficulty';
+  bool get hasActiveGame => gameController != null;
+  Object? get gameSessionKey => gameController;
   int get timeLimit => timerService.timeLimit;
+
+  void pauseTimer() => timerService.pause();
+  void resumeTimer() => timerService.resume();
+
+  String formatMoveHistoryText() {
+    return ChessNotationService.instance.formatMoveHistory(
+      moveMetaList,
+      gameOver: gameOver,
+      stalemate: stalemate,
+      turn: turn,
+    );
+  }
+
+  String formatMove(MoveMeta meta) =>
+      ChessNotationService.instance.formatMoveMeta(meta);
+
   String get pieceTheme => prefs.pieceTheme;
   String get themeName => prefs.themeName;
   bool get showMoveHistory => prefs.showMoveHistory;
@@ -218,6 +242,21 @@ class AppModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Executes an undo if the user is ad-free or has available undos in the bank.
+  /// Returns `true` if the undo was executed, or `false` if the undo bank is empty.
+  bool tryExecuteUndo() {
+    if (isAdFree) {
+      undo();
+      return true;
+    }
+    if (_availableUndos > 0) {
+      undo();
+      decrementUndo();
+      return true;
+    }
+    return false;
+  }
+
   // ── Undo / Redo (ViewModel commands & queries) ──
 
   bool get canUndo {
@@ -384,6 +423,7 @@ class AppModel extends ChangeNotifier {
     // Disable animation on load, then enable it after the board is rendered.
     animateBoardRotation = false;
     Future.delayed(Duration(milliseconds: 50), () {
+      if (_isDisposed) return;
       animateBoardRotation = true;
       notifyListeners();
     });
@@ -448,12 +488,20 @@ class AppModel extends ChangeNotifier {
   }
 
   void requestRewardedUndo({
-    required VoidCallback onRewardEarned,
-    required VoidCallback onAdNotAvailable,
+    VoidCallback? onRewardEarned,
+    VoidCallback? onAdNotAvailable,
   }) {
     AdService.instance.showRewardedUndoAd(
-      onRewardEarned: onRewardEarned,
-      onAdNotAvailable: onAdNotAvailable,
+      onRewardEarned: () {
+        grantUndoFromAd();
+        onRewardEarned?.call();
+      },
+      onAdNotAvailable: () {
+        // Ad not ready yet (e.g. offline/loading failure) — grant the undo anyway
+        // to prevent the user from being stuck.
+        grantUndoFromAd();
+        onAdNotAvailable?.call();
+      },
     );
   }
 
@@ -711,7 +759,7 @@ class AppModel extends ChangeNotifier {
     // Play Games: unlock win achievements
     if (userWon && playingWithAI) {
       PlayGamesService.instance.onPlayerWon(
-        aiDifficulty: aiDifficulty,
+        aiElo: effectiveAiElo,
         timeLimit: timeLimit,
       );
     }
@@ -742,8 +790,7 @@ class AppModel extends ChangeNotifier {
     String whiteName;
     String blackName;
     if (playingWithAI) {
-      final aiLabel =
-          'Stockfish L$aiDifficulty (${AppModel.getDifficultyElo(aiDifficulty)} ELO)';
+      final aiLabel = '$aiDifficultyLabel ($effectiveAiElo ELO)';
       if (playerSide == Player.player1) {
         whiteName = 'Player 1';
         blackName = aiLabel;
@@ -809,8 +856,29 @@ class AppModel extends ChangeNotifier {
     if (difficulty != null) {
       haptic.light();
       aiDifficulty = difficulty;
+      customAiElo = null;
       notifyListeners();
     }
+  }
+
+  void setCustomAIDifficulty(int elo) {
+    haptic.light();
+    final clamped = elo.clamp(400, 3000);
+    final presetLevel = getPresetLevelForElo(clamped);
+    if (presetLevel != null) {
+      aiDifficulty = presetLevel;
+      customAiElo = null;
+    } else {
+      customAiElo = clamped;
+    }
+    notifyListeners();
+  }
+
+  static int? getPresetLevelForElo(int elo) {
+    for (int level = 1; level <= 6; level++) {
+      if (getDifficultyElo(level) == elo) return level;
+    }
+    return null;
   }
 
   static int getDifficultyElo(int level) {
@@ -820,10 +888,12 @@ class AppModel extends ChangeNotifier {
       case 2:
         return 800;
       case 3:
-        return 1200;
+        return 1000;
       case 4:
-        return 1600;
+        return 1200;
       case 5:
+        return 1600;
+      case 6:
         return 2000;
       default:
         return 1200;
@@ -999,6 +1069,7 @@ class AppModel extends ChangeNotifier {
 
     playerCount = state['playerCount'] as int;
     aiDifficulty = state['aiDifficulty'] as int;
+    customAiElo = state['customAiElo'] as int?;
     playerSide = Player.values[state['playerSide'] as int];
     selectedSide = Player.values[state['selectedSide'] as int];
     selectedSideP1 = Player
@@ -1075,6 +1146,7 @@ class AppModel extends ChangeNotifier {
 
     animateBoardRotation = false;
     Future.delayed(Duration(milliseconds: 50), () {
+      if (_isDisposed) return;
       animateBoardRotation = true;
       notifyListeners();
     });
@@ -1173,11 +1245,13 @@ class AppModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     InAppPurchaseService.instance.purchaseStateNotifier.removeListener(
       _onPurchaseStateChanged,
     );
     _saveDebounceTimer?.cancel();
     _historyAnimationTimer?.cancel();
+    timerService.dispose();
     audio.dispose();
     gameController?.dispose();
     StockfishService.instance.dispose();

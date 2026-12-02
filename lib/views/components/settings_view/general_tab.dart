@@ -237,11 +237,7 @@ class GeneralTab extends StatelessWidget {
                     },
                   ),
                   if (platform != TargetPlatform.iOS) ...[
-                    const Divider(
-                      height: 1,
-                      color: dividerColor,
-                      thickness: 1,
-                    ),
+                    const Divider(height: 1, color: dividerColor, thickness: 1),
                     SettingsTile(
                       label: 'Achievements',
                       icon: Icons.sports_esports_outlined,
@@ -286,10 +282,7 @@ class GeneralTab extends StatelessWidget {
               children: [
                 const Text(
                   'Made with ',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFFC3C8C2),
-                  ),
+                  style: TextStyle(fontSize: 12, color: Color(0xFFC3C8C2)),
                 ),
                 Icon(
                   Icons.favorite_rounded,
@@ -298,10 +291,7 @@ class GeneralTab extends StatelessWidget {
                 ),
                 const Text(
                   ' by Paras Shenmare',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFFC3C8C2),
-                  ),
+                  style: TextStyle(fontSize: 12, color: Color(0xFFC3C8C2)),
                 ),
               ],
             ),

@@ -635,10 +635,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                 decoration: BoxDecoration(
                   color: isWhite ? Colors.white : const Color(0xFF18181B),
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: highlightColor,
-                    width: 2.0,
-                  ),
+                  border: Border.all(color: highlightColor, width: 2.0),
                   boxShadow: [
                     BoxShadow(
                       color: highlightColor.withValues(alpha: 0.35),
@@ -748,79 +745,92 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // ── Header: Role Tag & Material Value Pill ──
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Tactical Role Tag
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.14),
-                              width: 1,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          // Tactical Role Tag
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              info.role.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: theme.lightTile.withValues(alpha: 0.9),
+                                letterSpacing: 1.0,
+                              ),
                             ),
                           ),
-                          child: Text(
-                            info.role.toUpperCase(),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: theme.lightTile.withValues(alpha: 0.9),
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                        ),
 
-                        // Material Value Pill
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isKing
-                                ? Colors.amber.withValues(alpha: 0.16)
-                                : highlightColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
+                          // Material Value Pill
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
                               color: isKing
-                                  ? Colors.amber.withValues(alpha: 0.45)
-                                  : highlightColor.withValues(alpha: 0.4),
-                              width: 1.2,
+                                  ? Colors.amber.withValues(alpha: 0.16)
+                                  : highlightColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isKing
+                                    ? Colors.amber.withValues(alpha: 0.45)
+                                    : highlightColor.withValues(alpha: 0.4),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isKing
+                                      ? Icons.workspace_premium_rounded
+                                      : Icons.diamond_outlined,
+                                  size: 14,
+                                  color: isKing ? Colors.amber : highlightColor,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    info.valueText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: isKing
+                                          ? Colors.amber
+                                          : highlightColor,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isKing
-                                    ? Icons.workspace_premium_rounded
-                                    : Icons.diamond_outlined,
-                                size: 14,
-                                color: isKing ? Colors.amber : highlightColor,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                info.valueText,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: isKing ? Colors.amber : highlightColor,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
 
                     const SizedBox(height: 12),
@@ -871,16 +881,20 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  stat,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: theme.lightTile.withValues(
-                                      alpha: 0.82,
+                                Flexible(
+                                  child: Text(
+                                    stat,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: theme.lightTile.withValues(
+                                        alpha: 0.82,
+                                      ),
+                                      letterSpacing: 0.2,
                                     ),
-                                    letterSpacing: 0.2,
                                   ),
                                 ),
                               ],
@@ -907,14 +921,18 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                           color: highlightColor,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          'MOVEMENT & MECHANICS',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
-                            color: highlightColor,
+                        Flexible(
+                          child: Text(
+                            'MOVEMENT & MECHANICS',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: highlightColor,
+                            ),
                           ),
                         ),
                       ],
@@ -958,14 +976,18 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                           color: Colors.amber,
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'GRANDMASTER STRATEGY',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
-                            color: Colors.amber,
+                        const Flexible(
+                          child: Text(
+                            'GRANDMASTER STRATEGY',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: Colors.amber,
+                            ),
                           ),
                         ),
                       ],
@@ -1000,15 +1022,20 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                             color: Color(0xFF818CF8),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            (info.specialRuleTitle ?? 'SPECIAL RULES & POWERS')
-                                .toUpperCase(),
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.0,
-                              color: Color(0xFF818CF8),
+                          Flexible(
+                            child: Text(
+                              (info.specialRuleTitle ??
+                                      'SPECIAL RULES & POWERS')
+                                  .toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.0,
+                                color: Color(0xFF818CF8),
+                              ),
                             ),
                           ),
                         ],
@@ -1138,14 +1165,18 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            'MORE INFO',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              color: theme.uiPrimaryColor,
-                              letterSpacing: 0.8,
+                          Flexible(
+                            child: Text(
+                              'MORE INFO',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: theme.uiPrimaryColor,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 3),

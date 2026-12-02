@@ -113,10 +113,4 @@ class InAppUpdateService {
       }
     }
   }
-
-  /// Cancels any active flexible update subscription.
-  void dispose() {
-    _flexibleUpdateSubscription?.cancel();
-    _flexibleUpdateSubscription = null;
-  }
 }

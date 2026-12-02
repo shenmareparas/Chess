@@ -150,6 +150,15 @@ class TimerService {
       player2TimeLeft.value += Duration(seconds: incrementSeconds);
     }
   }
+
+  /// Stops any active clock timer and disposes all [ValueNotifier]s.
+  void dispose() {
+    stop();
+    player1TimeLeft.dispose();
+    player2TimeLeft.dispose();
+    player1DelayLeft.dispose();
+    player2DelayLeft.dispose();
+  }
 }
 
 typedef VoidCallback = void Function();

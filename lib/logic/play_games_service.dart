@@ -97,10 +97,10 @@ class PlayGamesService {
   }
 
   /// Call when the human player wins (from [AppModel.endGame]).
-  /// Passes [aiDifficulty] and [timeLimit] to decide extra achievements.
-  void onPlayerWon({required int aiDifficulty, required int timeLimit}) {
+  /// Passes [aiElo] and [timeLimit] to decide extra achievements.
+  void onPlayerWon({required int aiElo, required int timeLimit}) {
     unlock(firstWin);
-    if (aiDifficulty >= 5) unlock(beatLevel5);
+    if (aiElo >= 2000) unlock(beatLevel5);
     if (timeLimit > 0) unlock(timedWin);
   }
 

@@ -1,6 +1,10 @@
 import 'package:dartchess/dartchess.dart' as dc;
 
+import '../model/player.dart';
+import 'chess_piece.dart';
+import 'move_calculation/move_classes/move_meta.dart';
 import 'move_calculation/move_classes/move_stack_object.dart';
+import 'shared_functions.dart';
 import 'stockfish_service.dart';
 
 /// Classification of FIDE draw outcomes.
@@ -45,11 +49,8 @@ class ChessNotationService {
 
   final List<({int key, dc.Position pos, int zobrist})> _prefixCache = [];
 
-  int _msoKey(MoveStackObject mso) => Object.hash(
-        mso.move.from,
-        mso.move.to,
-        mso.promotionType,
-      );
+  int _msoKey(MoveStackObject mso) =>
+      Object.hash(mso.move.from, mso.move.to, mso.promotionType);
 
   /// Updates [_prefixCache] to match [moveStack] from the first diverging index
   /// and returns the resulting [dc.Position].
@@ -146,21 +147,9 @@ class ChessNotationService {
     return const PositionOutcome();
   }
 
-  /// Evaluates FIDE draw conditions across the entire move history.
-  ///
-  /// Returns a [FideDrawReason] if a draw condition is reached, or null otherwise.
-  FideDrawReason? checkDraw(List<MoveStackObject> moveStack) {
-    return evaluateOutcome(moveStack).drawReason;
-  }
-
   /// Checks if the current board state represents a checkmate.
   bool isCheckmate(List<MoveStackObject> moveStack) {
     return evaluateOutcome(moveStack).isCheckmate;
-  }
-
-  /// Checks if the current board state represents a stalemate.
-  bool isStalemate(List<MoveStackObject> moveStack) {
-    return evaluateOutcome(moveStack).isStalemate;
   }
 
   /// Exports the current board position as standard FEN notation.
@@ -227,4 +216,85 @@ class ChessNotationService {
 
     return buffer.toString().trim();
   }
+
+  /// Formats [moveMetaList] into a human-readable numbered move list with game result.
+  String formatMoveHistory(
+    List<MoveMeta> moveMetaList, {
+    required bool gameOver,
+    required bool stalemate,
+    required Player turn,
+  }) {
+    final buffer = StringBuffer();
+    for (int index = 0; index < moveMetaList.length; index++) {
+      final move = moveMetaList[index];
+      final turnNumber = ((index + 1) / 2).ceil();
+      if (index % 2 == 0) {
+        buffer.write(index == 0 ? '$turnNumber. ' : '\n$turnNumber. ');
+      }
+      buffer.write(formatMoveMeta(move));
+      if (index % 2 == 0) {
+        buffer.write(' ');
+      }
+    }
+    if (gameOver) {
+      if (turn == Player.player1) {
+        buffer.write(' ');
+      }
+      if (stalemate) {
+        buffer.write('  ½-½');
+      } else {
+        buffer.write(turn == Player.player2 ? '  1-0' : '  0-1');
+      }
+    }
+    return buffer.toString();
+  }
+
+  String formatMoveMeta(MoveMeta meta) {
+    final String move;
+    if (meta.kingCastle) {
+      move = 'O-O';
+    } else if (meta.queenCastle) {
+      move = 'O-O-O';
+    } else {
+      final ambiguity = StringBuffer();
+      if (meta.rowIsAmbiguous) {
+        ambiguity.write(_colToChar(tileToCol(meta.move?.from ?? 0)));
+      }
+      if (meta.colIsAmbiguous) {
+        ambiguity.write('${8 - tileToRow(meta.move?.from ?? 0)}');
+      }
+      final takeString = meta.took ? 'x' : '';
+      final promotion = meta.promotion
+          ? '=${_pieceToChar(meta.promotionType ?? ChessPieceType.promotion)}'
+          : '';
+      final row = '${8 - tileToRow(meta.move?.to ?? 0)}';
+      final col = _colToChar(tileToCol(meta.move?.to ?? 0));
+      move =
+          '${_pieceToChar(meta.type ?? ChessPieceType.promotion)}$ambiguity$takeString$col$row$promotion';
+    }
+    final check = meta.isCheck ? '+' : '';
+    final checkmate = meta.isCheckmate && !meta.isStalemate ? '#' : '';
+    return '$move$check$checkmate';
+  }
+
+  String _pieceToChar(ChessPieceType type) {
+    switch (type) {
+      case ChessPieceType.king:
+        return 'K';
+      case ChessPieceType.queen:
+        return 'Q';
+      case ChessPieceType.rook:
+        return 'R';
+      case ChessPieceType.bishop:
+        return 'B';
+      case ChessPieceType.knight:
+        return 'N';
+      case ChessPieceType.pawn:
+        return '';
+      default:
+        return '?';
+    }
+  }
+
+  String _colToChar(int col) => String.fromCharCode(97 + col);
 }

@@ -18,11 +18,7 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  static const _tabLabels = [
-    'General',
-    'Gameplay',
-    if (kDebugMode) 'Dev',
-  ];
+  static const _tabLabels = ['General', 'Gameplay', if (kDebugMode) 'Dev'];
   late final List<ScrollController> _scrollControllers;
   int _selectedTabIndex = 0;
 
@@ -331,28 +327,35 @@ class _SettingsViewState extends State<SettingsView> {
                                       ),
                                     ),
                                   ),
-                                  GestureDetector(
-                                    onTap: () {
-                                      final controller =
-                                          _scrollControllers[_selectedTabIndex];
-                                      if (controller.hasClients) {
-                                        controller.animateTo(
-                                          0,
-                                          duration: const Duration(
-                                            milliseconds: 300,
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        final controller = _scrollControllers[
+                                            _selectedTabIndex];
+                                        if (controller.hasClients) {
+                                          controller.animateTo(
+                                            0,
+                                            duration: const Duration(
+                                              milliseconds: 300,
+                                            ),
+                                            curve: Curves.easeOut,
+                                          );
+                                        }
+                                      },
+                                      behavior: HitTestBehavior.opaque,
+                                      child: const Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            'Settings',
+                                            style: TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFFE5E2E1),
+                                              letterSpacing: 0.5,
+                                            ),
                                           ),
-                                          curve: Curves.easeOut,
-                                        );
-                                      }
-                                    },
-                                    behavior: HitTestBehavior.opaque,
-                                    child: const Text(
-                                      'Settings',
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFFE5E2E1),
-                                        letterSpacing: 0.5,
+                                        ),
                                       ),
                                     ),
                                   ),

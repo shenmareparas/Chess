@@ -29,9 +29,47 @@ void main() {
     test('getDifficultyElo maps correctly', () {
       expect(AppModel.getDifficultyElo(1), 400);
       expect(AppModel.getDifficultyElo(2), 800);
-      expect(AppModel.getDifficultyElo(3), 1200);
-      expect(AppModel.getDifficultyElo(4), 1600);
-      expect(AppModel.getDifficultyElo(5), 2000);
+      expect(AppModel.getDifficultyElo(3), 1000);
+      expect(AppModel.getDifficultyElo(4), 1200);
+      expect(AppModel.getDifficultyElo(5), 1600);
+      expect(AppModel.getDifficultyElo(6), 2000);
+    });
+
+    test(
+        'custom AI difficulty sets effective ELO and persists across save/restore',
+        () async {
+      final prefs = UserPreferences();
+      await prefs.load();
+      final appModel = AppModel(prefs: prefs);
+      appModel.newGame();
+
+      appModel.setCustomAIDifficulty(1450);
+      expect(appModel.isCustomDifficulty, isTrue);
+      expect(appModel.effectiveAiElo, 1450);
+      expect(appModel.aiDifficultyLabel, 'Stockfish Custom');
+
+      // Play one move so saveGameState persists
+      appModel.executeBoardMove(52, 36);
+      await GameStateStorage.saveGameState(appModel);
+
+      final restored = AppModel(prefs: prefs);
+      await restored.restoreGameState();
+      expect(restored.isCustomDifficulty, isTrue);
+      expect(restored.effectiveAiElo, 1450);
+
+      restored.setAIDifficulty(3);
+      expect(restored.isCustomDifficulty, isFalse);
+      expect(restored.effectiveAiElo, 1000);
+      expect(restored.aiDifficultyLabel, 'Stockfish L3');
+
+      restored.setCustomAIDifficulty(1200);
+      expect(restored.isCustomDifficulty, isFalse);
+      expect(restored.aiDifficulty, 4);
+      expect(restored.aiDifficultyLabel, 'Stockfish L4');
+      expect(restored.effectiveAiElo, 1200);
+
+      appModel.dispose();
+      restored.dispose();
     });
 
     test('history navigation clears active game selections', () async {
@@ -522,59 +560,51 @@ void main() {
     });
 
     test(
-      '2P mode keeps Player 1 Black at bottom when board rotation is off and rotates opponent pieces',
-      () async {
-        final prefs = UserPreferences();
-        await prefs.load();
-        await prefs.setEnableRotation(false);
-        await prefs.setEnablePieceRotation(true);
+        '2P mode keeps Player 1 Black at bottom when board rotation is off and rotates opponent pieces',
+        () async {
+      final prefs = UserPreferences();
+      await prefs.load();
+      await prefs.setEnableRotation(false);
+      await prefs.setEnablePieceRotation(true);
 
-        final appModel = AppModel(prefs: prefs);
-        appModel.setPlayerCount(2);
-        appModel.setPlayerSideP1(Player.player2);
-        appModel.newGame(notify: false);
+      final appModel = AppModel(prefs: prefs);
+      appModel.setPlayerCount(2);
+      appModel.setPlayerSideP1(Player.player2);
+      appModel.newGame(notify: false);
 
-        expect(appModel.playerSide, Player.player2);
-        // Board stays inverted for Player 1 (Black at bottom) on both turns
-        expect(appModel.turn, Player.player1);
-        expect(appModel.isBoardInverted, isTrue);
-        // White (top player) is active, so pieces rotate 180° to face top
-        expect(appModel.isPieceRotated, isTrue);
+      expect(appModel.playerSide, Player.player2);
+      // Board stays inverted for Player 1 (Black at bottom) on both turns
+      expect(appModel.turn, Player.player1);
+      expect(appModel.isBoardInverted, isTrue);
+      // White (top player) is active, so pieces rotate 180° to face top
+      expect(appModel.isPieceRotated, isTrue);
 
-        appModel.turn = Player.player2;
-        expect(appModel.isBoardInverted, isTrue);
-        // Black (bottom player, Player 1) is active, so pieces face bottom
-        expect(appModel.isPieceRotated, isFalse);
-      },
-    );
+      appModel.turn = Player.player2;
+      expect(appModel.isBoardInverted, isTrue);
+      // Black (bottom player, Player 1) is active, so pieces face bottom
+      expect(appModel.isPieceRotated, isFalse);
+    });
 
     test(
-      '2P mode with Random resolves playerSide to White or Black and updates board orientation',
-      () async {
-        final prefs = UserPreferences();
-        await prefs.load();
-        await prefs.setEnableRotation(false);
+        '2P mode with Random resolves playerSide to White or Black and updates board orientation',
+        () async {
+      final prefs = UserPreferences();
+      await prefs.load();
+      await prefs.setEnableRotation(false);
 
-        final appModel = AppModel(prefs: prefs);
-        appModel.setPlayerCount(2);
-        appModel.setPlayerSideP1(Player.random);
+      final appModel = AppModel(prefs: prefs);
+      appModel.setPlayerCount(2);
+      appModel.setPlayerSideP1(Player.random);
 
-        final seenSides = <Player>{};
-        for (int i = 0; i < 40; i++) {
-          appModel.newGame(notify: false);
-          expect(
-            appModel.playerSide,
-            anyOf(Player.player1, Player.player2),
-          );
-          expect(
-            appModel.isBoardInverted,
-            appModel.playerSide == Player.player2,
-          );
-          seenSides.add(appModel.playerSide);
-          if (seenSides.length == 2) break;
-        }
-        expect(seenSides, containsAll([Player.player1, Player.player2]));
-      },
-    );
+      final seenSides = <Player>{};
+      for (int i = 0; i < 40; i++) {
+        appModel.newGame(notify: false);
+        expect(appModel.playerSide, anyOf(Player.player1, Player.player2));
+        expect(appModel.isBoardInverted, appModel.playerSide == Player.player2);
+        seenSides.add(appModel.playerSide);
+        if (seenSides.length == 2) break;
+      }
+      expect(seenSides, containsAll([Player.player1, Player.player2]));
+    });
   });
 }

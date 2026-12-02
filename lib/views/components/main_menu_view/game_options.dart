@@ -82,6 +82,8 @@ class GameOptions extends StatelessWidget {
                 child: AIDifficultyPicker(
                   appModel.aiDifficulty,
                   appModel.setAIDifficulty,
+                  customAiElo: appModel.customAiElo,
+                  onCustomEloSelected: appModel.setCustomAIDifficulty,
                 ),
               ),
               const SizedBox(height: 16),

@@ -103,11 +103,6 @@ class StockfishService {
     return engine;
   }
 
-  /// Initiates engine startup in the background if not already started.
-  void init() {
-    _ensureEngine();
-  }
-
   /// Halts any in-flight move search immediately.
   void stop() {
     if (_engine != null && _engine!.state.value == StockfishState.ready) {
@@ -138,7 +133,11 @@ class StockfishService {
     );
   }
 
-  Future<Move> getBestMove(String movesString, int difficulty) async {
+  Future<Move> getBestMove(
+    String movesString,
+    int difficulty, {
+    int? customElo,
+  }) async {
     Stockfish engine;
     try {
       engine = await _ensureEngine();
@@ -154,7 +153,7 @@ class StockfishService {
 
     int moveTime = 300;
     int depth = 5;
-    if (difficulty == 1) {
+    if (customElo == null && difficulty == 1) {
       moveTime = 100;
       depth = 1;
       if (kDebugMode) {
@@ -167,7 +166,7 @@ class StockfishService {
         debugPrint("[Stockfish stdin] setoption name Skill Level value 0");
       }
       engine.stdin = 'setoption name Skill Level value 0';
-    } else if (difficulty == 2) {
+    } else if (customElo == null && difficulty == 2) {
       moveTime = 200;
       depth = 3;
       if (kDebugMode) {
@@ -182,13 +181,27 @@ class StockfishService {
       engine.stdin = 'setoption name Skill Level value 0';
     } else {
       int elo = 1200;
-      if (difficulty == 3) {
+      if (customElo != null) {
+        elo = customElo.clamp(400, 3000);
+        moveTime = elo <= 1000
+            ? 300
+            : elo <= 1400
+                ? 500
+                : elo <= 1800
+                    ? 900
+                    : elo <= 2200
+                        ? 1500
+                        : 2000;
+      } else if (difficulty == 3) {
+        elo = 1000;
+        moveTime = 300;
+      } else if (difficulty == 4) {
         elo = 1200;
         moveTime = 400;
-      } else if (difficulty == 4) {
+      } else if (difficulty == 5) {
         elo = 1600;
         moveTime = 800;
-      } else if (difficulty == 5) {
+      } else if (difficulty == 6) {
         elo = 2000;
         moveTime = 1500;
       }
@@ -214,7 +227,7 @@ class StockfishService {
       engine.stdin = 'position startpos moves $movesString';
     }
 
-    if (difficulty <= 2) {
+    if (customElo == null && difficulty <= 2) {
       if (kDebugMode) {
         debugPrint("[Stockfish stdin] go depth $depth movetime $moveTime");
       }

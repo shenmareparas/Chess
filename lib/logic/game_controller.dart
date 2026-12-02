@@ -27,6 +27,7 @@ class GameController {
   int? checkHintTile;
   int? warningTile;
   Move? latestMove;
+  bool _isDisposed = false;
 
   GameController(this.appModel);
 
@@ -95,6 +96,7 @@ class GameController {
     appModel.haptic.warning();
     appModel.update();
     Future.delayed(const Duration(milliseconds: 500), () {
+      if (_isDisposed) return;
       if (warningTile == tile) {
         warningTile = null;
         appModel.update();
@@ -106,20 +108,23 @@ class GameController {
 
   void _aiMove() async {
     if (appModel.gameOver) return;
-    final int delayMs = appModel.aiDifficulty == 1
-        ? 400
-        : appModel.aiDifficulty == 2
-            ? 450
-            : 500;
+    final int delayMs =
+        !appModel.isCustomDifficulty && appModel.aiDifficulty == 1
+            ? 400
+            : !appModel.isCustomDifficulty && appModel.aiDifficulty == 2
+                ? 450
+                : 500;
     await Future.delayed(Duration(milliseconds: delayMs));
-    if (appModel.gameOver) return;
+    if (_isDisposed || appModel.gameOver) return;
 
     final int difficulty = appModel.aiDifficulty;
     bool playRandomMove = false;
-    if (difficulty == 1) {
-      playRandomMove = _random.nextDouble() < 0.60;
-    } else if (difficulty == 2) {
-      playRandomMove = _random.nextDouble() < 0.25;
+    if (!appModel.isCustomDifficulty) {
+      if (difficulty == 1) {
+        playRandomMove = _random.nextDouble() < 0.60;
+      } else if (difficulty == 2) {
+        playRandomMove = _random.nextDouble() < 0.25;
+      }
     }
 
     if (playRandomMove) {
@@ -165,7 +170,11 @@ class GameController {
     final movesStr =
         board.moveStack.map((mso) => StockfishService.msoToUCI(mso)).join(' ');
     aiOperation = CancelableOperation.fromFuture(
-      StockfishService.instance.getBestMove(movesStr, difficulty),
+      StockfishService.instance.getBestMove(
+        movesStr,
+        difficulty,
+        customElo: appModel.customAiElo,
+      ),
     );
     aiOperation?.value.then((move) {
       if (move == null ||
@@ -266,6 +275,7 @@ class GameController {
   // ── Promotion ──
 
   void promote(ChessPieceType type) {
+    if (board.moveStack.isEmpty || appModel.moveMetaList.isEmpty) return;
     board.moveStack.last.movedPiece?.type = type;
     board.moveStack.last.promotionType = type;
     board.addPromotedPiece(board.moveStack.last);
@@ -401,6 +411,7 @@ class GameController {
 
   /// Cleans up in-flight operations when discarding this controller.
   void dispose() {
+    _isDisposed = true;
     cancelAIMove();
   }
 }

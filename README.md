@@ -14,10 +14,10 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 
 ### 🎮 Game Modes
 
-- **Single Player**: Play against an intelligent AI opponent with 5 difficulty levels
+- **Single Player**: Play against an intelligent AI opponent with 6 difficulty presets (400–2000 ELO) plus custom ELO (400–3000)
 - **Two Player Mode**: Offline multiplayer on the same device, with per-player side selection
 - **Side Selection**: Choose to play as white, black, or random
-- **Timed Games**: Optional time controls for competitive play, supporting Fischer Increment and USCF Simple Delay modes
+- **Timed Games**: Optional time controls (`None`, `10m`, `15m`, `20m`, or custom `1–180m` + `None`/`3s`/`5s`/`7s`/`10s` or custom `1–30s` increment), supporting Fischer Increment and USCF Simple Delay modes
 - **Game Save & Resume**: Exit mid-game and resume from the exact same position later
 
 ### 🎨 Customization
@@ -48,13 +48,13 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
   - **Static AI Random Instance**: `GameController` holds a `static final _random = math.Random()` shared across all AI moves, avoiding 3 PRNG re-seedings per move at difficulty levels 1 & 2.
   - **Cancellable Notation Fade Timer**: `_NotationOverlay.didUpdateWidget` uses a tracked `Timer? _fadeTimer` (cancelled in `dispose()` and before each new schedule in `didUpdateWidget`) instead of a bare `Future.delayed`, preventing stacked setState callbacks from rapid board rotations within the 600 ms window.
   - **Lifecycle-Guarded Exit & Save Synchronization**: Cancels in-flight 400ms debounced save timers (`_saveDebounceTimer`) upon match exit or checkmate, skips auto-saving when no first move has been played (`moveMetaList.isEmpty`), guards against auto-saving during OS lifecycle transitions (`isExiting` flag prevents exit interstitial ads from triggering saves), and ignores completed games in storage to ensure a clean home screen state.
-  - **Root Scaffold & Board Rebuild Isolation**: Replaces blanket `Consumer<AppModel>` widgets in `ChessView` with a narrow `Selector` on `gameController`, isolating the top-level layout tree from 100ms clock updates, turn changes, or move events. `ChessBoardWidget` guards piece-theme preloads and `buildGameData` syncs behind a board-state signature (including `boardMoveCount` and `latestMove` so multi-step history playback animates each move individually) to avoid redundant `setState` passes, and `ConfettiWidget` is wrapped in a `RepaintBoundary`.
+  - **Root Scaffold & Board Rebuild Isolation**: Replaces blanket `Consumer<AppModel>` widgets in `ChessView` with a narrow `Selector` on `hasActiveGame` and `gameSessionKey`, isolating the top-level layout tree from 100ms clock updates, turn changes, or move events. `ChessBoardWidget` guards piece-theme preloads, `buildGameData` syncs, and `setState` rebuilds behind `_boardSignature` and `_visualSignature` (including `boardMoveCount` and `latestMove` so multi-step history playback animates each move individually), memoizes `ChessboardSettings`, and wraps the board stack and `ConfettiWidget` in `RepaintBoundary`.
   - **Pure Build Function & Reactive Side-Effects**: Pawn promotion dialog prompts and win confetti animation triggers are handled outside the build lifecycle via dedicated `State` listeners and post-frame queues rather than mutating ViewModel flags during widget building.
-  - **Backdrop Blur Compositing Isolation**: `TimerWidget`'s iOS `BackdropFilter` is placed outside `ValueListenableBuilder<Duration>` inside a `RepaintBoundary` so 10 Hz clock updates never rebuild the blur compositing layer.
-  - **Parallel SharedPreferences Reset**: Uses `Future.wait([...])` to write factory-reset preferences in parallel rather than issuing 14 sequential method channel requests.
+  - **Backdrop Blur Compositing & Timer Isolation**: `TimerWidget` wraps both iOS (`BackdropFilter` outside `ValueListenableBuilder<Duration>`) and Android paths in `RepaintBoundary` so 10 Hz clock updates never repaint parent widgets or rebuild the blur compositing layer, and `TimerService.dispose()` cleans up all clock notifiers on exit.
+  - **Parallel SharedPreferences I/O**: Uses `Future.wait([...])` in `UserPreferences` factory resets and `GameStateStorage` (`saveGameState` and `clearGameState`) rather than issuing sequential method channel requests.
   - **AdMob Impression Ratio & TTL Optimization**: Replaced eager ad preloading on launch with an on-demand strategy (exit interstitials preload on the 1st match move; rewarded ads preload when available undos reach 0) and enforced a 50-minute TTL to purge expired AdMob tokens and maximize impression-to-request health.
   - **Reactive Clock & Turn Synchronization**: Scoped timer state bindings with `Selector<AppModel, (AppTheme, Player, bool)>` watching theme, turn, and `gameOver`, ensuring active clock highlights transition instantaneously and deactivate cleanly when a match ends.
-  - **Decoupled MVVM Command & State Encapsulation**: Encapsulated board moves, square touches, undo, redo, pawn promotion, move-history stepping, and service orchestration (ads, notification permissions, in-app purchases, rating prompts) directly within `AppModel` with zero `BuildContext` coupling. UI views remain pure declarative layouts and dispatchers without inline domain calculations, controller reaching, or direct service calls.
+  - **Decoupled MVVM Command & State Encapsulation**: Encapsulated board moves, square touches, undo (`tryExecuteUndo`), redo, pawn promotion, timer pause/resume, move-history formatting (`ChessNotationService`), move-history stepping, and service orchestration (ads, notification permissions, in-app purchases, rating prompts) directly within `AppModel` with zero `BuildContext` coupling. UI views remain pure declarative layouts and dispatchers without inline domain calculations, controller reaching, or direct service calls.
   - **Reactive Saved-Game State**: Transitioned saved game indicators from manual `setState` queries to a reactive `AppModel.hasSavedGame` listener synchronized with lifecycle events (`newGame`, `exitChessView`, `saveAndExitChessView`, `restoreGameState`).
 
 ### 🎯 Gameplay Features
@@ -80,7 +80,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **Flip Pieces Each Turn (2P)**: Points all pieces toward the current player on each turn in offline 2-Player mode (`PieceOrientationBehavior.sideToPlay`, default: off)
 - **Flip Opponent Pieces (2P)**: Keeps opponent pieces permanently upside down for face-to-face play in offline 2-Player mode (`PieceOrientationBehavior.opponentUpsideDown`, default: on), with all three 2P rotation modes mutually exclusive
 - **Context-aware Game Status**: The status indicator uses custom background, border, text, and dot colors that adapt dynamically to the active state or outcome of the game (e.g., success green for wins, red for losses, gray for stalemates and FIDE draws)
-- **Smooth Animated Promotion Handling**: Glassmorphic pawn promotion picker with custom spring scale and fade transition (`Curves.easeOutBack` over 240ms) via `showGeneralDialog` (wrapped in `PopScope(canPop: false)` to require an explicit piece choice).
+- **Smooth Animated Promotion Handling**: Glassmorphic pawn promotion picker with a side indicator pill, Queen highlight, black-piece ambient glow, responsive option cards, and custom spring scale/fade transition (`Curves.easeOutBack` over 240ms) via `showGeneralDialog` (wrapped in `PopScope(canPop: false)` to require an explicit piece choice).
 - **Check Detection & Dynamic Undo Sync**: Visual red check mark highlight on the king piece for checks and checkmate. Dynamically synchronizes across both forward moves and move undos (in single-player AI games and two-player offline matches), as well as during move history navigation without stale indicators.
 - **FIDE Draw Detection & Granular Status**: Full support for FIDE draw rules including threefold repetition (via Polyglot 64-bit Zobrist hashes across the game tree), 50-move rule, and insufficient material with clear status indicators in the game pill (e.g. Draw (Repetition), Draw (50-Move Rule), Draw (Material))
 - **PGN & FEN Export**: Standard tournament PGN export with tournament headers, SAN move notation, and game results, plus live FEN serialization. Long-press on the move list copies full PGN to clipboard with a glassmorphic confirmation toast
@@ -92,7 +92,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **World-Class Engine**: Powered by the highly optimized **Stockfish 19** engine via `multistockfish` (by Lichess).
 - **Native Stability & Resource Caps**: Leverages `StockfishFlavor.light` with an embedded ~1MB NNUE network, configured with `Hash` = 16 and `Threads` = 1 to prevent native OutOfMemoryErrors and thread lock contention ANRs.
 - **Castling UCI Translation**: Features automated castling move translation mapping custom king-captures-rook engine moves to standard UCI notation (e.g. `e1g1`, `e1c1`), preventing AI logic desyncs and crash states.
-- **5 Difficulty Levels**: Smooth progression from Beginner (400 ELO), Casual (800 ELO), Intermediate (1200 ELO), Advanced (1600 ELO), to Master (2000 ELO). Levels 1 & 2 run Stockfish at Skill 0 with a randomized blunder pass (60% and 25% chance of random legal moves respectively) to ensure beginner-friendly play, while levels 3–5 natively leverage `UCI_LimitStrength` and `UCI_Elo` engine options.
+- **6 Difficulty Levels + Custom ELO**: Smooth progression from Beginner (400 ELO), Casual (800 ELO), Novice (1000 ELO), Intermediate (1200 ELO), Advanced (1600 ELO), to Master (2000 ELO), plus Custom ELO (400–3000, automatically snapping to matching preset names when a predefined ELO is entered). Levels 1 & 2 run Stockfish at Skill 0 with a randomized blunder pass (60% and 25% chance of random legal moves respectively) to ensure beginner-friendly play, while levels 3–6 and Custom natively leverage `UCI_LimitStrength` and `UCI_Elo` engine options.
 - **Real-time Move Logs**: Asynchronous stdin/stdout UCI command processing with filtered logging under `kDebugMode`.
 - **Safe Cancellation**: Search calculations are run asynchronously and cleanly halted on game restart, undo, or exit via engine UCI `stop` and `CancelableOperation` cancellation.
 
@@ -257,10 +257,11 @@ lib/
         │   ├── remove_ads_button.dart          # Floating remove ads & unlimited undos button
         │   ├── game_options.dart               # Options panel container
         │   └── game_options/
+        │       ├── custom_option_pill.dart     # Shared icon-only header pill for custom values
         │       ├── game_mode_picker.dart       # 1P / 2P mode selection
-        │       ├── ai_difficulty_picker.dart   # Difficulty 1-5 selection
-        │       ├── time_limit_picker.dart      # Time control selection
-        │       ├── timer_increment_picker.dart # Time increment value selection
+        │       ├── ai_difficulty_picker.dart   # Difficulty 1-6 + custom ELO (400-3000) selection
+        │       ├── time_limit_picker.dart      # Time control (None, 10m, 15m, 20m + custom 1-180m)
+        │       ├── timer_increment_picker.dart # Time increment (None, 3s-10s + custom 1-30s)
         │       ├── timer_mode_picker.dart      # Time control mode (Fischer increment vs USCF delay) with interactive info dialog
         │       └── side_picker.dart            # White / Black / Random side picker
         ├── settings_view/
@@ -289,9 +290,11 @@ The chess application interfaces with the **Stockfish 19 Chess Engine** using th
 3. **Engine Settings mapping**:
    - **Level 1 (Beginner - 400 ELO)**: Skill Level 0, depth 1, search time limit 100ms. Features a 60% chance of playing a random legal move (blunder pass).
    - **Level 2 (Casual - 800 ELO)**: Skill Level 0, depth 3, search time limit 200ms. Features a 25% chance of playing a random legal move (blunder pass).
-   - **Level 3 (Intermediate - 1200 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 1200, search time limit 400ms.
-   - **Level 4 (Advanced - 1600 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 1600, search time limit 800ms.
-   - **Level 5 (Master - 2000 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 2000, search time limit 1500ms.
+   - **Level 3 (Novice - 1000 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 1000, search time limit 300ms.
+   - **Level 4 (Intermediate - 1200 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 1200, search time limit 400ms.
+   - **Level 5 (Advanced - 1600 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 1600, search time limit 800ms.
+   - **Level 6 (Master - 2000 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` of 2000, search time limit 1500ms.
+   - **Custom (400–3000 ELO)**: Natively leverages `UCI_LimitStrength` and target `UCI_Elo` with scaled search time limits (300–2000ms).
 
 **Learn more**: [Stockfish Chess Engine Official Website](https://stockfishchess.org/)
 

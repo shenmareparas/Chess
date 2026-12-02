@@ -51,13 +51,9 @@ class ChessBoard {
   List<ChessPiece> player2Pieces = [];
   List<ChessPiece> player1Rooks = [];
   List<ChessPiece> player2Rooks = [];
-  List<ChessPiece> player1Queens = [];
-  List<ChessPiece> player2Queens = [];
   ChessPiece? player1King;
   ChessPiece? player2King;
   ChessPiece? enPassantPiece;
-  bool player1KingInCheck = false;
-  bool player2KingInCheck = false;
   int moveCount = 0;
 
   // Cached captured pieces (invalidated on push/pop)
@@ -92,8 +88,6 @@ class ChessBoard {
       piecesForPlayer(player).addAll([piece, pawn]);
       if (piece.type == ChessPieceType.king) {
         player == Player.player1 ? player1King = piece : player2King = piece;
-      } else if (piece.type == ChessPieceType.queen) {
-        queensForPlayer(player).add(piece);
       } else if (piece.type == ChessPieceType.rook) {
         rooksForPlayer(player).add(piece);
       }
@@ -115,10 +109,6 @@ class ChessBoard {
 
   List<ChessPiece> rooksForPlayer(Player player) {
     return player == Player.player1 ? player1Rooks : player2Rooks;
-  }
-
-  List<ChessPiece> queensForPlayer(Player player) {
-    return player == Player.player1 ? player1Queens : player2Queens;
   }
 
   /// Returns a sorted list of piece types that have been captured from [player]'s side.
@@ -486,37 +476,17 @@ class ChessBoard {
   }
 
   void addPromotedPiece(MoveStackObject mso) {
-    switch (mso.promotionType) {
-      case ChessPieceType.queen:
-        if (mso.movedPiece != null) {
-          queensForPlayer(mso.movedPiece?.player ?? Player.player1)
-              .add(mso.movedPiece!);
-        }
-        break;
-      case ChessPieceType.rook:
-        if (mso.movedPiece != null) {
-          rooksForPlayer(mso.movedPiece?.player ?? Player.player1)
-              .add(mso.movedPiece!);
-        }
-        break;
-      default:
-        {}
+    if (mso.promotionType == ChessPieceType.rook && mso.movedPiece != null) {
+      rooksForPlayer(mso.movedPiece?.player ?? Player.player1)
+          .add(mso.movedPiece!);
     }
   }
 
   void _undoPromote(MoveStackObject mso) {
     mso.movedPiece?.type = ChessPieceType.pawn;
-    switch (mso.promotionType) {
-      case ChessPieceType.queen:
-        queensForPlayer(mso.movedPiece?.player ?? Player.player1)
-            .remove(mso.movedPiece);
-        break;
-      case ChessPieceType.rook:
-        rooksForPlayer(mso.movedPiece?.player ?? Player.player1)
-            .remove(mso.movedPiece);
-        break;
-      default:
-        {}
+    if (mso.promotionType == ChessPieceType.rook) {
+      rooksForPlayer(mso.movedPiece?.player ?? Player.player1)
+          .remove(mso.movedPiece);
     }
   }
 
@@ -721,9 +691,6 @@ class ChessBoard {
       if (piece.type == ChessPieceType.rook) {
         rooksForPlayer(piece.player).add(piece);
       }
-      if (piece.type == ChessPieceType.queen) {
-        queensForPlayer(piece.player).add(piece);
-      }
     }
   }
 
@@ -732,9 +699,6 @@ class ChessBoard {
       piecesForPlayer(piece.player).remove(piece);
       if (piece.type == ChessPieceType.rook) {
         rooksForPlayer(piece.player).remove(piece);
-      }
-      if (piece.type == ChessPieceType.queen) {
-        queensForPlayer(piece.player).remove(piece);
       }
     }
   }

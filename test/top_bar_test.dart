@@ -134,9 +134,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
           value: appModel,
-          child: CupertinoApp(
-            home: Scaffold(body: PromotionDialog(appModel)),
-          ),
+          child: CupertinoApp(home: Scaffold(body: PromotionDialog(appModel))),
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));

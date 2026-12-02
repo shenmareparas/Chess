@@ -86,11 +86,23 @@ class _MainMenuViewState extends State<MainMenuView> {
 
                 // 3. Main Content — uses Selector so only option/theme changes
                 // rebuild the interactive content while static background layers stay isolated.
-                Selector<AppModel,
-                    (int, int, Player, Player, int, int, String, AppTheme)>(
+                Selector<
+                    AppModel,
+                    (
+                      int,
+                      int,
+                      int?,
+                      Player,
+                      Player,
+                      int,
+                      int,
+                      String,
+                      AppTheme
+                    )>(
                   selector: (_, m) => (
                     m.playerCount,
                     m.aiDifficulty,
+                    m.customAiElo,
                     m.selectedSide,
                     m.selectedSideP1,
                     m.timeLimit,

@@ -23,17 +23,16 @@ void main() {
         );
       });
 
-      test('$name dimmed uiPrimaryColor (0.68 alpha) has >= 4.5:1 contrast',
-          () {
-        final dimmed = Color.alphaBlend(
-          theme.uiPrimaryColor.withValues(alpha: 0.68),
-          bg,
-        );
-        expect(
-          _contrastRatio(dimmed, bg),
-          greaterThanOrEqualTo(4.5),
-        );
-      });
+      test(
+        '$name dimmed uiPrimaryColor (0.68 alpha) has >= 4.5:1 contrast',
+        () {
+          final dimmed = Color.alphaBlend(
+            theme.uiPrimaryColor.withValues(alpha: 0.68),
+            bg,
+          );
+          expect(_contrastRatio(dimmed, bg), greaterThanOrEqualTo(4.5));
+        },
+      );
 
       test('$name uiAccentColor is opaque and has >= 5.5:1 contrast', () {
         expect(theme.uiAccentColor.a, equals(1.0));
@@ -72,19 +71,21 @@ void main() {
         );
       });
 
-      test('$name contrastTextOn picks readable ink on translucent surfaces',
-          () {
-        for (final alpha in [0.12, 0.45, 0.72]) {
-          final surface = theme.lightTile.withValues(alpha: alpha);
-          final composited = Color.alphaBlend(surface, bg);
-          final textColor = theme.contrastTextOn(surface);
-          expect(
-            _contrastRatio(textColor, composited),
-            greaterThanOrEqualTo(4.5),
-            reason: '$name at alpha=$alpha',
-          );
-        }
-      });
+      test(
+        '$name contrastTextOn picks readable ink on translucent surfaces',
+        () {
+          for (final alpha in [0.12, 0.45, 0.72]) {
+            final surface = theme.lightTile.withValues(alpha: alpha);
+            final composited = Color.alphaBlend(surface, bg);
+            final textColor = theme.contrastTextOn(surface);
+            expect(
+              _contrastRatio(textColor, composited),
+              greaterThanOrEqualTo(4.5),
+              reason: '$name at alpha=$alpha',
+            );
+          }
+        },
+      );
     }
   });
 }

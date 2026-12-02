@@ -13,7 +13,7 @@ class RestartExitButtons extends StatelessWidget {
   const RestartExitButtons(this.appModel);
 
   void _showRestartConfirmation(BuildContext context) {
-    appModel.timerService.pause();
+    appModel.pauseTimer();
     showGeneralDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.6),
@@ -134,7 +134,7 @@ class RestartExitButtons extends StatelessWidget {
       },
     ).then((_) {
       if (!appModel.gameOver) {
-        appModel.timerService.resume();
+        appModel.resumeTimer();
       }
     });
   }
@@ -156,24 +156,30 @@ class RestartExitButtons extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   height: 56,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.restart_alt_rounded,
-                        color: theme.uiPrimaryColor,
-                        size: 20,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.restart_alt_rounded,
+                            color: theme.uiPrimaryColor,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Restart',
+                            style: TextStyle(
+                              color: theme.uiPrimaryColor,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Restart',
-                        style: TextStyle(
-                          color: theme.uiPrimaryColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -202,24 +208,30 @@ class RestartExitButtons extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 height: 56,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(
-                      Icons.logout_rounded,
-                      color: Color(0xFFFC5C5C),
-                      size: 20,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFFC5C5C),
+                          size: 20,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Exit',
+                          style: TextStyle(
+                            color: Color(0xFFFC5C5C),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Exit',
-                      style: TextStyle(
-                        color: Color(0xFFFC5C5C),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

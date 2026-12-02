@@ -43,50 +43,54 @@ void main() {
       expect(find.text('00:00'), findsOneWidget);
     });
 
-    testWidgets('shows DELAY pill in USCF delay mode and +Xs in increment mode',
-        (tester) async {
-      final timeLeft = ValueNotifier(const Duration(minutes: 3));
-      final delayLeft = ValueNotifier(2400);
+    testWidgets(
+      'shows DELAY pill in USCF delay mode and +Xs in increment mode',
+      (tester) async {
+        final timeLeft = ValueNotifier(const Duration(minutes: 3));
+        final delayLeft = ValueNotifier(2400);
 
-      await tester.pumpWidget(
-        wrapTimer(
-          TimerWidget(
-            timeLeft: timeLeft,
-            delayLeft: delayLeft,
-            isActive: true,
-            isWhite: false,
-            label: 'BLACK',
-            theme: themeList.first,
-            incrementSeconds: 3,
-            timerMode: 'delay',
+        await tester.pumpWidget(
+          wrapTimer(
+            TimerWidget(
+              timeLeft: timeLeft,
+              delayLeft: delayLeft,
+              isActive: true,
+              isWhite: false,
+              label: 'BLACK',
+              theme: themeList.first,
+              incrementSeconds: 3,
+              timerMode: 'delay',
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('DELAY 2.4s'), findsOneWidget);
+        expect(find.text('DELAY 2.4s'), findsOneWidget);
 
-      await tester.pumpWidget(
-        wrapTimer(
-          TimerWidget(
-            timeLeft: timeLeft,
-            isActive: true,
-            isWhite: true,
-            label: 'WHITE',
-            theme: themeList.first,
-            incrementSeconds: 5,
-            timerMode: 'increment',
+        await tester.pumpWidget(
+          wrapTimer(
+            TimerWidget(
+              timeLeft: timeLeft,
+              isActive: true,
+              isWhite: true,
+              label: 'WHITE',
+              theme: themeList.first,
+              incrementSeconds: 5,
+              timerMode: 'increment',
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('+5s'), findsOneWidget);
-    });
+        expect(find.text('+5s'), findsOneWidget);
+      },
+    );
 
-    testWidgets('renders two timers side-by-side at 320px without overflow',
-        (tester) async {
+    testWidgets('renders two timers side-by-side at 320px without overflow', (
+      tester,
+    ) async {
       final p1Time = ValueNotifier(const Duration(minutes: 10));
-      final p2Time =
-          ValueNotifier(const Duration(seconds: 15, milliseconds: 800));
+      final p2Time = ValueNotifier(
+        const Duration(seconds: 15, milliseconds: 800),
+      );
       final p1Delay = ValueNotifier(3000);
 
       await tester.pumpWidget(

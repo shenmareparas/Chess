@@ -8,7 +8,6 @@ class AppTheme {
   Color moveHint;
   Color checkHint;
   Color latestMove;
-  Color border;
   Color notation;
 
   AppTheme({
@@ -19,7 +18,6 @@ class AppTheme {
     this.moveHint = const Color(0xdd5c81c4),
     this.latestMove = const Color(0xccc47937),
     this.checkHint = const Color(0x88ff0000),
-    this.border = const Color(0xffffffff),
     this.notation = const Color(0xFFE0E0E0),
   });
 
@@ -106,7 +104,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCC88A14),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAFFDF7A),
-      border: const Color(0xFF0A0F0D),
       notation: const Color(0xFFC2D9C8),
     ),
     AppTheme(
@@ -121,7 +118,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC4A89F3),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAA9EC4FA),
-      border: const Color(0xFF0B0E14),
       notation: const Color(0xFFD2D8E0),
     ),
     AppTheme(
@@ -136,7 +132,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC8B9BB4),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAA64748B),
-      border: const Color(0xFF1F2937),
       notation: const Color(0xFFFFFFFF),
     ),
     AppTheme(
@@ -151,7 +146,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCB87B0E),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAFFE088),
-      border: const Color(0xFF0F070C),
       notation: const Color(0xFFE5B2B8),
     ),
     AppTheme(
@@ -166,7 +160,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCC67C28),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAFFD15C),
-      border: const Color(0xFF130B07),
       notation: const Color(0xFFE2C4A2),
     ),
     AppTheme(
@@ -181,7 +174,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC8AE84A),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAA79D2FF),
-      border: const Color(0xFF020C0E),
       notation: const Color(0xFF5C9E92),
     ),
     AppTheme(
@@ -196,7 +188,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC1CB0F6),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAA9EC4FA),
-      border: const Color(0xFF0B1118),
       notation: const Color(0xFFC9DCE8),
     ),
     AppTheme(
@@ -211,7 +202,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC0097A7),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAFFE088),
-      border: const Color(0xFF040A10),
       notation: const Color(0xFFA5C3E2),
     ),
     AppTheme(
@@ -226,7 +216,6 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCA855F7),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAC084FC),
-      border: const Color(0xFF0B0814),
       notation: const Color(0xFFD8CCF0),
     ),
   ];

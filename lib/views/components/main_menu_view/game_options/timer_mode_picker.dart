@@ -285,11 +285,7 @@ class _TimerTypeCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: accentColor,
-                ),
+                Icon(icon, size: 16, color: accentColor),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -303,8 +299,10 @@ class _TimerTypeCard extends StatelessWidget {
                 ),
                 if (isSelected)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: accentColor.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(6),

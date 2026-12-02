@@ -33,7 +33,6 @@ class UserPreferences {
   bool isAdFree = false;
   bool hasRatedApp = false;
   bool dailyPracticeNotification = true;
-  int? reminderHour;
   int timerIncrement = 0;
   String timerMode = TimerModes.increment;
 
@@ -81,7 +80,6 @@ class UserPreferences {
     isAdFree = _prefs!.getBool('isAdFree') ?? false;
     dailyPracticeNotification =
         _prefs!.getBool('dailyPracticeNotification') ?? true;
-    reminderHour = _prefs!.getInt('daily_reminder_hour');
     hasRatedApp = _prefs!.getBool('hasRatedApp') ?? false;
     timerIncrement = _prefs!.getInt('timerIncrement') ?? 0;
     timerMode = _prefs!.getString('timerMode') ?? TimerModes.increment;

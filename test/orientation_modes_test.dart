@@ -110,7 +110,9 @@ void main() {
       expect(pills, hasLength(2));
       expect(pills[0].player, Player.player2); // Top: Black's captured pieces
       expect(
-          pills[1].player, Player.player1); // Bottom: White's captured pieces
+        pills[1].player,
+        Player.player1,
+      ); // Bottom: White's captured pieces
       expect(pills[0].rotatePieces, isFalse);
       expect(pills[1].rotatePieces, isFalse);
 
@@ -140,7 +142,9 @@ void main() {
       expect(pills, hasLength(2));
       expect(pills[0].player, Player.player1); // Top: White's captured pieces
       expect(
-          pills[1].player, Player.player2); // Bottom: Black's captured pieces
+        pills[1].player,
+        Player.player2,
+      ); // Bottom: Black's captured pieces
       expect(pills[0].rotatePieces, isFalse);
       expect(pills[1].rotatePieces, isFalse);
 
@@ -152,141 +156,141 @@ void main() {
   });
 
   group('2P Auto-Rotate Board mode', () {
-    testWidgets('Board and captured pieces flip each turn with upright pieces',
-        (
-      tester,
-    ) async {
-      final appModel = await _createModel(
-        playerCount: 2,
-        side: Player.player1,
-        enableRotation: true,
-      );
-      await _pumpChessView(tester, appModel);
+    testWidgets(
+      'Board and captured pieces flip each turn with upright pieces',
+      (tester) async {
+        final appModel = await _createModel(
+          playerCount: 2,
+          side: Player.player1,
+          enableRotation: true,
+        );
+        await _pumpChessView(tester, appModel);
 
-      // White's turn
-      var board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.orientation, dc.Side.white);
-      expect(
-        board.settings.pieceOrientationBehavior,
-        PieceOrientationBehavior.facingUser,
-      );
-      var pills = tester
-          .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
-          .toList();
-      expect(pills[0].player, Player.player2);
-      expect(pills[1].player, Player.player1);
-      expect(pills[0].rotatePieces, isFalse);
+        // White's turn
+        var board = tester.widget<Chessboard>(find.byType(Chessboard));
+        expect(board.orientation, dc.Side.white);
+        expect(
+          board.settings.pieceOrientationBehavior,
+          PieceOrientationBehavior.facingUser,
+        );
+        var pills = tester
+            .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
+            .toList();
+        expect(pills[0].player, Player.player2);
+        expect(pills[1].player, Player.player1);
+        expect(pills[0].rotatePieces, isFalse);
 
-      // Black's turn
-      appModel.turn = Player.player2;
-      appModel.update();
-      await tester.pump();
+        // Black's turn
+        appModel.turn = Player.player2;
+        appModel.update();
+        await tester.pump();
 
-      board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.orientation, dc.Side.black);
-      expect(
-        board.settings.pieceOrientationBehavior,
-        PieceOrientationBehavior.facingUser,
-      );
-      pills = tester
-          .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
-          .toList();
-      expect(pills[0].player, Player.player1);
-      expect(pills[1].player, Player.player2);
-      expect(pills[0].rotatePieces, isFalse);
+        board = tester.widget<Chessboard>(find.byType(Chessboard));
+        expect(board.orientation, dc.Side.black);
+        expect(
+          board.settings.pieceOrientationBehavior,
+          PieceOrientationBehavior.facingUser,
+        );
+        pills = tester
+            .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
+            .toList();
+        expect(pills[0].player, Player.player1);
+        expect(pills[1].player, Player.player2);
+        expect(pills[0].rotatePieces, isFalse);
 
-      expect(await _pumpPromotionAndGetTurns(tester, appModel), 0);
-    });
+        expect(await _pumpPromotionAndGetTurns(tester, appModel), 0);
+      },
+    );
   });
 
   group('2P Flip Pieces Each Turn mode', () {
-    testWidgets('Player 1 = White keeps White at bottom and rotates for Black',
-        (
-      tester,
-    ) async {
-      final appModel = await _createModel(
-        playerCount: 2,
-        side: Player.player1,
-        enablePieceRotation: true,
-      );
-      await _pumpChessView(tester, appModel);
+    testWidgets(
+      'Player 1 = White keeps White at bottom and rotates for Black',
+      (tester) async {
+        final appModel = await _createModel(
+          playerCount: 2,
+          side: Player.player1,
+          enablePieceRotation: true,
+        );
+        await _pumpChessView(tester, appModel);
 
-      // White's turn (bottom player)
-      var board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.orientation, dc.Side.white);
-      expect(
-        board.settings.pieceOrientationBehavior,
-        PieceOrientationBehavior.sideToPlay,
-      );
-      var pills = tester
-          .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
-          .toList();
-      expect(pills[0].player, Player.player2);
-      expect(pills[1].player, Player.player1);
-      expect(pills[0].rotatePieces, isFalse);
+        // White's turn (bottom player)
+        var board = tester.widget<Chessboard>(find.byType(Chessboard));
+        expect(board.orientation, dc.Side.white);
+        expect(
+          board.settings.pieceOrientationBehavior,
+          PieceOrientationBehavior.sideToPlay,
+        );
+        var pills = tester
+            .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
+            .toList();
+        expect(pills[0].player, Player.player2);
+        expect(pills[1].player, Player.player1);
+        expect(pills[0].rotatePieces, isFalse);
 
-      // Black's turn (top player)
-      appModel.turn = Player.player2;
-      appModel.update();
-      await tester.pump();
+        // Black's turn (top player)
+        appModel.turn = Player.player2;
+        appModel.update();
+        await tester.pump();
 
-      board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.orientation, dc.Side.white);
-      pills = tester
-          .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
-          .toList();
-      expect(pills[0].rotatePieces, isTrue);
-      expect(pills[1].rotatePieces, isTrue);
+        board = tester.widget<Chessboard>(find.byType(Chessboard));
+        expect(board.orientation, dc.Side.white);
+        pills = tester
+            .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
+            .toList();
+        expect(pills[0].rotatePieces, isTrue);
+        expect(pills[1].rotatePieces, isTrue);
 
-      // Top player promotes -> dialog inverted
-      expect(await _pumpPromotionAndGetTurns(tester, appModel), 2);
-    });
+        // Top player promotes -> dialog inverted
+        expect(await _pumpPromotionAndGetTurns(tester, appModel), 2);
+      },
+    );
 
-    testWidgets('Player 1 = Black keeps Black at bottom and rotates for White',
-        (
-      tester,
-    ) async {
-      final appModel = await _createModel(
-        playerCount: 2,
-        side: Player.player2,
-        enablePieceRotation: true,
-      );
-      await _pumpChessView(tester, appModel);
+    testWidgets(
+      'Player 1 = Black keeps Black at bottom and rotates for White',
+      (tester) async {
+        final appModel = await _createModel(
+          playerCount: 2,
+          side: Player.player2,
+          enablePieceRotation: true,
+        );
+        await _pumpChessView(tester, appModel);
 
-      // White's turn (top player)
-      var board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.orientation, dc.Side.black);
-      expect(
-        board.settings.pieceOrientationBehavior,
-        PieceOrientationBehavior.sideToPlay,
-      );
-      var pills = tester
-          .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
-          .toList();
-      expect(pills[0].player, Player.player1);
-      expect(pills[1].player, Player.player2);
-      expect(pills[0].rotatePieces, isTrue);
-      expect(pills[1].rotatePieces, isTrue);
+        // White's turn (top player)
+        var board = tester.widget<Chessboard>(find.byType(Chessboard));
+        expect(board.orientation, dc.Side.black);
+        expect(
+          board.settings.pieceOrientationBehavior,
+          PieceOrientationBehavior.sideToPlay,
+        );
+        var pills = tester
+            .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
+            .toList();
+        expect(pills[0].player, Player.player1);
+        expect(pills[1].player, Player.player2);
+        expect(pills[0].rotatePieces, isTrue);
+        expect(pills[1].rotatePieces, isTrue);
 
-      // Black's turn (bottom player)
-      appModel.turn = Player.player2;
-      appModel.update();
-      await tester.pump();
+        // Black's turn (bottom player)
+        appModel.turn = Player.player2;
+        appModel.update();
+        await tester.pump();
 
-      board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.orientation, dc.Side.black);
-      pills = tester
-          .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
-          .toList();
-      expect(pills[0].rotatePieces, isFalse);
-      expect(pills[1].rotatePieces, isFalse);
+        board = tester.widget<Chessboard>(find.byType(Chessboard));
+        expect(board.orientation, dc.Side.black);
+        pills = tester
+            .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
+            .toList();
+        expect(pills[0].rotatePieces, isFalse);
+        expect(pills[1].rotatePieces, isFalse);
 
-      // Bottom player promotes -> dialog upright
-      expect(await _pumpPromotionAndGetTurns(tester, appModel), 0);
-      // Top player promotes -> dialog inverted
-      appModel.turn = Player.player1;
-      expect(await _pumpPromotionAndGetTurns(tester, appModel), 2);
-    });
+        // Bottom player promotes -> dialog upright
+        expect(await _pumpPromotionAndGetTurns(tester, appModel), 0);
+        // Top player promotes -> dialog inverted
+        appModel.turn = Player.player1;
+        expect(await _pumpPromotionAndGetTurns(tester, appModel), 2);
+      },
+    );
   });
 
   group('2P Flip Opponent Pieces mode', () {
@@ -328,10 +332,7 @@ void main() {
     testWidgets('Player 1 = Black keeps Black at bottom with facingUser', (
       tester,
     ) async {
-      final appModel = await _createModel(
-        playerCount: 2,
-        side: Player.player2,
-      );
+      final appModel = await _createModel(playerCount: 2, side: Player.player2);
       await _pumpChessView(tester, appModel);
 
       final board = tester.widget<Chessboard>(find.byType(Chessboard));
@@ -409,10 +410,7 @@ void main() {
           ),
         );
 
-        expect(
-          find.text('All face active turn'),
-          findsOneWidget,
-        );
+        expect(find.text('All face active turn'), findsOneWidget);
         var animToggle = tester.widget<Toggle>(
           find.byWidgetPredicate(
             (w) => w is Toggle && w.label == 'Rotation Animation',

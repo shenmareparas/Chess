@@ -113,7 +113,7 @@ class _DevTabState extends State<DevTab> {
     return Selector<AppModel,
         (bool, bool, Player, int, int, bool, bool, bool, bool, AppTheme)>(
       selector: (_, m) => (
-        m.gameController != null,
+        m.hasActiveGame,
         m.gameOver,
         m.turn,
         m.moveMetaList.length,

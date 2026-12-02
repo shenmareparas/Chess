@@ -6,12 +6,7 @@ import '../../../model/app_themes.dart';
 import '../shared/glass_panel.dart';
 import 'toggle.dart';
 
-enum TwoPlayerOrientationMode {
-  fixed,
-  rotateBoard,
-  flipPieces,
-  flipOpponent,
-}
+enum TwoPlayerOrientationMode { fixed, rotateBoard, flipPieces, flipOpponent }
 
 class OrientationModePicker extends StatelessWidget {
   final AppModel appModel;
@@ -326,10 +321,7 @@ class _DualArrowBadge extends StatelessWidget {
   final bool topDown;
   final Color color;
 
-  const _DualArrowBadge({
-    required this.topDown,
-    required this.color,
-  });
+  const _DualArrowBadge({required this.topDown, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -343,11 +335,7 @@ class _DualArrowBadge extends StatelessWidget {
           size: 14,
           color: color.withValues(alpha: topDown ? 0.85 : 0.9),
         ),
-        Icon(
-          Icons.keyboard_arrow_up_rounded,
-          size: 14,
-          color: color,
-        ),
+        Icon(Icons.keyboard_arrow_up_rounded, size: 14, color: color),
       ],
     );
   }

@@ -164,8 +164,6 @@ class AdService {
     }
   }
 
-  bool get isAdFree => _isAdFree;
-
   // ── Ad Loading ──
 
   /// Preloads a rewarded interstitial ad lazily when the user is likely to need one

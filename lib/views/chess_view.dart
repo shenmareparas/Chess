@@ -69,9 +69,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     // This prevents heavy work (board setup) from blocking the navigation animation.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.isResuming) {
-        appModel.restoreGameState().then((_) {
-          if (mounted) appModel.update();
-        });
+        appModel.restoreGameState();
       } else {
         appModel.newGame(notify: true);
       }
@@ -125,11 +123,11 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
         state == AppLifecycleState.inactive) {
       if (!appModel.gameOver) {
         appModel.saveGameStateImmediate();
-        appModel.timerService.pause();
+        appModel.pauseTimer();
       }
     } else if (state == AppLifecycleState.resumed) {
       if (!appModel.gameOver) {
-        appModel.timerService.resume();
+        appModel.resumeTimer();
       }
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     }
@@ -163,7 +161,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     // reset (controller identity changes). Timer ticks, moves, and other
     // frequent notifications do NOT trigger a full rebuild here.
     return Selector<AppModel, (bool, Object?)>(
-      selector: (_, m) => (m.gameController != null, m.gameController),
+      selector: (_, m) => (m.hasActiveGame, m.gameSessionKey),
       builder: (context, readyData, child) {
         final isReady = readyData.$1;
         final theme = appModel.theme;
@@ -217,8 +215,9 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                           curve: Curves.easeOut,
                           child: isFullscreen
                               ? const SizedBox.shrink()
-                              : Selector<AppModel, (AppTheme, int)>(
-                                  selector: (_, m) => (m.theme, m.aiDifficulty),
+                              : Selector<AppModel, (AppTheme, int, int?)>(
+                                  selector: (_, m) =>
+                                      (m.theme, m.aiDifficulty, m.customAiElo),
                                   builder: (_, data, __) =>
                                       _buildTopBar(data.$1),
                                 ),
@@ -258,13 +257,15 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                                     isFlipped ? bottomPlayer : topPlayer;
 
                                 return AnimatedPadding(
-                                  duration: const Duration(milliseconds: 250),
+                                  duration: const Duration(
+                                    milliseconds: 250,
+                                  ),
                                   curve: Curves.easeOut,
                                   padding: EdgeInsets.only(
                                     top: isFullscreen ? 8.0 : 0.0,
                                   ),
                                   child: ChessBoardWidget(
-                                    key: ValueKey(appModel.gameController),
+                                    key: ValueKey(appModel.gameSessionKey),
                                     appModel,
                                     topWidget:
                                         showCapturedPieces && !isSideCaptured
@@ -413,7 +414,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Stockfish L${appModel.aiDifficulty}',
+                      appModel.aiDifficultyLabel,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -423,7 +424,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '(${AppModel.getDifficultyElo(appModel.aiDifficulty)} ELO)',
+                      '(${appModel.effectiveAiElo} ELO)',
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
@@ -780,7 +781,7 @@ class _ChessBackground extends StatelessWidget {
 
 void showExitDialog(BuildContext context) {
   final appModel = Provider.of<AppModel>(context, listen: false);
-  appModel.timerService.pause();
+  appModel.pauseTimer();
   showGeneralDialog(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.6),
@@ -961,7 +962,7 @@ void showExitDialog(BuildContext context) {
     },
   ).then((_) {
     if (!appModel.gameOver && !appModel.isExiting) {
-      appModel.timerService.resume();
+      appModel.resumeTimer();
     }
   });
 }

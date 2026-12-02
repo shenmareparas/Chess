@@ -47,6 +47,21 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     bool,
     Object
   )? _lastBoardSignature;
+  (
+    Object,
+    String,
+    bool,
+    bool,
+    bool,
+    int?,
+    int?,
+    bool,
+    bool,
+    bool,
+    bool
+  )? _lastVisualSignature;
+  (Object, String, bool, bool, Object)? _lastSettingsKey;
+  ChessboardSettings? _cachedSettings;
 
   @override
   void initState() {
@@ -61,6 +76,7 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
       CurvedAnimation(parent: _rotationController, curve: Curves.easeInOut),
     );
     _lastBoardSignature = _boardSignature(widget.appModel);
+    _lastVisualSignature = _visualSignature(widget.appModel);
     _controller = ChessboardController(
       game: ChessgroundAdapter.buildGameData(widget.appModel),
     );
@@ -69,11 +85,9 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   }
 
   (Object?, int, int, Object?, Object, int?, bool, bool, bool, Object)
-      _boardSignature(
-    AppModel appModel,
-  ) {
+      _boardSignature(AppModel appModel) {
     return (
-      appModel.gameController,
+      appModel.gameSessionKey,
       appModel.boardMoveCount,
       appModel.moveMetaList.length,
       appModel.latestMove,
@@ -83,6 +97,23 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
       appModel.promotionRequested,
       appModel.showHints,
       appModel.playerSide,
+    );
+  }
+
+  (Object, String, bool, bool, bool, int?, int?, bool, bool, bool, bool)
+      _visualSignature(AppModel appModel) {
+    return (
+      appModel.theme,
+      appModel.pieceTheme,
+      appModel.showNotation,
+      appModel.isBoardInverted,
+      appModel.isPieceRotated,
+      appModel.warningTile,
+      appModel.checkHintTile,
+      appModel.playingWithAI,
+      appModel.enablePieceRotation,
+      appModel.flipOpponentPieces,
+      appModel.enableRotation,
     );
   }
 
@@ -132,11 +163,20 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     final bool shouldAnimate = !widget.appModel.consumeSnapNextBoardUpdate();
     _checkBoardRotation();
     final sig = _boardSignature(widget.appModel);
+    final visualSig = _visualSignature(widget.appModel);
+    bool needsRebuild = false;
     if (sig != _lastBoardSignature) {
       _lastBoardSignature = sig;
       _syncController(animate: shouldAnimate);
+      needsRebuild = true;
     }
-    setState(() {});
+    if (visualSig != _lastVisualSignature) {
+      _lastVisualSignature = visualSig;
+      needsRebuild = true;
+    }
+    if (needsRebuild) {
+      setState(() {});
+    }
   }
 
   void _syncController({required bool animate}) {
@@ -160,10 +200,9 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   void _handleMove(dc.Move move, {bool? viaDragAndDrop}) {
     if (move is! dc.NormalMove) return;
 
-    final (
-      fromTile,
-      toTile,
-    ) = ChessgroundAdapter.chessgroundMoveToRawTiles(move);
+    final (fromTile, toTile) = ChessgroundAdapter.chessgroundMoveToRawTiles(
+      move,
+    );
 
     // autoQueenPromotion is enabled on ChessboardSettings solely to suppress
     // chessground's inline PromotionSelector; AppModel passes promotionType: null
@@ -200,73 +239,89 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
           builder: (context, boardSize, _) {
-            final settings = ChessboardSettings(
-              pieceAssets:
-                  ChessgroundAdapter.buildPieceAssets(appModel.pieceTheme),
-              colorScheme: ChessgroundAdapter.buildColorScheme(appModel.theme),
-              enableCoordinates: false,
-              animationDuration: const Duration(milliseconds: 200),
-              showLastMove: appModel.showHints,
-              showValidMoves: appModel.showHints,
-              pieceOrientationBehavior:
-                  ChessgroundAdapter.buildPieceOrientation(
-                appModel,
-              ),
-              pieceShiftMethod: PieceShiftMethod.either,
-              autoQueenPromotion: true,
-              enablePremoves: appModel.playingWithAI,
-              dragFeedbackOffset: const Offset(0.0, -1.0),
+            final pieceOrientation = ChessgroundAdapter.buildPieceOrientation(
+              appModel,
             );
+            final settingsKey = (
+              appModel.theme,
+              appModel.pieceTheme,
+              appModel.showHints,
+              appModel.playingWithAI,
+              pieceOrientation,
+            );
+            if (_cachedSettings == null || _lastSettingsKey != settingsKey) {
+              _lastSettingsKey = settingsKey;
+              _cachedSettings = ChessboardSettings(
+                pieceAssets: ChessgroundAdapter.buildPieceAssets(
+                  appModel.pieceTheme,
+                ),
+                colorScheme: ChessgroundAdapter.buildColorScheme(
+                  appModel.theme,
+                ),
+                enableCoordinates: false,
+                animationDuration: const Duration(milliseconds: 200),
+                showLastMove: appModel.showHints,
+                showValidMoves: appModel.showHints,
+                pieceOrientationBehavior: pieceOrientation,
+                pieceShiftMethod: PieceShiftMethod.either,
+                autoQueenPromotion: true,
+                enablePremoves: appModel.playingWithAI,
+                dragFeedbackOffset: const Offset(0.0, -1.0),
+              );
+            }
+            final settings = _cachedSettings!;
 
-            final Widget board = SizedBox(
-              width: boardSize,
-              height: boardSize,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: RotationTransition(
-                      turns: _rotationTurns,
-                      child: Stack(
-                        children: [
-                          Chessboard(
-                            size: boardSize,
-                            orientation: ChessgroundAdapter.buildOrientation(
-                              appModel.isBoardInverted,
-                            ),
-                            controller: _controller,
-                            settings: settings,
-                            onMove: appModel.historyViewIndex == null
-                                ? _handleMove
-                                : null,
-                            onTouchedSquare: _handleTouchedSquare,
-                          ),
-                          if (checkHintTile != null)
-                            _buildCheckOverlay(
-                              checkHintTile,
-                              boardSize,
-                              appModel.isBoardInverted,
-                              appModel.theme.checkHint,
-                            ),
-                          if (warningTile != null)
-                            _buildWarningOverlay(
-                              warningTile,
-                              boardSize,
-                              appModel.isBoardInverted,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (appModel.showNotation)
+            final Widget board = RepaintBoundary(
+              child: SizedBox(
+                width: boardSize,
+                height: boardSize,
+                child: Stack(
+                  children: [
                     Positioned.fill(
-                      child: _NotationOverlay(
-                        lightTileColor: appModel.theme.onDarkTileColor,
-                        darkTileColor: appModel.theme.onLightTileColor,
-                        isRotated: appModel.isBoardInverted,
-                        size: boardSize,
+                      child: RotationTransition(
+                        turns: _rotationTurns,
+                        child: Stack(
+                          children: [
+                            Chessboard(
+                              size: boardSize,
+                              orientation: ChessgroundAdapter.buildOrientation(
+                                appModel.isBoardInverted,
+                              ),
+                              controller: _controller,
+                              settings: settings,
+                              onMove: appModel.historyViewIndex == null
+                                  ? _handleMove
+                                  : null,
+                              onTouchedSquare: _handleTouchedSquare,
+                            ),
+                            if (checkHintTile != null)
+                              _buildCheckOverlay(
+                                checkHintTile,
+                                boardSize,
+                                appModel.isBoardInverted,
+                                appModel.theme.checkHint,
+                              ),
+                            if (warningTile != null)
+                              _buildWarningOverlay(
+                                warningTile,
+                                boardSize,
+                                appModel.isBoardInverted,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                ],
+                    if (appModel.showNotation)
+                      Positioned.fill(
+                        child: _NotationOverlay(
+                          lightTileColor: appModel.theme.onDarkTileColor,
+                          darkTileColor: appModel.theme.onLightTileColor,
+                          isRotated: appModel.isBoardInverted,
+                          size: boardSize,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             );
 
@@ -318,10 +373,7 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
             );
 
             return Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: boardLayout,
-              ),
+              child: FittedBox(fit: BoxFit.scaleDown, child: boardLayout),
             );
           },
         );
@@ -463,6 +515,8 @@ class _NotationOverlayState extends State<_NotationOverlay> {
 
   @override
   Widget build(BuildContext context) {
+    final lightShadows = _outlineShadows(widget.lightTileColor);
+    final darkShadows = _outlineShadows(widget.darkTileColor);
     return IgnorePointer(
       child: AnimatedOpacity(
         duration: Duration(milliseconds: _opacity == 0.0 ? 100 : 300),
@@ -470,27 +524,35 @@ class _NotationOverlayState extends State<_NotationOverlay> {
         child: Stack(
           children: [
             // Files (Letters)
-            for (int i = 0; i < 8; i++) _buildFileLetter(i),
+            for (int i = 0; i < 8; i++)
+              _buildFileLetter(i, lightShadows, darkShadows),
             // Ranks (Numbers)
-            for (int i = 0; i < 8; i++) _buildRankNumber(i),
+            for (int i = 0; i < 8; i++)
+              _buildRankNumber(i, lightShadows, darkShadows),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildFileLetter(int i) {
-    final sitsOnDarkTile = i % 2 == 0;
-    final textColor =
-        sitsOnDarkTile ? widget.lightTileColor : widget.darkTileColor;
-    final shadowColor =
-        sitsOnDarkTile ? widget.darkTileColor : widget.lightTileColor;
-    final textShadows = [
+  List<Shadow> _outlineShadows(Color shadowColor) {
+    return [
       Shadow(color: shadowColor, offset: const Offset(1, 1), blurRadius: 1.0),
       Shadow(color: shadowColor, offset: const Offset(-1, 1), blurRadius: 1.0),
       Shadow(color: shadowColor, offset: const Offset(1, -1), blurRadius: 1.0),
       Shadow(color: shadowColor, offset: const Offset(-1, -1), blurRadius: 1.0),
     ];
+  }
+
+  Widget _buildFileLetter(
+    int i,
+    List<Shadow> lightShadows,
+    List<Shadow> darkShadows,
+  ) {
+    final sitsOnDarkTile = i % 2 == 0;
+    final textColor =
+        sitsOnDarkTile ? widget.lightTileColor : widget.darkTileColor;
+    final textShadows = sitsOnDarkTile ? darkShadows : lightShadows;
 
     return Positioned(
       left: (i * widget.size / 8),
@@ -512,18 +574,15 @@ class _NotationOverlayState extends State<_NotationOverlay> {
     );
   }
 
-  Widget _buildRankNumber(int i) {
+  Widget _buildRankNumber(
+    int i,
+    List<Shadow> lightShadows,
+    List<Shadow> darkShadows,
+  ) {
     final sitsOnLightTile = i % 2 == 0;
     final textColor =
         sitsOnLightTile ? widget.darkTileColor : widget.lightTileColor;
-    final shadowColor =
-        sitsOnLightTile ? widget.lightTileColor : widget.darkTileColor;
-    final textShadows = [
-      Shadow(color: shadowColor, offset: const Offset(1, 1), blurRadius: 1.0),
-      Shadow(color: shadowColor, offset: const Offset(-1, 1), blurRadius: 1.0),
-      Shadow(color: shadowColor, offset: const Offset(1, -1), blurRadius: 1.0),
-      Shadow(color: shadowColor, offset: const Offset(-1, -1), blurRadius: 1.0),
-    ];
+    final textShadows = sitsOnLightTile ? lightShadows : darkShadows;
 
     return Positioned(
       top: (i * widget.size / 8) + 2,

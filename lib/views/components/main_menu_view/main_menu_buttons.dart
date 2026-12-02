@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
@@ -16,13 +15,11 @@ class MainMenuButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = appModel.theme;
-    return Selector<AppModel, (bool, bool)>(
-      selector: (_, m) => (m.imagesReady, m.hasSavedGame),
-      builder: (context, data, _) {
-        final (ready, hasSavedGame) = data;
-        return _buildButtons(context, theme, ready, hasSavedGame);
-      },
+    return _buildButtons(
+      context,
+      appModel.theme,
+      appModel.imagesReady,
+      appModel.hasSavedGame,
     );
   }
 

@@ -26,9 +26,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: appModel,
-        child: const CupertinoApp(
-          home: SettingsView(),
-        ),
+        child: const CupertinoApp(home: SettingsView()),
       ),
     );
     await tester.pumpAndSettle();

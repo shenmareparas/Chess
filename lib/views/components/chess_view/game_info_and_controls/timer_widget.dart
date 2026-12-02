@@ -121,8 +121,9 @@ class TimerWidget extends StatelessWidget {
                                       ? (isUrgent
                                           ? const Color(0xFFFC5C5C)
                                           : theme.uiPrimaryColor)
-                                      : theme.uiPrimaryColor
-                                          .withValues(alpha: 0.68),
+                                      : theme.uiPrimaryColor.withValues(
+                                          alpha: 0.68,
+                                        ),
                                 ),
                                 maxLines: 1,
                               ),
@@ -175,9 +176,11 @@ class TimerWidget extends StatelessWidget {
 
     if (isAndroid) {
       return Expanded(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: inner,
+        child: RepaintBoundary(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: inner,
+          ),
         ),
       );
     }
@@ -234,8 +237,9 @@ class TimerWidget extends StatelessWidget {
             fontWeight: FontWeight.w700,
             height: 1.1,
             fontFeatures: const [FontFeature.tabularFigures()],
-            color:
-                theme.uiPrimaryColor.withValues(alpha: isActive ? 0.78 : 0.55),
+            color: theme.uiPrimaryColor.withValues(
+              alpha: isActive ? 0.78 : 0.55,
+            ),
           ),
           maxLines: 1,
         ),
@@ -272,10 +276,7 @@ class _PieceColorDot extends StatelessWidget {
   final bool isWhite;
   final bool isActive;
 
-  const _PieceColorDot({
-    required this.isWhite,
-    required this.isActive,
-  });
+  const _PieceColorDot({required this.isWhite, required this.isActive});
 
   @override
   Widget build(BuildContext context) {
