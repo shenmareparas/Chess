@@ -214,7 +214,7 @@ lib/
 │   ├── in_app_purchase_service.dart # In-app purchases / remove ads (in_app_purchase)
 │   ├── game_state_storage.dart    # Full game-state save/load/clear via SharedPreferences
 │   ├── timer_service.dart         # Per-player countdown timers with pause/resume support
-│   ├── audio_service.dart         # Pooled piece-move sounds and game-end audio
+│   ├── audio_service.dart         # Contextual move (move/capture/castle/check/promote) and game-end audio
 │   ├── haptic_service.dart        # Centralized haptic feedback (selection/light/medium/heavy/vibrate)
 │   ├── notification_service.dart  # Daily practice notification scheduling & permission handling
 │   ├── ad_service.dart            # RewardedInterstitialAd singleton ("1 Ad = 1 Undo") & UMP consent
@@ -265,7 +265,7 @@ lib/
         │       └── side_picker.dart            # White / Black / Random side picker
         ├── settings_view/
         │   ├── app_theme_picker.dart           # Board theme CupertinoPicker (debounced 150ms)
-        │   ├── dev_tab.dart                    # Debug-only developer dashboard tab
+        │   ├── dev_tab.dart                    # Debug-only developer dashboard tab (ads/IAP, sound testing, previews)
         │   ├── gameplay_tab.dart               # 2P orientation and board/match toggles
         │   ├── general_tab.dart                # Theme pickers, audio/haptics, reminders & GDPR
         │   ├── orientation_mode_picker.dart    # Visual 2x2 cards for 2P orientation modes

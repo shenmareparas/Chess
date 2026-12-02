@@ -542,7 +542,9 @@ class AppModel extends ChangeNotifier {
         }
       }
       if (playAudio) {
-        audio.playMovedSound();
+        audio.playMoveSound(
+          meta: moveMetaList.isNotEmpty ? moveMetaList.last : null,
+        );
       }
       snapNextBoardUpdate = snap;
       notifyListeners();
@@ -588,7 +590,10 @@ class AppModel extends ChangeNotifier {
       gameController!.checkHintTile = null;
     }
     if (playAudio) {
-      audio.playMovedSound();
+      final MoveMeta? meta = (index >= 0 && index < moveMetaList.length)
+          ? moveMetaList[index]
+          : null;
+      audio.playMoveSound(meta: meta);
     }
     snapNextBoardUpdate = snap;
     notifyListeners();
@@ -1119,10 +1124,7 @@ class AppModel extends ChangeNotifier {
 
   void debugForceEndGame({required bool draw}) {
     if (!kDebugMode || gameController == null || gameOver) return;
-    endGame(
-      winner: draw ? null : Player.player1,
-      stalemate: draw,
-    );
+    endGame(winner: draw ? null : Player.player1, stalemate: draw);
   }
 
   Future<void> debugTriggerRatingPrompt() async {
@@ -1161,7 +1163,12 @@ class AppModel extends ChangeNotifier {
 
   void debugPlayTestSound() {
     if (!kDebugMode) return;
-    audio.playMovedSound();
+    audio.playMoveSound();
+  }
+
+  void debugPlaySound(String key) {
+    if (!kDebugMode) return;
+    audio.playSoundByKey(key);
   }
 
   @override

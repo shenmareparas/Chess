@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../lib/logic/chess_notation_service.dart';
 import '../lib/logic/chess_piece.dart';
@@ -9,6 +11,15 @@ import '../lib/model/user_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('org.lichess/sound_effect'),
+      (MethodCall methodCall) async => null,
+    );
+  });
 
   group('ChessNotationService Tests', () {
     test('Standard opening replay and FEN export', () {

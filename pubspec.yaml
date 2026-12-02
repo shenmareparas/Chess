@@ -111,7 +111,11 @@ flutter:
     - assets/images/pieces/8-bit/
     - assets/images/pieces/oldschool/
     - assets/images/pieces/fairytale/
-    - assets/audio/piece_moved.mp3
+    - assets/audio/capture.wav
+    - assets/audio/castle.wav
+    - assets/audio/check.wav
+    - assets/audio/move.wav
+    - assets/audio/promote.wav
     - assets/audio/win.wav
     - assets/audio/lose.wav
     - assets/audio/tie.wav

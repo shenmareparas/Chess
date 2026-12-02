@@ -26,6 +26,17 @@ class DevTab extends StatefulWidget {
 class _DevTabState extends State<DevTab> {
   String? _statusMessage;
 
+  static const List<({String key, String label, IconData icon})> _soundTests = [
+    (key: 'move', label: 'Move', icon: Icons.open_with_rounded),
+    (key: 'capture', label: 'Capture', icon: Icons.gps_fixed_rounded),
+    (key: 'castle', label: 'Castle', icon: Icons.fort_rounded),
+    (key: 'check', label: 'Check', icon: Icons.warning_amber_rounded),
+    (key: 'promote', label: 'Promote', icon: Icons.upgrade_rounded),
+    (key: 'win', label: 'Win', icon: Icons.emoji_events_rounded),
+    (key: 'lose', label: 'Lose', icon: Icons.sentiment_dissatisfied_rounded),
+    (key: 'tie', label: 'Tie', icon: Icons.balance_rounded),
+  ];
+
   void _setStatus(String message) {
     if (!mounted) return;
     setState(() => _statusMessage = message);
@@ -99,20 +110,8 @@ class _DevTabState extends State<DevTab> {
     const dividerColor = Color(0x1A424843);
     final appModel = widget.appModel;
 
-    return Selector<
-        AppModel,
-        (
-          bool,
-          bool,
-          Player,
-          int,
-          int,
-          bool,
-          bool,
-          bool,
-          bool,
-          AppTheme,
-        )>(
+    return Selector<AppModel,
+        (bool, bool, Player, int, int, bool, bool, bool, bool, AppTheme)>(
       selector: (_, m) => (
         m.gameController != null,
         m.gameOver,
@@ -197,11 +196,7 @@ class _DevTabState extends State<DevTab> {
                     '${rewardedLoaded ? "Ready" : "Idle"} / ${exitAdLoaded ? "Ready" : "Idle"}',
                   ),
                   const SizedBox(height: 4),
-                  _stateRow(
-                    'FEN',
-                    fen,
-                    valueColor: theme.uiPrimaryColor,
-                  ),
+                  _stateRow('FEN', fen, valueColor: theme.uiPrimaryColor),
                 ],
               ),
             ),
@@ -378,6 +373,74 @@ class _DevTabState extends State<DevTab> {
                       await appModel.debugClearSavedGame();
                       _setStatus('Cleared saved game');
                     },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _sectionHeader('SOUND TESTING', theme),
+            GlassPanel(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    appModel.soundEnabled
+                        ? 'Tap any sound effect to preview'
+                        : 'Sound is currently muted in General settings',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: const Color(0xFFC3C8C2).withValues(alpha: 0.75),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _soundTests.map((entry) {
+                      return GestureDetector(
+                        onTap: () {
+                          appModel.debugPlaySound(entry.key);
+                          _setStatus(
+                            appModel.soundEnabled
+                                ? 'Played ${entry.key}.wav'
+                                : 'Muted — skipped ${entry.key}.wav',
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.darkTile.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: theme.lightTile.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                entry.icon,
+                                size: 15,
+                                color: theme.uiPrimaryColor,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                entry.label,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFE5E2E1),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),

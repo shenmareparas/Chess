@@ -61,7 +61,6 @@ class GameController {
       promotionType: promotionType ?? ChessPieceType.promotion,
     );
     final meta = board.push(move, getMeta: true);
-    appModel.audio.playMovedSound();
 
     if (meta.promotion && promotionType != null) {
       PlayGamesService.instance.onPawnPromotion();
@@ -154,7 +153,6 @@ class GameController {
             appModel.historyViewIndex != null) return;
 
         var meta = board.push(randomMove, getMeta: true);
-        appModel.audio.playMovedSound();
         _moveCompletion(meta, changeTurn: !meta.promotion);
         if (meta.promotion) {
           appModel.moveMetaList.last.promotionType = randomMove.promotionType;
@@ -176,7 +174,6 @@ class GameController {
         appModel.endGame();
       } else {
         var meta = board.push(move, getMeta: true);
-        appModel.audio.playMovedSound();
         _moveCompletion(meta, changeTurn: !meta.promotion);
         if (meta.promotion) {
           appModel.moveMetaList.last.promotionType = move.promotionType;
@@ -363,8 +360,12 @@ class GameController {
 
     appModel.update();
 
-    // Trigger haptic feedback based on move outcome
+    // Trigger audio and haptic feedback based on move outcome
     if (!undoing) {
+      if (changeTurn) {
+        appModel.audio.playMoveSound(meta: meta);
+      }
+
       final isOpponentMove =
           appModel.playingWithAI && (meta.player != appModel.playerSide);
 
