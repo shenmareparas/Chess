@@ -1157,6 +1157,8 @@ class AppModel extends ChangeNotifier {
 
   bool get isExitAdLoaded => kDebugMode && AdService.instance.isExitAdLoaded;
 
+  bool get isStockfishReady => kDebugMode && StockfishService.instance.isReady;
+
   Future<void> debugSetAdFree(bool value) async {
     if (!kDebugMode) return;
     await prefs.setIsAdFree(value);
@@ -1194,9 +1196,9 @@ class AppModel extends ChangeNotifier {
     await refreshHasSavedGame();
   }
 
-  void debugForceEndGame({required bool draw}) {
+  void debugForceEndGame({required bool draw, Player? winner}) {
     if (!kDebugMode || gameController == null || gameOver) return;
-    endGame(winner: draw ? null : Player.player1, stalemate: draw);
+    endGame(winner: draw ? null : (winner ?? Player.player1), stalemate: draw);
   }
 
   Future<void> debugTriggerRatingPrompt() async {

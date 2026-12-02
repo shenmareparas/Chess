@@ -697,9 +697,13 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
         return PromotionDialog(appModel, animation: anim1);
       },
       transitionBuilder: (context, anim1, anim2, child) {
+        final fade = anim1.drive(CurveTween(curve: Curves.easeOut));
+        final scale = Tween<double>(begin: 0.92, end: 1.0).animate(
+          CurvedAnimation(parent: anim1, curve: Curves.easeOutBack),
+        );
         return FadeTransition(
-          opacity: anim1.drive(CurveTween(curve: Curves.easeOut)),
-          child: child,
+          opacity: fade,
+          child: ScaleTransition(scale: scale, child: child),
         );
       },
     );

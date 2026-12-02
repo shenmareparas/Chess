@@ -9,11 +9,13 @@ class PromotionOption extends StatefulWidget {
   final AppModel appModel;
   final ChessPieceType promotionType;
   final bool isPreview;
+  final Player? previewTurn;
 
   const PromotionOption(
     this.appModel,
     this.promotionType, {
     this.isPreview = false,
+    this.previewTurn,
     super.key,
   });
 
@@ -30,8 +32,7 @@ class _PromotionOptionState extends State<PromotionOption> {
     final theme = appModel.theme;
     final promotionType = widget.promotionType;
     final pieceName = _getPieceName(promotionType);
-    final isPrimary = promotionType == ChessPieceType.queen;
-    final isBlack = appModel.turn != Player.player1;
+    final isBlack = (widget.previewTurn ?? appModel.turn) != Player.player1;
     final colorName = isBlack ? 'black' : 'white';
     final assetPath =
         'assets/images/pieces/${formatPieceTheme(appModel.pieceTheme)}'
@@ -53,7 +54,7 @@ class _PromotionOptionState extends State<PromotionOption> {
           Navigator.pop(context);
         },
         child: AnimatedScale(
-          scale: _isPressed ? 0.93 : 1.0,
+          scale: _isPressed ? 0.90 : 1.0,
           duration: const Duration(milliseconds: 90),
           curve: Curves.easeOut,
           child: Column(
@@ -61,35 +62,39 @@ class _PromotionOptionState extends State<PromotionOption> {
             children: [
               AspectRatio(
                 aspectRatio: 1,
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 90),
+                  curve: Curves.easeOut,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: isPrimary
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: _isPressed
                           ? [
-                              theme.uiActiveBgColor.withValues(alpha: 0.72),
-                              theme.uiActiveBgColor.withValues(alpha: 0.28),
+                              theme.uiActiveBgColor.withValues(alpha: 0.78),
+                              theme.uiActiveBgColor.withValues(alpha: 0.25),
                             ]
                           : [
-                              Colors.white.withValues(alpha: 0.10),
+                              Colors.white.withValues(alpha: 0.13),
                               Colors.white.withValues(alpha: 0.03),
                             ],
                     ),
-                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isPrimary
-                          ? theme.uiAccentColor.withValues(alpha: 0.55)
-                          : theme.lightTile.withValues(alpha: 0.16),
-                      width: isPrimary ? 1.5 : 1,
+                      color: _isPressed
+                          ? theme.uiAccentColor.withValues(alpha: 0.65)
+                          : Colors.white.withValues(alpha: 0.14),
+                      width: _isPressed ? 1.5 : 1,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.22),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    boxShadow: _isPressed
+                        ? [
+                            BoxShadow(
+                              color: theme.uiAccentColor.withValues(
+                                alpha: 0.24,
+                              ),
+                              blurRadius: 12,
+                              spreadRadius: -2,
+                            ),
+                          ]
+                        : null,
                   ),
                   padding: const EdgeInsets.all(10),
                   child: Container(
@@ -98,7 +103,7 @@ class _PromotionOptionState extends State<PromotionOption> {
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: theme.lightTile.withValues(alpha: 0.28),
+                                color: theme.lightTile.withValues(alpha: 0.30),
                                 blurRadius: 14,
                                 spreadRadius: -2,
                               ),
@@ -109,15 +114,15 @@ class _PromotionOptionState extends State<PromotionOption> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 pieceName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isPrimary ? FontWeight.w700 : FontWeight.w600,
-                  color: isPrimary
+                  fontSize: 11.5,
+                  fontWeight: _isPressed ? FontWeight.w700 : FontWeight.w500,
+                  color: _isPressed
                       ? theme.uiPrimaryColor
                       : const Color(0xFFD5D8D4),
                 ),

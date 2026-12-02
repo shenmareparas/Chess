@@ -16,6 +16,9 @@ class StockfishService {
   Future<Stockfish>? _engineInitFuture;
   bool _isDisposed = false;
 
+  bool get isReady =>
+      _engine != null && _engine!.state.value == StockfishState.ready;
+
   void _handleStdoutLine(String line) {
     if (kDebugMode) {
       if (line == 'readyok' || line.startsWith('bestmove')) {

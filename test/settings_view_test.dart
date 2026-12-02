@@ -53,36 +53,39 @@ void main() {
     // Switch to Dev (available in debug mode)
     await tester.tap(find.text('Dev'));
     await tester.pumpAndSettle();
-    expect(find.text('LIVE STATE'), findsOneWidget);
-    expect(find.text('ADS & PURCHASES'), findsOneWidget);
+    expect(find.text('LIVE TELEMETRY'), findsOneWidget);
 
-    // Test Grant +5 Free Undos
+    // Scroll to Ads & Undo Bank and test +5 Undos action
+    await tester.scrollUntilVisible(
+      find.text('ADS & UNDO BANK'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('ADS & UNDO BANK'), findsOneWidget);
+
+    // Test +5 Undos action
     final initialUndos = appModel.availableUndos;
     await tester.scrollUntilVisible(
-      find.text('Grant +5 Free Undos'),
+      find.text('+5 Undos'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.ensureVisible(find.text('Grant +5 Free Undos'));
+    await tester.ensureVisible(find.text('+5 Undos'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Grant +5 Free Undos'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('+5 Undos'));
+    await tester.pump();
     expect(appModel.availableUndos, initialUndos + 5);
+    expect(find.text('Added +5 free undos'), findsOneWidget);
 
-    // Scroll to Game & UI Previews
-    await tester.scrollUntilVisible(
-      find.text('GAME & UI PREVIEWS'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('GAME & UI PREVIEWS'), findsOneWidget);
+    // Drain toast timer cleanly
+    await tester.pump(const Duration(milliseconds: 2500));
 
-    // Scroll back up to verify inline status banner
+    // Scroll to Match & Previews
     await tester.scrollUntilVisible(
-      find.text('Added +5 free undos'),
+      find.text('MATCH & PREVIEWS'),
       -200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Added +5 free undos'), findsOneWidget);
+    expect(find.text('MATCH & PREVIEWS'), findsOneWidget);
   });
 }
