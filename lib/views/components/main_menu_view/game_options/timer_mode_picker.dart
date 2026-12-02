@@ -15,7 +15,7 @@ class TimerModePicker extends StatelessWidget {
 
   void _showTimerTypeInfoDialog(BuildContext context) {
     final theme = context.read<AppModel>().theme;
-    final primaryColor = theme.lightTile;
+    final primaryColor = theme.uiPrimaryColor;
     String currentMode = selectedMode;
 
     showGeneralDialog<void>(
@@ -79,7 +79,7 @@ class TimerModePicker extends StatelessWidget {
                           description:
                               'Adds bonus seconds after each move. Unused time carries over and can grow past your starting clock.',
                           accentColor: primaryColor,
-                          activeBgColor: theme.darkTile.withValues(alpha: 0.25),
+                          activeBgColor: theme.uiActiveBgColor,
                           isSelected: currentMode == 'increment',
                           onTap: () => selectMode('increment'),
                         ),
@@ -90,7 +90,7 @@ class TimerModePicker extends StatelessWidget {
                           description:
                               'Holds your main clock for the delay period at the start of each turn. Unused delay does not carry over.',
                           accentColor: primaryColor,
-                          activeBgColor: theme.darkTile.withValues(alpha: 0.25),
+                          activeBgColor: theme.uiActiveBgColor,
                           isSelected: currentMode == 'delay',
                           onTap: () => selectMode('delay'),
                         ),
@@ -144,8 +144,8 @@ class TimerModePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppModel, AppTheme>((m) => m.theme);
-    final primaryColor = theme.lightTile;
-    final activeBgColor = theme.darkTile.withValues(alpha: 0.4);
+    final primaryColor = theme.uiPrimaryColor;
+    final activeBgColor = theme.uiActiveBgColor;
 
     final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
     final isDarkBg =

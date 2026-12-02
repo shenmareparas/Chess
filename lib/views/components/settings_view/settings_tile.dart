@@ -28,7 +28,7 @@ class SettingsTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, color: theme.lightTile, size: 24),
+            Icon(icon, color: theme.uiPrimaryColor, size: 24),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

@@ -22,7 +22,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 
 ### 🎨 Customization
 
-- **8 Beautiful Themes**: Amoled Carbon, Forest Mint, Jargon Jade, Midnight Slate, Oceanic Breeze, Royal Velvet, Warm Walnut, and Winter Glacier
+- **9 Beautiful Themes**: Amoled Carbon, Forest Mint, Jargon Jade, Lavender Dusk, Midnight Slate, Oceanic Breeze, Royal Velvet, Warm Walnut, and Winter Glacier
 - **6 Piece Themes**: Classic, Angular, 8-Bit, Letters, Old School, and Fairy Tale
 - **Dark Mode Support**: Multiple dark theme options including pure AMOLED black
 - **Dynamic Mid-Game Theme Propagation**: Switching board or piece themes mid-match immediately re-renders all match UI elements (top bar, status badge, timers, captured pieces counters) and swaps `chessground` board colors and piece textures on-the-fly without resetting match state
@@ -199,7 +199,7 @@ lib/
 ├── model/
 │   ├── app_model.dart             # Central state/ViewModel; delegates to services/prefs
 │   ├── game_state.dart            # Pure Model holding active game outcome/ply state
-│   ├── app_themes.dart            # 8 board/UI theme definitions (sorted alphabetically)
+│   ├── app_themes.dart            # 9 board/UI theme definitions (sorted alphabetically) with contrast helpers
 │   ├── user_preferences.dart      # SharedPreferences wrapper; defines PIECE_THEMES constant
 │   └── player.dart                # Player enum (player1, player2, random)
 ├── logic/

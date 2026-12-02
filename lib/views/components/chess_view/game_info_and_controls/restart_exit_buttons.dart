@@ -161,14 +161,14 @@ class RestartExitButtons extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.restart_alt_rounded,
-                        color: theme.lightTile,
+                        color: theme.uiPrimaryColor,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'Restart',
                         style: TextStyle(
-                          color: theme.lightTile,
+                          color: theme.uiPrimaryColor,
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),

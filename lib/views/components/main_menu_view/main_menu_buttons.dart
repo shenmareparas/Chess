@@ -105,13 +105,11 @@ class MainMenuButtons extends StatelessWidget {
 
     final primaryBg = theme.moveHint.withValues(alpha: 1.0);
     final secondaryBg = theme.lightTile.withValues(alpha: resolvedAlpha);
-    final secondaryBorder = theme.lightTile;
+    final secondaryBorder = theme.uiPrimaryColor;
 
-    final isDark = ThemeData.estimateBrightnessForColor(
-          isPrimary ? primaryBg : secondaryBg,
-        ) ==
-        Brightness.dark;
-    final textColor = isDark ? Colors.white : const Color(0xFF241A00);
+    final textColor = theme.contrastTextOn(
+      isPrimary ? primaryBg.withValues(alpha: ready ? 1.0 : 0.55) : secondaryBg,
+    );
     final disabledTextColor = textColor.withValues(alpha: 0.45);
 
     return Container(

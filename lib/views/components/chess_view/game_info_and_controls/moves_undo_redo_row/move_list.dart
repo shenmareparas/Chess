@@ -155,7 +155,7 @@ class _MoveListState extends State<MoveList> {
                   border: Border(
                     left: BorderSide(
                       color: isBlockActive
-                          ? theme.moveHint
+                          ? theme.uiAccentColor
                           : CupertinoColors.transparent,
                       width: 4,
                     ),
@@ -170,7 +170,7 @@ class _MoveListState extends State<MoveList> {
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: isBlockActive
-                            ? theme.moveHint
+                            ? theme.uiAccentColor
                             : const Color(0xFF8D928C),
                         fontFamily: 'monospace',
                       ),
@@ -183,7 +183,7 @@ class _MoveListState extends State<MoveList> {
                         fontWeight:
                             isWhiteSelected ? FontWeight.bold : FontWeight.w500,
                         color: isWhiteSelected
-                            ? theme.moveHint
+                            ? theme.uiAccentColor
                             : const Color(0xFFE5E2E1),
                         fontFamily: 'monospace',
                         decoration: isWhiteSelected
@@ -200,7 +200,7 @@ class _MoveListState extends State<MoveList> {
                             isBlackSelected ? FontWeight.bold : FontWeight.w500,
                         color: blackMove != null
                             ? (isBlackSelected
-                                ? theme.moveHint
+                                ? theme.uiAccentColor
                                 : const Color(0xFFC3C8C2))
                             : const Color(0xFF8D928C),
                         fontStyle: blackMove != null
@@ -245,7 +245,7 @@ class _MoveListState extends State<MoveList> {
                         'Waiting for first move',
                         style: TextStyle(
                           fontSize: 14,
-                          color: theme.lightTile.withValues(alpha: 0.6),
+                          color: theme.uiPrimaryColor.withValues(alpha: 0.72),
                           fontStyle: FontStyle.italic,
                         ),
                       ),

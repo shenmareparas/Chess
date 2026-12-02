@@ -37,7 +37,7 @@ class RemoveAdsButton extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: isError ? const Color(0xFFFC5C5C) : theme.lightTile,
+                color: isError ? const Color(0xFFFC5C5C) : theme.uiPrimaryColor,
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -90,7 +90,7 @@ class RemoveAdsButton extends StatelessWidget {
                       ),
                       child: Icon(
                         Icons.workspace_premium_rounded,
-                        color: theme.lightTile,
+                        color: theme.uiPrimaryColor,
                         size: 28,
                       ),
                     ),
@@ -179,7 +179,7 @@ class RemoveAdsButton extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: theme.darkTile,
+                                  color: theme.onLightTileColor,
                                 ),
                               ),
                             ),

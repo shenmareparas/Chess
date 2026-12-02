@@ -105,7 +105,7 @@ class _PieceThemePickerState extends State<PieceThemePicker> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: theme.lightTile,
+                  color: theme.uiPrimaryColor,
                   letterSpacing: 0.5,
                 ),
               ),

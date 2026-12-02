@@ -417,7 +417,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: theme.lightTile.withValues(alpha: 0.6),
+                        color: theme.uiPrimaryColor.withValues(alpha: 0.78),
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -427,7 +427,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
-                        color: theme.lightTile.withValues(alpha: 0.45),
+                        color: theme.uiPrimaryColor.withValues(alpha: 0.65),
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -450,7 +450,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                     minimumSize: const Size(36, 36),
                     child: Icon(
                       Icons.fullscreen_rounded,
-                      color: theme.lightTile,
+                      color: theme.uiPrimaryColor,
                       size: 24,
                     ),
                   ),
@@ -472,7 +472,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                   },
                   child: Icon(
                     Icons.help_outline_rounded,
-                    color: theme.lightTile,
+                    color: theme.uiPrimaryColor,
                     size: 24,
                   ),
                   minimumSize: const Size(36, 36),
@@ -493,7 +493,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                   },
                   child: Icon(
                     Icons.settings_rounded,
-                    color: theme.lightTile,
+                    color: theme.uiPrimaryColor,
                     size: 24,
                   ),
                   minimumSize: const Size(36, 36),
@@ -571,7 +571,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
           },
           child: Icon(
             Icons.fullscreen_exit_rounded,
-            color: theme.lightTile,
+            color: theme.uiPrimaryColor,
             size: 24,
           ),
         ),
@@ -612,7 +612,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
             sideCaptured
                 ? Icons.table_rows_rounded
                 : Icons.view_sidebar_rounded,
-            color: theme.lightTile,
+            color: theme.uiPrimaryColor,
             size: 20,
           ),
         ),
@@ -653,7 +653,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
           },
           child: Icon(
             Icons.swap_horiz_rounded,
-            color: theme.lightTile,
+            color: theme.uiPrimaryColor,
             size: 22,
           ),
         ),

@@ -31,10 +31,10 @@ class AIDifficultyPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppModel, AppTheme>((m) => m.theme);
-    final primaryColor = theme.lightTile;
-    final activeBgColor = theme.darkTile.withValues(alpha: 0.4);
-    final badgeColor = theme.moveHint.withValues(alpha: 1.0);
-    final badgeBgColor = theme.moveHint.withValues(alpha: 0.12);
+    final primaryColor = theme.uiPrimaryColor;
+    final activeBgColor = theme.uiActiveBgColor;
+    final badgeColor = theme.uiAccentColor;
+    final badgeBgColor = theme.uiAccentColor.withValues(alpha: 0.14);
 
     final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
     final isDarkBg =

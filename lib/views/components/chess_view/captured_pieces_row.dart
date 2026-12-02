@@ -195,7 +195,9 @@ class _PieceGroupTombstone extends StatelessWidget {
     final TextStyle countStyle = TextStyle(
       fontSize: isVertical ? 11 : 13,
       fontWeight: FontWeight.bold,
-      color: isWhite ? theme.lightTile : theme.lightTile.withValues(alpha: 0.9),
+      color: isWhite
+          ? theme.uiPrimaryColor
+          : theme.uiPrimaryColor.withValues(alpha: 0.9),
       shadows: const [
         Shadow(color: Color(0x99000000), offset: Offset(0, 1), blurRadius: 2),
       ],

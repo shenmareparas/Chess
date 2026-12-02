@@ -69,15 +69,15 @@ class GameStatus extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: theme.moveHint.withValues(alpha: 0.15),
+                  color: theme.uiAccentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: theme.moveHint.withValues(alpha: 0.5),
+                    color: theme.uiAccentColor.withValues(alpha: 0.5),
                     width: 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: theme.moveHint.withValues(alpha: 0.08),
+                      color: theme.uiAccentColor.withValues(alpha: 0.08),
                       blurRadius: 12,
                       spreadRadius: 1,
                     ),
@@ -88,7 +88,7 @@ class GameStatus extends StatelessWidget {
                   children: [
                     Icon(
                       CupertinoIcons.play_arrow_solid,
-                      color: theme.moveHint,
+                      color: theme.uiAccentColor,
                       size: 12,
                     ),
                     const SizedBox(width: 6),
@@ -97,7 +97,7 @@ class GameStatus extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: theme.moveHint,
+                        color: theme.uiAccentColor,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -162,24 +162,24 @@ class GameStatus extends StatelessWidget {
           return StatusTheme(
             bgColor: const Color(0x28201F1F),
             borderColor: const Color(0x14F5F5F0),
-            textColor: theme.lightTile,
-            dotColor: theme.lightTile,
+            textColor: theme.uiPrimaryColor,
+            dotColor: theme.uiPrimaryColor,
             showProgress: true,
           );
         } else {
           return StatusTheme(
             bgColor: const Color(0x28201F1F),
             borderColor: const Color(0x14F5F5F0),
-            textColor: theme.lightTile,
-            dotColor: theme.lightTile,
+            textColor: theme.uiPrimaryColor,
+            dotColor: theme.uiPrimaryColor,
           );
         }
       } else {
         return StatusTheme(
           bgColor: const Color(0x28201F1F),
           borderColor: const Color(0x14F5F5F0),
-          textColor: theme.lightTile,
-          dotColor: theme.lightTile,
+          textColor: theme.uiPrimaryColor,
+          dotColor: theme.uiPrimaryColor,
         );
       }
     } else {

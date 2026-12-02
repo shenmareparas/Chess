@@ -103,7 +103,7 @@ class _AppThemePickerState extends State<AppThemePicker> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: theme.lightTile,
+                  color: theme.uiPrimaryColor,
                   letterSpacing: 0.5,
                 ),
               ),

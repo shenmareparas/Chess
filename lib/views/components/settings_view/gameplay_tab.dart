@@ -31,7 +31,7 @@ class GameplayTab extends StatelessWidget {
             child: Text(
               '2-PLAYER ORIENTATION',
               style: TextStyle(
-                color: theme.lightTile,
+                color: theme.uiPrimaryColor,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.5,
@@ -68,7 +68,7 @@ class GameplayTab extends StatelessWidget {
                   child: Text(
                     'BOARD & MATCH',
                     style: TextStyle(
-                      color: theme.lightTile,
+                      color: theme.uiPrimaryColor,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.5,

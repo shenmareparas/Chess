@@ -14,8 +14,8 @@ class TimerIncrementPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.select<AppModel, AppTheme>((m) => m.theme);
-    final primaryColor = theme.lightTile;
-    final activeBgColor = theme.darkTile.withValues(alpha: 0.4);
+    final primaryColor = theme.uiPrimaryColor;
+    final activeBgColor = theme.uiActiveBgColor;
 
     final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
     final isDarkBg =

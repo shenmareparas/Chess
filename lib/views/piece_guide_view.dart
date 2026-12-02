@@ -160,7 +160,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                   onPressed: () => Navigator.pop(context),
                   child: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    color: theme.lightTile,
+                    color: theme.uiPrimaryColor,
                     size: 22,
                   ),
                 ),
@@ -1144,7 +1144,7 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                               fontFamily: 'Inter',
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
-                              color: theme.lightTile,
+                              color: theme.uiPrimaryColor,
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -1152,7 +1152,7 @@ class _PieceDescriptionCardState extends State<_PieceDescriptionCard> {
                           Icon(
                             Icons.keyboard_arrow_down_rounded,
                             size: 14,
-                            color: theme.lightTile,
+                            color: theme.uiPrimaryColor,
                           ),
                         ],
                       ),

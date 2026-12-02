@@ -120,8 +120,9 @@ class TimerWidget extends StatelessWidget {
                                   color: (isActive || isExpired)
                                       ? (isUrgent
                                           ? const Color(0xFFFC5C5C)
-                                          : theme.lightTile)
-                                      : theme.lightTile.withValues(alpha: 0.50),
+                                          : theme.uiPrimaryColor)
+                                      : theme.uiPrimaryColor
+                                          .withValues(alpha: 0.68),
                                 ),
                                 maxLines: 1,
                               ),
@@ -202,7 +203,8 @@ class TimerWidget extends StatelessWidget {
           if (!isActive || delayVal <= 0) {
             return const SizedBox.shrink();
           }
-          final color = isUrgent ? const Color(0xFFFC5C5C) : theme.lightTile;
+          final color =
+              isUrgent ? const Color(0xFFFC5C5C) : theme.uiPrimaryColor;
           return Padding(
             padding: const EdgeInsets.only(left: 5),
             child: Text(
@@ -232,7 +234,8 @@ class TimerWidget extends StatelessWidget {
             fontWeight: FontWeight.w700,
             height: 1.1,
             fontFeatures: const [FontFeature.tabularFigures()],
-            color: theme.lightTile.withValues(alpha: isActive ? 0.65 : 0.35),
+            color:
+                theme.uiPrimaryColor.withValues(alpha: isActive ? 0.78 : 0.55),
           ),
           maxLines: 1,
         ),

@@ -33,7 +33,7 @@ class NotificationService {
           'Reminds you to train and play chess daily at your optimal time.',
       importance: Importance.high,
       priority: Priority.high,
-      icon: '@mipmap/launcher_icon',
+      icon: '@drawable/ic_stat_chess',
     ),
     iOS: DarwinNotificationDetails(
       presentAlert: true,
@@ -56,7 +56,7 @@ class NotificationService {
       }
 
       const androidInitSettings = AndroidInitializationSettings(
-        '@mipmap/launcher_icon',
+        '@drawable/ic_stat_chess',
       );
       const darwinInitSettings = DarwinInitializationSettings(
         requestAlertPermission: false,

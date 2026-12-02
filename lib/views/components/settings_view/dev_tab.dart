@@ -174,7 +174,7 @@ class _DevTabState extends State<DevTab> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: theme.lightTile,
+                          color: theme.uiPrimaryColor,
                         ),
                       ),
                     ),
@@ -200,7 +200,7 @@ class _DevTabState extends State<DevTab> {
                   _stateRow(
                     'FEN',
                     fen,
-                    valueColor: theme.lightTile,
+                    valueColor: theme.uiPrimaryColor,
                   ),
                 ],
               ),

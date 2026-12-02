@@ -161,7 +161,7 @@ class GeneralTab extends StatelessWidget {
               child: Text(
                 'AUDIO & HAPTICS',
                 style: TextStyle(
-                  color: theme.lightTile,
+                  color: theme.uiPrimaryColor,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.5,
@@ -196,7 +196,7 @@ class GeneralTab extends StatelessWidget {
               child: Text(
                 'REMINDERS & ACCOUNT',
                 style: TextStyle(
-                  color: theme.lightTile,
+                  color: theme.uiPrimaryColor,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.5,
@@ -293,7 +293,7 @@ class GeneralTab extends StatelessWidget {
                 ),
                 Icon(
                   Icons.favorite_rounded,
-                  color: theme.lightTile,
+                  color: theme.uiPrimaryColor,
                   size: 13,
                 ),
                 const Text(

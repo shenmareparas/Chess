@@ -260,8 +260,8 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
                   if (appModel.showNotation)
                     Positioned.fill(
                       child: _NotationOverlay(
-                        lightTileColor: appModel.theme.lightTile,
-                        darkTileColor: appModel.theme.darkTile,
+                        lightTileColor: appModel.theme.onDarkTileColor,
+                        darkTileColor: appModel.theme.onLightTileColor,
                         isRotated: appModel.isBoardInverted,
                         size: boardSize,
                       ),

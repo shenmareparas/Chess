@@ -173,8 +173,8 @@ class _SettingsViewState extends State<SettingsView> {
     AppTheme theme,
     AppModel appModel,
   ) {
-    final primaryColor = theme.lightTile;
-    final activeBgColor = theme.darkTile.withValues(alpha: 0.4);
+    final primaryColor = theme.uiPrimaryColor;
+    final activeBgColor = theme.uiActiveBgColor;
     final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
     final isDarkBg =
         ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
@@ -326,7 +326,7 @@ class _SettingsViewState extends State<SettingsView> {
                                       onPressed: () => Navigator.pop(context),
                                       child: Icon(
                                         Icons.arrow_back_ios_new_rounded,
-                                        color: theme.lightTile,
+                                        color: theme.uiPrimaryColor,
                                         size: 22,
                                       ),
                                     ),
@@ -369,7 +369,7 @@ class _SettingsViewState extends State<SettingsView> {
                                       ),
                                       child: Icon(
                                         Icons.refresh_rounded,
-                                        color: theme.lightTile,
+                                        color: theme.uiPrimaryColor,
                                         size: 26,
                                       ),
                                     ),

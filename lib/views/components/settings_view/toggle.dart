@@ -41,7 +41,7 @@ class Toggle extends StatelessWidget {
               Icon(
                 icon,
                 color: isActive
-                    ? theme.lightTile
+                    ? theme.uiPrimaryColor
                     : const Color(0xFFC3C8C2).withValues(alpha: 0.6),
                 size: 24,
               ),
