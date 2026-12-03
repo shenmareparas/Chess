@@ -20,11 +20,11 @@ Please adhere to the following guidelines:
 
 ## Directory Structure
 
-- `lib/model/`: `app_model.dart` (ViewModel/ChangeNotifier), `game_state.dart` (pure game data Model), `app_themes.dart`, `player.dart`, `user_preferences.dart`.
+- `lib/model/`: `app_model.dart` (ViewModel/ChangeNotifier), `app_model_debug.dart` (`part` file for `kDebugMode`-only dashboard helpers), `game_state.dart` (pure game data Model + `FideDrawReason`), `app_themes.dart`, `player.dart`, `user_preferences.dart`.
 - `lib/logic/`: `chess_board.dart` (Model — pure rules engine), `chessground_adapter.dart` (stateless bridge to `chessground`), `game_controller.dart` (logic ViewModel), `chess_piece.dart`, `chess_constants.dart`, `shared_functions.dart`, `stockfish_service.dart`, `timer_service.dart`, `audio_service.dart`, `haptic_service.dart`, `ad_service.dart`, `in_app_purchase_service.dart`, `in_app_update_service.dart`, `rating_service.dart`, `game_state_storage.dart`, `play_games_service.dart`, `chess_notation_service.dart`.
 - `lib/logic/move_calculation/`: Move generation/validation support. Contains `move_classes/` (Move, MoveMeta, MoveStackObject, Direction). **No piece_square_tables.dart, openings.dart, transposition_table.dart, or move_and_value.dart — those were deleted as unused.**
 - `lib/views/`: UI screens (`main_menu_view.dart`, `chess_view.dart`, `settings_view.dart`, `piece_guide_view.dart`) and `components/` (`shared/`, `chess_view/`, `main_menu_view/`, `settings_view/` and their respective subdirectories, including `chess_view/piece_guide/`).
-- `lib/views/components/main_menu_view/`: `GameOptions`, `MainMenuButtons`, `RemoveAdsButton` (top-left floating unlimited undos / remove ads button with Material `CircularProgressIndicator` on pending state), and `game_options/` pickers (`CustomOptionPill` shared icon-only header button for custom values).
+- `lib/views/components/main_menu_view/`: `GameOptions`, `MainMenuButtons`, `RemoveAdsButton` (top-left floating unlimited undos / remove ads button with Material `CircularProgressIndicator` on pending state), and `game_options/` pickers (`CustomOptionPill` shared icon-only header button and `showCustomNumericOptionDialog` shared numeric input dialog for custom values).
 - `lib/views/components/settings_view/`: `AppThemePicker`, `PieceThemePicker`, `PiecePreview`, `OrientationModePicker` (2x2 visual cards for 2P orientation + `Rotation Animation`), `Toggle`, `SettingsTile`, `GeneralTab`, `GameplayTab`, and `DevTab` (`kDebugMode`-only).
 - `lib/views/components/shared/`: `GlassPanel`, `BottomPadding`.
 - `assets/images/pieces/<theme>/`: Piece theme folders. Name must match `formatPieceTheme(theme)` in `shared_functions.dart`.

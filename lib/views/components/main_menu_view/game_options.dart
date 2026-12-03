@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../model/app_model.dart';
+import '../../../model/app_themes.dart';
+import '../../../model/player.dart';
 import '../shared/glass_panel.dart';
 import 'game_options/ai_difficulty_picker.dart';
 import 'game_options/game_mode_picker.dart';
@@ -21,9 +23,35 @@ class GameOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     final safeAreaBottom = MediaQuery.of(context).padding.bottom;
 
-    return Selector<AppModel, bool>(
-      selector: (_, m) => m.hasSavedGame,
-      builder: (context, hasSavedGame, _) {
+    return Selector<
+        AppModel,
+        (
+          bool,
+          int,
+          int,
+          int?,
+          Player,
+          Player,
+          int,
+          int,
+          String,
+          AppTheme,
+        )>(
+      selector: (_, m) => (
+        m.hasSavedGame,
+        m.playerCount,
+        m.aiDifficulty,
+        m.customAiElo,
+        m.selectedSide,
+        m.selectedSideP1,
+        m.timeLimit,
+        m.timerIncrement,
+        m.timerMode,
+        m.theme,
+      ),
+      child: const _MenuHeader(),
+      builder: (context, data, header) {
+        final hasSavedGame = data.$1;
         final buttonsHeight = hasSavedGame ? (54 + 12 + 54) : 54;
         final bottomPaddingVal = safeAreaBottom > 0 ? safeAreaBottom : 20.0;
         final floatingContainerHeight = buttonsHeight + bottomPaddingVal + 24.0;
@@ -36,40 +64,7 @@ class GameOptions extends StatelessWidget {
           padding: EdgeInsets.only(top: 10, bottom: bottomListPadding),
           physics: physics,
           children: [
-            // Header Section (Logo, Title, Subtitle)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20.0),
-              child: Column(
-                children: [
-                  Image.asset(
-                    'assets/images/logo.png',
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.contain,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Chess',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFE5E2E1),
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'The Intellectual Arena',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontStyle: FontStyle.italic,
-                      color: Color(0xFFE5E2E1),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            header!,
             GlassPanel(
               child: GameModePicker(
                 appModel.playerCount,
@@ -158,6 +153,47 @@ class GameOptions extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _MenuHeader extends StatelessWidget {
+  const _MenuHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20.0),
+      child: Column(
+        children: [
+          Image.asset(
+            'assets/images/logo.png',
+            width: 80,
+            height: 80,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Chess',
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFE5E2E1),
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'The Intellectual Arena',
+            style: TextStyle(
+              fontSize: 14,
+              fontStyle: FontStyle.italic,
+              color: Color(0xFFE5E2E1),
+              letterSpacing: 0.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

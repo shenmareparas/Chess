@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart' as dc;
 
+import '../model/game_state.dart';
 import '../model/player.dart';
 import 'chess_piece.dart';
 import 'move_calculation/move_classes/move_meta.dart';
@@ -7,26 +8,7 @@ import 'move_calculation/move_classes/move_stack_object.dart';
 import 'shared_functions.dart';
 import 'stockfish_service.dart';
 
-/// Classification of FIDE draw outcomes.
-enum FideDrawReason {
-  stalemate,
-  threefoldRepetition,
-  fiftyMoveRule,
-  insufficientMaterial;
-
-  String get description {
-    switch (this) {
-      case FideDrawReason.stalemate:
-        return 'Stalemate';
-      case FideDrawReason.threefoldRepetition:
-        return 'Threefold Repetition';
-      case FideDrawReason.fiftyMoveRule:
-        return '50-Move Rule';
-      case FideDrawReason.insufficientMaterial:
-        return 'Insufficient Material';
-    }
-  }
-}
+export '../model/game_state.dart' show FideDrawReason;
 
 /// Structured outcome of a position evaluation.
 class PositionOutcome {

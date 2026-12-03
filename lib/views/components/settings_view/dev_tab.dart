@@ -10,6 +10,7 @@ import '../../../model/player.dart';
 import '../chess_view/promotion_dialog.dart';
 import '../shared/bottom_padding.dart';
 import '../shared/glass_panel.dart';
+import 'dev_tab_widgets.dart';
 import 'settings_tile.dart';
 import 'toggle.dart';
 
@@ -391,7 +392,7 @@ class _DevTabState extends State<DevTab> {
                   Row(
                     children: [
                       Expanded(
-                        child: _MetricCard(
+                        child: DevMetricCard(
                           label: 'MATCH',
                           value: !data.inGame
                               ? 'Idle'
@@ -404,7 +405,7 @@ class _DevTabState extends State<DevTab> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _MetricCard(
+                        child: DevMetricCard(
                           label: 'TURN & ENGINE',
                           value: data.turn == Player.player1
                               ? 'White (P1)'
@@ -422,7 +423,7 @@ class _DevTabState extends State<DevTab> {
                   Row(
                     children: [
                       Expanded(
-                        child: _MetricCard(
+                        child: DevMetricCard(
                           label: 'ADS & UNDOS',
                           value: data.isAdFree
                               ? 'Ad-Free'
@@ -436,7 +437,7 @@ class _DevTabState extends State<DevTab> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _MetricCard(
+                        child: DevMetricCard(
                           label: 'VIEW & STORAGE',
                           value: data.hasSavedGame ? 'Saved Match' : 'No Save',
                           detail:
@@ -446,7 +447,7 @@ class _DevTabState extends State<DevTab> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  _FenClipboardBar(
+                  DevFenClipboardBar(
                     fen: fen,
                     inGame: data.inGame,
                     hasMoves: data.moveCount > 0,
@@ -483,12 +484,12 @@ class _DevTabState extends State<DevTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _SubGroupLabel('Promotion Dialog Preview'),
+                        const DevSubGroupLabel('Promotion Dialog Preview'),
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'White Pawn',
                                 icon: Icons.auto_awesome_rounded,
                                 theme: theme,
@@ -500,7 +501,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Black Pawn',
                                 icon: Icons.auto_awesome_outlined,
                                 theme: theme,
@@ -513,7 +514,7 @@ class _DevTabState extends State<DevTab> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        _SubGroupLabel(
+                        DevSubGroupLabel(
                           canForceOutcome
                               ? 'Force Match Outcome'
                               : 'Force Match Outcome (needs active match)',
@@ -522,7 +523,7 @@ class _DevTabState extends State<DevTab> {
                         Row(
                           children: [
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Win (P1)',
                                 icon: Icons.emoji_events_outlined,
                                 theme: theme,
@@ -544,7 +545,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Win (P2)',
                                 icon: Icons.outlined_flag_rounded,
                                 theme: theme,
@@ -566,7 +567,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Draw',
                                 icon: Icons.balance_rounded,
                                 theme: theme,
@@ -637,7 +638,7 @@ class _DevTabState extends State<DevTab> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const _SubGroupLabel('Undo Bank'),
+                            const DevSubGroupLabel('Undo Bank'),
                             Text(
                               'Current: ${data.availableUndos}',
                               style: TextStyle(
@@ -652,7 +653,7 @@ class _DevTabState extends State<DevTab> {
                         Row(
                           children: [
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Reset (0)',
                                 icon: Icons.remove_circle_outline_rounded,
                                 theme: theme,
@@ -664,7 +665,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: '+1 Undo',
                                 icon: Icons.plus_one_rounded,
                                 theme: theme,
@@ -676,7 +677,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: '+5 Undos',
                                 icon: Icons.add_circle_outline_rounded,
                                 theme: theme,
@@ -689,12 +690,12 @@ class _DevTabState extends State<DevTab> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        const _SubGroupLabel('Ad Preload & Presentation'),
+                        const DevSubGroupLabel('Ad Preload & Presentation'),
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Preload Reward',
                                 icon: Icons.download_rounded,
                                 theme: theme,
@@ -711,7 +712,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Show Reward',
                                 icon: Icons.ondemand_video_rounded,
                                 theme: theme,
@@ -739,7 +740,7 @@ class _DevTabState extends State<DevTab> {
                         Row(
                           children: [
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Preload Exit',
                                 icon: Icons.downloading_rounded,
                                 theme: theme,
@@ -756,7 +757,7 @@ class _DevTabState extends State<DevTab> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: _ActionChip(
+                              child: DevActionChip(
                                 label: 'Show Exit',
                                 icon: Icons.web_asset_rounded,
                                 theme: theme,
@@ -784,7 +785,7 @@ class _DevTabState extends State<DevTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _SubGroupLabel(
+                  DevSubGroupLabel(
                     data.soundEnabled
                         ? 'Sound Effects'
                         : 'Sound Effects (muted in General)',
@@ -794,7 +795,7 @@ class _DevTabState extends State<DevTab> {
                     spacing: 8,
                     runSpacing: 8,
                     children: _soundTests.map((entry) {
-                      return _CompactPillChip(
+                      return DevCompactPillChip(
                         label: entry.label,
                         icon: entry.icon,
                         theme: theme,
@@ -815,7 +816,7 @@ class _DevTabState extends State<DevTab> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Flexible(
-                        child: _SubGroupLabel(
+                        child: DevSubGroupLabel(
                           data.hapticEnabled
                               ? 'Haptic Patterns'
                               : 'Haptic Patterns (muted in General)',
@@ -841,7 +842,7 @@ class _DevTabState extends State<DevTab> {
                     spacing: 8,
                     runSpacing: 8,
                     children: _hapticTests.map((entry) {
-                      return _CompactPillChip(
+                      return DevCompactPillChip(
                         label: entry.label,
                         icon: entry.icon,
                         theme: theme,
@@ -944,316 +945,6 @@ class _DevTabState extends State<DevTab> {
           ],
         );
       },
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final String detail;
-  final Color? dotColor;
-
-  const _MetricCard({
-    required this.label,
-    required this.value,
-    required this.detail,
-    this.dotColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (dotColor != null) ...[
-                Container(
-                  width: 6,
-                  height: 6,
-                  margin: const EdgeInsets.only(right: 5),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: dotColor,
-                  ),
-                ),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: const Color(0xFFC3C8C2).withValues(alpha: 0.65),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFE5E2E1),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            detail,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              color: const Color(0xFFC3C8C2).withValues(alpha: 0.72),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FenClipboardBar extends StatelessWidget {
-  final String fen;
-  final bool inGame;
-  final bool hasMoves;
-  final AppTheme theme;
-  final VoidCallback onCopyFen;
-  final VoidCallback onCopyMoves;
-
-  const _FenClipboardBar({
-    required this.fen,
-    required this.inGame,
-    required this.hasMoves,
-    required this.theme,
-    required this.onCopyFen,
-    required this.onCopyMoves,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            fen,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontFamily: 'monospace',
-              color: inGame
-                  ? theme.uiPrimaryColor
-                  : const Color(0xFFC3C8C2).withValues(alpha: 0.55),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _ActionChip(
-                  label: 'Copy FEN',
-                  icon: Icons.copy_rounded,
-                  theme: theme,
-                  enabled: inGame,
-                  onTap: onCopyFen,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ActionChip(
-                  label: 'Copy Moves',
-                  icon: Icons.format_list_numbered_rounded,
-                  theme: theme,
-                  enabled: hasMoves,
-                  onTap: onCopyMoves,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SubGroupLabel extends StatelessWidget {
-  final String text;
-
-  const _SubGroupLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: const Color(0xFFC3C8C2).withValues(alpha: 0.78),
-      ),
-    );
-  }
-}
-
-class _ActionChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final AppTheme theme;
-  final VoidCallback onTap;
-  final bool enabled;
-  final Color? statusDot;
-
-  const _ActionChip({
-    required this.label,
-    required this.icon,
-    required this.theme,
-    required this.onTap,
-    this.enabled = true,
-    this.statusDot,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        decoration: BoxDecoration(
-          color: enabled
-              ? theme.darkTile.withValues(alpha: 0.28)
-              : Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: enabled
-                ? theme.lightTile.withValues(alpha: 0.25)
-                : Colors.white.withValues(alpha: 0.07),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (statusDot != null) ...[
-              Container(
-                width: 6,
-                height: 6,
-                margin: const EdgeInsets.only(right: 5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: statusDot,
-                ),
-              ),
-            ] else ...[
-              Icon(
-                icon,
-                size: 14,
-                color: enabled
-                    ? theme.uiPrimaryColor
-                    : const Color(0xFFC3C8C2).withValues(alpha: 0.4),
-              ),
-              const SizedBox(width: 5),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: enabled
-                      ? const Color(0xFFE5E2E1)
-                      : const Color(0xFFC3C8C2).withValues(alpha: 0.4),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CompactPillChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final AppTheme theme;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  const _CompactPillChip({
-    required this.label,
-    required this.icon,
-    required this.theme,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-        decoration: BoxDecoration(
-          color: enabled
-              ? theme.darkTile.withValues(alpha: 0.3)
-              : Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: enabled
-                ? theme.lightTile.withValues(alpha: 0.28)
-                : Colors.white.withValues(alpha: 0.08),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: enabled
-                  ? theme.uiPrimaryColor
-                  : const Color(0xFFC3C8C2).withValues(alpha: 0.45),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: enabled
-                    ? const Color(0xFFE5E2E1)
-                    : const Color(0xFFC3C8C2).withValues(alpha: 0.45),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

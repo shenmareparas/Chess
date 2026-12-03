@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../logic/chess_notation_service.dart';
 import '../../../../model/app_model.dart';
 import '../../../../model/app_themes.dart';
+import '../../../../model/game_state.dart';
 import '../../../../model/player.dart';
 
 /// State tuple for GameStatus — only rebuilds when these fields change.

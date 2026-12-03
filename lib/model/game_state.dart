@@ -1,6 +1,26 @@
-import '../logic/chess_notation_service.dart';
 import '../logic/move_calculation/move_classes/move_meta.dart';
 import 'player.dart';
+
+/// Classification of FIDE draw outcomes.
+enum FideDrawReason {
+  stalemate,
+  threefoldRepetition,
+  fiftyMoveRule,
+  insufficientMaterial;
+
+  String get description {
+    switch (this) {
+      case FideDrawReason.stalemate:
+        return 'Stalemate';
+      case FideDrawReason.threefoldRepetition:
+        return 'Threefold Repetition';
+      case FideDrawReason.fiftyMoveRule:
+        return '50-Move Rule';
+      case FideDrawReason.insufficientMaterial:
+        return 'Insufficient Material';
+    }
+  }
+}
 
 /// Pure Model class holding the mutable outcome state of a single chess game.
 ///
