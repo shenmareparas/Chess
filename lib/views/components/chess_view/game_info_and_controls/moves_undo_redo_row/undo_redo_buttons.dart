@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../model/app_model.dart';
+import '../../../../../model/app_themes.dart';
 import '../../../shared/glass_panel.dart';
 import 'rounded_icon_button.dart';
 
@@ -13,10 +14,11 @@ class UndoRedoButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<AppModel, (bool, bool, int, bool)>(
-      selector: (_, m) => (m.canUndo, m.canRedo, m.availableUndos, m.isAdFree),
+    return Selector<AppModel, (bool, bool, int, bool, AppTheme)>(
+      selector: (_, m) =>
+          (m.canUndo, m.canRedo, m.availableUndos, m.isAdFree, m.theme),
       builder: (context, data, __) {
-        final (canUndo, canRedo, availableUndos, isAdFree) = data;
+        final (canUndo, canRedo, availableUndos, isAdFree, theme) = data;
         return Row(
           children: [
             Expanded(
@@ -37,6 +39,7 @@ class UndoRedoButtons extends StatelessWidget {
                       child: _UndoBadge(
                         count: availableUndos,
                         isAdFree: isAdFree,
+                        theme: theme,
                       ),
                     ),
                 ],
@@ -289,35 +292,37 @@ class UndoRedoButtons extends StatelessWidget {
 // ── Undo Badge Widget ──
 
 /// A small pill-shaped badge that displays the number of remaining undos.
-/// Uses a warm amber colour when undos are available, switching to a grey
-/// tone when the count hits zero to signal that an ad is required.
+/// Uses the active theme's accent color when undos are available, switching to
+/// a muted tone when the count hits zero to signal that an ad is required.
 class _UndoBadge extends StatelessWidget {
   final int count;
   final bool isAdFree;
+  final AppTheme theme;
 
-  const _UndoBadge({required this.count, this.isAdFree = false});
+  const _UndoBadge({
+    required this.count,
+    required this.theme,
+    this.isAdFree = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final bool hasUndos = isAdFree || count > 0;
+    final Color badgeColor = hasUndos
+        ? theme.moveHint.withValues(alpha: 1.0)
+        : theme.uiPrimaryColor.withValues(alpha: 0.28);
+    final Color textColor =
+        hasUndos ? theme.contrastTextOn(badgeColor) : theme.uiPrimaryColor;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: EdgeInsets.symmetric(horizontal: isAdFree ? 5 : 6, vertical: 2),
       decoration: BoxDecoration(
-        color: isAdFree
-            ? const Color(0xFF81C784) // soft green for premium/unlimited
-            : hasUndos
-                ? const Color(0xFFFFB74D) // warm amber
-                : const Color(0xFF78909C), // cool grey when empty
+        color: badgeColor,
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: (isAdFree
-                    ? const Color(0xFF81C784)
-                    : hasUndos
-                        ? const Color(0xFFFFB74D)
-                        : const Color(0xFF78909C))
-                .withValues(alpha: 0.5),
+            color: badgeColor.withValues(alpha: 0.45),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -328,7 +333,7 @@ class _UndoBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: isAdFree ? 12 : 11,
           fontWeight: FontWeight.bold,
-          color: Colors.white,
+          color: textColor,
         ),
       ),
     );
