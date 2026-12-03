@@ -127,7 +127,36 @@ void main() {
       expect(outcome.isDraw, isTrue);
       expect(outcome.drawReason, equals(FideDrawReason.threefoldRepetition));
       expect(outcome.drawReason?.description, 'Threefold Repetition');
+
+      final aiOutcome = service.evaluateOutcome(
+        moves,
+        allowThreefoldRepetition: false,
+      );
+      expect(aiOutcome.isDraw, isFalse);
     });
+
+    test(
+      'nonRepeatingLegalUciMoves excludes moves that cause threefold repetition',
+      () {
+        // One move before 3rd repetition of initial position (Black to play Ng8)
+        final movesBeforeRepetition = [
+          MoveStackObject(Move(62, 45), null, null, null), // Nf3
+          MoveStackObject(Move(6, 21), null, null, null), // Nf6
+          MoveStackObject(Move(45, 62), null, null, null), // Ng1
+          MoveStackObject(Move(21, 6), null, null, null), // Ng8 (2nd time)
+          MoveStackObject(Move(62, 45), null, null, null), // Nf3
+          MoveStackObject(Move(6, 21), null, null, null), // Nf6
+          MoveStackObject(Move(45, 62), null, null, null), // Ng1
+        ];
+
+        final service = ChessNotationService.instance;
+        final allowed =
+            service.nonRepeatingLegalUciMoves(movesBeforeRepetition);
+        expect(allowed, isNotNull);
+        expect(allowed, isNot(contains('f6g8')));
+        expect(allowed, contains('e7e5'));
+      },
+    );
 
     test('PGN header generation includes player names and dates', () {
       final moves = [

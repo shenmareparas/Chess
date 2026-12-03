@@ -45,6 +45,7 @@ class _MainMenuViewState extends State<MainMenuView> {
       selector: (_, m) => m.theme,
       builder: (context, theme, child) {
         return Scaffold(
+          resizeToAvoidBottomInset: false,
           body: Container(
             decoration: BoxDecoration(gradient: theme.background),
             child: Stack(

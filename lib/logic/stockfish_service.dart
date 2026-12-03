@@ -140,6 +140,7 @@ class StockfishService {
     String movesString,
     int difficulty, {
     int? customElo,
+    List<String>? searchMoves,
   }) async {
     Stockfish engine;
     try {
@@ -230,14 +231,20 @@ class StockfishService {
       engine.stdin = 'position startpos moves $movesString';
     }
 
+    final searchMovesSuffix = (searchMoves != null && searchMoves.isNotEmpty)
+        ? ' searchmoves ${searchMoves.join(' ')}'
+        : '';
+
     if (customElo == null && difficulty <= 2) {
+      final cmd = 'go depth $depth movetime $moveTime$searchMovesSuffix';
       if (kDebugMode) {
-        debugPrint("[Stockfish stdin] go depth $depth movetime $moveTime");
+        debugPrint("[Stockfish stdin] $cmd");
       }
-      engine.stdin = 'go depth $depth movetime $moveTime';
+      engine.stdin = cmd;
     } else {
-      if (kDebugMode) debugPrint("[Stockfish stdin] go movetime $moveTime");
-      engine.stdin = 'go movetime $moveTime';
+      final cmd = 'go movetime $moveTime$searchMovesSuffix';
+      if (kDebugMode) debugPrint("[Stockfish stdin] $cmd");
+      engine.stdin = cmd;
     }
 
     try {

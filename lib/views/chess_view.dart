@@ -270,7 +270,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                                     topWidget:
                                         showCapturedPieces && !isSideCaptured
                                             ? _buildCapturedPiecesWidget(
-                                                player: topPlayer,
+                                                player: bottomPlayer,
                                                 isVertical: false,
                                                 isTop: true,
                                               )
@@ -278,7 +278,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                                     bottomWidget:
                                         showCapturedPieces && !isSideCaptured
                                             ? _buildCapturedPiecesWidget(
-                                                player: bottomPlayer,
+                                                player: topPlayer,
                                                 isVertical: false,
                                                 isBottom: true,
                                               )

@@ -108,11 +108,12 @@ void main() {
           .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
           .toList();
       expect(pills, hasLength(2));
-      expect(pills[0].player, Player.player2); // Top: Black's captured pieces
+      expect(pills[0].player,
+          Player.player1); // Top: White's captured pieces (captured by Black)
       expect(
         pills[1].player,
-        Player.player1,
-      ); // Bottom: White's captured pieces
+        Player.player2,
+      ); // Bottom: Black's captured pieces (captured by White)
       expect(pills[0].rotatePieces, isFalse);
       expect(pills[1].rotatePieces, isFalse);
 
@@ -140,11 +141,12 @@ void main() {
           .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
           .toList();
       expect(pills, hasLength(2));
-      expect(pills[0].player, Player.player1); // Top: White's captured pieces
+      expect(pills[0].player,
+          Player.player2); // Top: Black's captured pieces (captured by White)
       expect(
         pills[1].player,
-        Player.player2,
-      ); // Bottom: Black's captured pieces
+        Player.player1,
+      ); // Bottom: White's captured pieces (captured by Black)
       expect(pills[0].rotatePieces, isFalse);
       expect(pills[1].rotatePieces, isFalse);
 
@@ -176,8 +178,8 @@ void main() {
         var pills = tester
             .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
             .toList();
-        expect(pills[0].player, Player.player2);
-        expect(pills[1].player, Player.player1);
+        expect(pills[0].player, Player.player1);
+        expect(pills[1].player, Player.player2);
         expect(pills[0].rotatePieces, isFalse);
 
         // Black's turn
@@ -194,8 +196,8 @@ void main() {
         pills = tester
             .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
             .toList();
-        expect(pills[0].player, Player.player1);
-        expect(pills[1].player, Player.player2);
+        expect(pills[0].player, Player.player2);
+        expect(pills[1].player, Player.player1);
         expect(pills[0].rotatePieces, isFalse);
 
         expect(await _pumpPromotionAndGetTurns(tester, appModel), 0);
@@ -224,8 +226,8 @@ void main() {
         var pills = tester
             .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
             .toList();
-        expect(pills[0].player, Player.player2);
-        expect(pills[1].player, Player.player1);
+        expect(pills[0].player, Player.player1);
+        expect(pills[1].player, Player.player2);
         expect(pills[0].rotatePieces, isFalse);
 
         // Black's turn (top player)
@@ -266,8 +268,8 @@ void main() {
         var pills = tester
             .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
             .toList();
-        expect(pills[0].player, Player.player1);
-        expect(pills[1].player, Player.player2);
+        expect(pills[0].player, Player.player2);
+        expect(pills[1].player, Player.player1);
         expect(pills[0].rotatePieces, isTrue);
         expect(pills[1].rotatePieces, isTrue);
 
@@ -314,8 +316,12 @@ void main() {
         final pills = tester
             .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
             .toList();
-        expect(pills[0].player, Player.player1); // Top: White
-        expect(pills[1].player, Player.player2); // Bottom: Black
+        expect(pills[0].player,
+            Player.player2); // Top: Black's captured pieces (captured by White)
+        expect(
+            pills[1].player,
+            Player
+                .player1); // Bottom: White's captured pieces (captured by Black)
         expect(pills[0].rotatePieces, isTrue);
 
         // White (top) promotes -> inverted

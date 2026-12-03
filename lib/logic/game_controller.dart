@@ -117,9 +117,12 @@ class GameController {
     await Future.delayed(Duration(milliseconds: delayMs));
     if (_isDisposed || appModel.gameOver) return;
 
+    final nonRepeatingUci = ChessNotationService.instance
+        .nonRepeatingLegalUciMoves(board.moveStack);
+
     final int difficulty = appModel.aiDifficulty;
     bool playRandomMove = false;
-    if (!appModel.isCustomDifficulty) {
+    if (nonRepeatingUci == null && !appModel.isCustomDifficulty) {
       if (difficulty == 1) {
         playRandomMove = _random.nextDouble() < 0.60;
       } else if (difficulty == 2) {
@@ -174,6 +177,7 @@ class GameController {
         movesStr,
         difficulty,
         customElo: appModel.customAiElo,
+        searchMoves: nonRepeatingUci,
       ),
     );
     aiOperation?.value.then((move) {
@@ -347,8 +351,11 @@ class GameController {
     }
 
     if (!undoing && changeTurn) {
+      final isAIMove =
+          appModel.playingWithAI && moverTurn != appModel.playerSide;
       final outcome = ChessNotationService.instance.evaluateOutcome(
         board.moveStack,
+        allowThreefoldRepetition: !isAIMove,
       );
 
       if (outcome.isCheckmate) {

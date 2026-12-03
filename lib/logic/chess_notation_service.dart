@@ -108,7 +108,10 @@ class ChessNotationService {
   }
 
   /// Evaluates checkmate and FIDE draw conditions across the entire move history.
-  PositionOutcome evaluateOutcome(List<MoveStackObject> moveStack) {
+  PositionOutcome evaluateOutcome(
+    List<MoveStackObject> moveStack, {
+    bool allowThreefoldRepetition = true,
+  }) {
     final dc.Position position = _syncCache(moveStack);
 
     if (position.isCheckmate) {
@@ -131,20 +134,92 @@ class ChessNotationService {
     }
 
     // Threefold repetition: exact same position occurs >= 3 times
-    final currentHash = position.zobristHash();
-    int occurrences = currentHash == dc.Chess.initial.zobristHash() ? 1 : 0;
-    for (final entry in _prefixCache) {
-      if (entry.zobrist == currentHash) {
-        occurrences++;
-        if (occurrences >= 3) {
-          return const PositionOutcome(
-            drawReason: FideDrawReason.threefoldRepetition,
-          );
+    if (allowThreefoldRepetition) {
+      final currentHash = position.zobristHash();
+      int occurrences = currentHash == dc.Chess.initial.zobristHash() ? 1 : 0;
+      for (final entry in _prefixCache) {
+        if (entry.zobrist == currentHash) {
+          occurrences++;
+          if (occurrences >= 3) {
+            return const PositionOutcome(
+              drawReason: FideDrawReason.threefoldRepetition,
+            );
+          }
         }
       }
     }
 
     return const PositionOutcome();
+  }
+
+  /// Returns standard UCI strings for all legal moves that do not cause a
+  /// threefold repetition, or `null` if no legal move can repeat or if all
+  /// legal moves repeat.
+  List<String>? nonRepeatingLegalUciMoves(List<MoveStackObject> moveStack) {
+    final dc.Position position = _syncCache(moveStack);
+    final Map<int, int> counts = {dc.Chess.initial.zobristHash(): 1};
+    bool anyTwice = false;
+    for (final entry in _prefixCache) {
+      final nextCount = (counts[entry.zobrist] ?? 0) + 1;
+      counts[entry.zobrist] = nextCount;
+      if (nextCount >= 2) {
+        anyTwice = true;
+      }
+    }
+    if (!anyTwice) return null;
+
+    final List<String> nonRepeating = [];
+    bool foundRepeating = false;
+
+    for (final entry in position.legalMoves.entries) {
+      final from = entry.key;
+      final piece = position.board.pieceAt(from);
+      final isPawn = piece?.role == dc.Role.pawn;
+
+      for (final to in entry.value.squares) {
+        final isPromotion =
+            isPawn && (to.rank == dc.Rank.first || to.rank == dc.Rank.eighth);
+        final promos = isPromotion
+            ? const [
+                dc.Role.queen,
+                dc.Role.rook,
+                dc.Role.bishop,
+                dc.Role.knight,
+              ]
+            : const <dc.Role?>[null];
+
+        for (final promo in promos) {
+          final move = dc.NormalMove(from: from, to: to, promotion: promo);
+          final nextHash = position.playUnchecked(move).zobristHash();
+          if ((counts[nextHash] ?? 0) >= 2) {
+            foundRepeating = true;
+          } else {
+            nonRepeating.add(_toStandardUci(position, move));
+          }
+        }
+      }
+    }
+
+    if (!foundRepeating || nonRepeating.isEmpty) return null;
+    return nonRepeating;
+  }
+
+  String _toStandardUci(dc.Position pos, dc.NormalMove move) {
+    final piece = pos.board.pieceAt(move.from);
+    if (piece != null && piece.role == dc.Role.king) {
+      final targetPiece = pos.board.pieceAt(move.to);
+      if (targetPiece != null &&
+          targetPiece.role == dc.Role.rook &&
+          targetPiece.color == piece.color) {
+        if (move.from == dc.Square.e1) {
+          return move.to == dc.Square.h1 ? 'e1g1' : 'e1c1';
+        }
+        if (move.from == dc.Square.e8) {
+          return move.to == dc.Square.h8 ? 'e8g8' : 'e8c8';
+        }
+      }
+    }
+    return move.uci;
   }
 
   /// Checks if the current board state represents a checkmate.
