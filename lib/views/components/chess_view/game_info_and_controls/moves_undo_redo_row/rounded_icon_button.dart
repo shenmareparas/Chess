@@ -10,6 +10,7 @@ class RoundedIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = onPressed != null;
     return CupertinoButton(
       padding: EdgeInsets.zero,
       onPressed: onPressed,
@@ -19,7 +20,12 @@ class RoundedIconButton extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           height: 56,
-          child: Icon(icon, color: const Color(0xffffffff), size: 22),
+          child: Icon(
+            icon,
+            color: const Color(0xffffffff)
+                .withValues(alpha: isEnabled ? 1.0 : 0.3),
+            size: 22,
+          ),
         ),
       ),
     );
