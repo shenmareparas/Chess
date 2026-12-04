@@ -53,7 +53,7 @@ void main() {
     // Switch to Dev (available in debug mode)
     await tester.tap(find.text('Dev'));
     await tester.pumpAndSettle();
-    expect(find.text('LIVE TELEMETRY'), findsOneWidget);
+    expect(find.text('MATCH & PREVIEWS'), findsOneWidget);
 
     // Scroll to Ads & Undo Bank and test +5 Undos action
     await tester.scrollUntilVisible(

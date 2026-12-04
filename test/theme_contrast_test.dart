@@ -71,6 +71,21 @@ void main() {
         );
       });
 
+      test('$name latestMove is visible on both lightTile and darkTile', () {
+        final onLight = Color.alphaBlend(theme.latestMove, theme.lightTile);
+        final onDark = Color.alphaBlend(theme.latestMove, theme.darkTile);
+        expect(
+          _contrastRatio(onLight, theme.lightTile),
+          greaterThanOrEqualTo(1.08),
+          reason: '$name latestMove on lightTile',
+        );
+        expect(
+          _contrastRatio(onDark, theme.darkTile),
+          greaterThanOrEqualTo(1.3),
+          reason: '$name latestMove on darkTile',
+        );
+      });
+
       test(
         '$name contrastTextOn picks readable ink on translucent surfaces',
         () {

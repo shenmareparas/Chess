@@ -43,6 +43,34 @@ class AppTheme {
   /// [lightTile] surfaces (minimum 5.5:1 contrast).
   Color get onLightTileColor => _ensureContrast(darkTile, lightTile, 5.5);
 
+  /// Vibrant, opaque confetti colors derived from this theme's palette.
+  List<Color> get confettiColors {
+    final candidates = <Color>[
+      moveHint.withValues(alpha: 1.0),
+      latestMove.withValues(alpha: 1.0),
+      uiAccentColor,
+      lightTile,
+      uiPrimaryColor,
+    ];
+    final result = <Color>[];
+    for (final color in candidates) {
+      final hsv = HSVColor.fromColor(color);
+      final saturation = hsv.saturation < 0.12
+          ? hsv.saturation
+          : hsv.saturation.clamp(0.65, 0.92);
+      final value = hsv.value.clamp(0.88, 1.0);
+      final boosted = hsv.withSaturation(saturation).withValue(value).toColor();
+      if (!result.contains(boosted)) {
+        result.add(boosted);
+      }
+    }
+    const celebrationGold = Color(0xFFFFD166);
+    if (!result.contains(celebrationGold)) {
+      result.add(celebrationGold);
+    }
+    return result;
+  }
+
   /// High-contrast text color derived from [lightTile] for placement on
   /// [darkTile] surfaces (minimum 4.5:1 contrast, e.g. board notation).
   Color get onDarkTileColor => _ensureContrast(lightTile, darkTile, 4.5);
@@ -101,7 +129,7 @@ List<AppTheme> _buildThemeList() {
       ),
       lightTile: const Color(0xFFC2D9C8),
       darkTile: const Color(0xFF43614E),
-      moveHint: const Color(0xCCC88A14),
+      moveHint: const Color(0xCCC99A10),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAFFDF7A),
       notation: const Color(0xFFC2D9C8),
@@ -117,7 +145,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF394659),
       moveHint: const Color(0xCC5B7FA6),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99CBD5E1),
+      latestMove: const Color(0x8894A3B8),
       notation: const Color(0xFFC2CBD6),
     ),
     AppTheme(
@@ -131,7 +159,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF3B434F),
       moveHint: const Color(0xCC6B7280),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99CBD5E1),
+      latestMove: const Color(0x8894A3B8),
       notation: const Color(0xFFFFFFFF),
     ),
     AppTheme(
@@ -145,7 +173,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF6E1E26),
       moveHint: const Color(0xCCDC2626),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99FBBF24),
+      latestMove: const Color(0x88F59E0B),
       notation: const Color(0xFFCBBBA8),
     ),
     AppTheme(
@@ -159,7 +187,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF845339),
       moveHint: const Color(0xCCD97706),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99FDE047),
+      latestMove: const Color(0x88FB923C),
       notation: const Color(0xFFE6CCA9),
     ),
     AppTheme(
@@ -173,7 +201,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF246168),
       moveHint: const Color(0xCC16A34A),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99FACC15),
+      latestMove: const Color(0x882DD4BF),
       notation: const Color(0xFFA7D7CE),
     ),
     AppTheme(
@@ -187,7 +215,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF4F7894),
       moveHint: const Color(0xCC0EA5E9),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99FCD34D),
+      latestMove: const Color(0x8822D3EE),
       notation: const Color(0xFFD2E3EE),
     ),
     AppTheme(
@@ -201,7 +229,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF1F6A73),
       moveHint: const Color(0xCC0D9488),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99FDE047),
+      latestMove: const Color(0x8838BDF8),
       notation: const Color(0xFFA8D8D4),
     ),
     AppTheme(
@@ -215,7 +243,7 @@ List<AppTheme> _buildThemeList() {
       darkTile: const Color(0xFF5E4B8B),
       moveHint: const Color(0xCCA855F7),
       checkHint: const Color(0xCCEF4444),
-      latestMove: const Color(0x99FBBF24),
+      latestMove: const Color(0x88F472B6),
       notation: const Color(0xFFDDD4F2),
     ),
   ];

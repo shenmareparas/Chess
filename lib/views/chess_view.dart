@@ -43,10 +43,6 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
   AppModel appModel;
   late ConfettiController _confettiController;
   bool _hasPlayedConfetti = false;
-  // Confetti colors only change with the theme. Cache to avoid recomputing
-  // (via HSVColor transforms) on every listener notification.
-  List<Color>? _cachedConfettiColors;
-  String? _cachedConfettiThemeName;
 
   _ChessViewState(this.appModel);
 
@@ -351,7 +347,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                       confettiController: _confettiController,
                       blastDirectionality: BlastDirectionality.explosive,
                       shouldLoop: false,
-                      colors: _getConfettiColors(currentTheme),
+                      colors: currentTheme.confettiColors,
                     ),
                   ),
                 ),
@@ -547,73 +543,59 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildExitFullscreenButton(AppTheme theme) {
-    return Tooltip(
-      message: 'Exit Fullscreen',
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: const Color(0x80201F1F),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.15),
-            width: 1,
-          ),
-          boxShadow: const [
-            BoxShadow(color: Colors.black38, blurRadius: 8, spreadRadius: 1),
-          ],
-        ),
-        child: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () {
-            appModel.haptic.light();
-            appModel.toggleFullscreen();
-          },
-          child: Icon(
-            Icons.fullscreen_exit_rounded,
-            color: theme.uiPrimaryColor,
-            size: 24,
-          ),
-        ),
-      ),
+  Widget _buildFullscreenControlButton({
+    required AppTheme theme,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+    bool isActive = false,
+  }) {
+    final baseSurface = Color.alphaBlend(
+      theme.darkTile.withValues(alpha: 0.28),
+      const Color(0xBF121215),
     );
-  }
-
-  Widget _buildSideCapturedPiecesButton(AppTheme theme, bool sideCaptured) {
     return Tooltip(
-      message: sideCaptured
-          ? 'Move captured pieces to top/bottom'
-          : 'Move captured pieces to sides',
-      child: Container(
-        width: 40,
-        height: 40,
+      message: tooltip,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        width: 42,
+        height: 42,
         decoration: BoxDecoration(
-          color: sideCaptured
-              ? theme.lightTile.withValues(alpha: 0.25)
-              : const Color(0x80201F1F),
+          color: isActive
+              ? theme.uiAccentColor.withValues(alpha: 0.22)
+              : baseSurface,
           shape: BoxShape.circle,
           border: Border.all(
-            color: sideCaptured
-                ? theme.lightTile.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.15),
-            width: 1,
+            color: isActive
+                ? theme.uiAccentColor.withValues(alpha: 0.65)
+                : theme.uiPrimaryColor.withValues(alpha: 0.16),
+            width: isActive ? 1.25 : 1,
           ),
-          boxShadow: const [
-            BoxShadow(color: Colors.black38, blurRadius: 8, spreadRadius: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.32),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+            if (isActive)
+              BoxShadow(
+                color: theme.uiAccentColor.withValues(alpha: 0.18),
+                blurRadius: 10,
+              ),
           ],
         ),
         child: CupertinoButton(
           padding: EdgeInsets.zero,
           onPressed: () {
             appModel.haptic.light();
-            appModel.toggleSideCapturedPieces();
+            onPressed();
           },
           child: Icon(
-            sideCaptured
-                ? Icons.table_rows_rounded
-                : Icons.view_sidebar_rounded,
-            color: theme.uiPrimaryColor,
+            icon,
+            color: isActive
+                ? theme.uiAccentColor
+                : theme.uiPrimaryColor.withValues(alpha: 0.9),
             size: 20,
           ),
         ),
@@ -621,69 +603,40 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildFlipSideCapturedPiecesButton(AppTheme theme, bool flipped) {
-    return Tooltip(
-      message: 'Flip left and right captured pieces',
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: flipped
-              ? theme.lightTile.withValues(alpha: 0.25)
-              : const Color(0x80201F1F),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: flipped
-                ? theme.lightTile.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.15),
-            width: 1,
-          ),
-          boxShadow: const [
-            BoxShadow(color: Colors.black38, blurRadius: 8, spreadRadius: 1),
-          ],
-        ),
-        child: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () {
-            appModel.haptic.light();
-            if (!appModel.sideCapturedPieces) {
-              appModel.setSideCapturedPieces(true);
-            } else {
-              appModel.toggleFlipSideCapturedPieces();
-            }
-          },
-          child: Icon(
-            Icons.swap_horiz_rounded,
-            color: theme.uiPrimaryColor,
-            size: 22,
-          ),
-        ),
-      ),
+  Widget _buildExitFullscreenButton(AppTheme theme) {
+    return _buildFullscreenControlButton(
+      theme: theme,
+      tooltip: 'Exit Fullscreen',
+      icon: Icons.fullscreen_exit_rounded,
+      onPressed: () => appModel.toggleFullscreen(),
     );
   }
 
-  /// Returns confetti colors derived from the active theme.
-  /// Result is cached by theme name so it is only recomputed on theme change,
-  /// not on every Consumer<AppModel> rebuild (moves, timer ticks, etc.).
-  List<Color> _getConfettiColors(AppTheme theme) {
-    if (_cachedConfettiThemeName != theme.name) {
-      _cachedConfettiThemeName = theme.name;
-      final List<Color> result = [];
-      final candidates = [
-        theme.lightTile,
-        theme.moveHint,
-        theme.latestMove,
-        theme.notation,
-      ];
-      for (final color in candidates) {
-        final hsv = HSVColor.fromColor(color);
-        final saturation = hsv.saturation > 0.6 ? hsv.saturation : 0.6;
-        final value = hsv.value > 0.8 ? hsv.value : 0.8;
-        result.add(hsv.withSaturation(saturation).withValue(value).toColor());
-      }
-      _cachedConfettiColors = result;
-    }
-    return _cachedConfettiColors!;
+  Widget _buildSideCapturedPiecesButton(AppTheme theme, bool sideCaptured) {
+    return _buildFullscreenControlButton(
+      theme: theme,
+      tooltip: sideCaptured
+          ? 'Move captured pieces to top/bottom'
+          : 'Move captured pieces to sides',
+      icon:
+          sideCaptured ? Icons.table_rows_rounded : Icons.view_sidebar_rounded,
+      onPressed: () => appModel.toggleSideCapturedPieces(),
+    );
+  }
+
+  Widget _buildFlipSideCapturedPiecesButton(AppTheme theme, bool flipped) {
+    return _buildFullscreenControlButton(
+      theme: theme,
+      tooltip: 'Flip left and right captured pieces',
+      icon: Icons.swap_horiz_rounded,
+      onPressed: () {
+        if (!appModel.sideCapturedPieces) {
+          appModel.setSideCapturedPieces(true);
+        } else {
+          appModel.toggleFlipSideCapturedPieces();
+        }
+      },
+    );
   }
 
   void _showPromotionDialog(AppModel appModel) {

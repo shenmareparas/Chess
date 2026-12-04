@@ -1,5 +1,5 @@
+import 'package:confetti/confetti.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -27,15 +27,20 @@ class DevTab extends StatefulWidget {
 
 class _DevTabState extends State<DevTab> {
   late final FToast _fToast;
+  late final ConfettiController _confettiController;
 
   @override
   void initState() {
     super.initState();
     _fToast = FToast();
+    _confettiController = ConfettiController(
+      duration: const Duration(seconds: 2),
+    );
   }
 
   @override
   void dispose() {
+    _confettiController.dispose();
     _fToast.removeCustomToast();
     super.dispose();
   }
@@ -373,575 +378,519 @@ class _DevTabState extends State<DevTab> {
         final theme = data.theme;
         final rewardedLoaded = appModel.isRewardedAdLoaded;
         final exitAdLoaded = appModel.isExitAdLoaded;
-        final stockfishReady = appModel.isStockfishReady;
-        final fen =
-            data.inGame ? appModel.exportFen() : 'N/A (not in active match)';
         final canForceOutcome = data.inGame && !data.gameOver;
 
-        return ListView(
-          controller: widget.scrollController,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          physics: const BouncingScrollPhysics(),
+        return Stack(
           children: [
-            _sectionHeader('LIVE TELEMETRY', theme),
-            GlassPanel(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            ListView(
+              controller: widget.scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _sectionHeader('MATCH & PREVIEWS', theme),
+                GlassPanel(
+                  padding: EdgeInsets.zero,
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: DevMetricCard(
-                          label: 'MATCH',
-                          value: !data.inGame
-                              ? 'Idle'
-                              : (data.gameOver ? 'Game Over' : 'Active'),
-                          detail: 'Moves: ${data.moveCount}',
-                          dotColor: data.inGame && !data.gameOver
-                              ? const Color(0xFF4ADE80)
-                              : null,
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const DevSubGroupLabel('Promotion Dialog Preview'),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'White Pawn',
+                                    icon: Icons.auto_awesome_rounded,
+                                    theme: theme,
+                                    onTap: () => _previewPromotionDialog(
+                                      context,
+                                      turn: Player.player1,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Black Pawn',
+                                    icon: Icons.auto_awesome_outlined,
+                                    theme: theme,
+                                    onTap: () => _previewPromotionDialog(
+                                      context,
+                                      turn: Player.player2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            DevSubGroupLabel(
+                              canForceOutcome
+                                  ? 'Force Match Outcome'
+                                  : 'Force Match Outcome (needs active match)',
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Win (P1)',
+                                    icon: Icons.emoji_events_outlined,
+                                    theme: theme,
+                                    enabled: canForceOutcome,
+                                    onTap: () {
+                                      if (!canForceOutcome) {
+                                        _setStatus(
+                                          'Requires an active unfinished match',
+                                        );
+                                        return;
+                                      }
+                                      appModel.debugForceEndGame(
+                                        draw: false,
+                                        winner: Player.player1,
+                                      );
+                                      _setStatus('Forced Player 1 win');
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Win (P2)',
+                                    icon: Icons.outlined_flag_rounded,
+                                    theme: theme,
+                                    enabled: canForceOutcome,
+                                    onTap: () {
+                                      if (!canForceOutcome) {
+                                        _setStatus(
+                                          'Requires an active unfinished match',
+                                        );
+                                        return;
+                                      }
+                                      appModel.debugForceEndGame(
+                                        draw: false,
+                                        winner: Player.player2,
+                                      );
+                                      _setStatus('Forced Player 2 win');
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Draw',
+                                    icon: Icons.balance_rounded,
+                                    theme: theme,
+                                    enabled: canForceOutcome,
+                                    onTap: () {
+                                      if (!canForceOutcome) {
+                                        _setStatus(
+                                          'Requires an active unfinished match',
+                                        );
+                                        return;
+                                      }
+                                      appModel.debugForceEndGame(draw: true);
+                                      _setStatus('Forced draw');
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DevMetricCard(
-                          label: 'TURN & ENGINE',
-                          value: data.turn == Player.player1
-                              ? 'White (P1)'
-                              : 'Black (P2)',
-                          detail: data.playingWithAI
-                              ? '${data.aiElo} ELO • ${stockfishReady ? "SF Ready" : "SF Idle"}'
-                              : '2P Local',
-                          dotColor:
-                              stockfishReady ? theme.uiPrimaryColor : null,
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      SettingsTile(
+                        label: 'Clear Saved Game',
+                        subtitle: data.hasSavedGame
+                            ? 'Delete persisted match state from storage'
+                            : 'No saved match currently stored',
+                        icon: Icons.delete_outline_rounded,
+                        theme: theme,
+                        onTap: () async {
+                          await appModel.debugClearSavedGame();
+                          _setStatus('Cleared saved game');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _sectionHeader('ADS & UNDO BANK', theme),
+                GlassPanel(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      Toggle(
+                        'Ad-Free Override',
+                        subtitle: 'Toggle ad-free / unlimited undos locally',
+                        icon: Icons.workspace_premium_outlined,
+                        toggle: data.isAdFree,
+                        setFunc: (val) async {
+                          await appModel.debugSetAdFree(val);
+                          _setStatus('Ad-Free set to $val');
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const DevSubGroupLabel('Undo Bank'),
+                                Text(
+                                  'Current: ${data.availableUndos}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.uiPrimaryColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Reset (0)',
+                                    icon: Icons.remove_circle_outline_rounded,
+                                    theme: theme,
+                                    onTap: () {
+                                      appModel.debugResetUndos();
+                                      _setStatus('Reset free undos to 0');
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: '+1 Undo',
+                                    icon: Icons.plus_one_rounded,
+                                    theme: theme,
+                                    onTap: () {
+                                      appModel.debugAddFreeUndos(1);
+                                      _setStatus('Added +1 free undo');
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: '+5 Undos',
+                                    icon: Icons.add_circle_outline_rounded,
+                                    theme: theme,
+                                    onTap: () {
+                                      appModel.debugAddFreeUndos(5);
+                                      _setStatus('Added +5 free undos');
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            const DevSubGroupLabel('Ad Preload & Presentation'),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Preload Reward',
+                                    icon: Icons.download_rounded,
+                                    theme: theme,
+                                    statusDot: rewardedLoaded
+                                        ? const Color(0xFF4ADE80)
+                                        : null,
+                                    onTap: () {
+                                      appModel.debugPreloadRewardedAd();
+                                      _setStatus(
+                                        'Requested rewarded ad preload',
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Show Reward',
+                                    icon: Icons.ondemand_video_rounded,
+                                    theme: theme,
+                                    onTap: () {
+                                      appModel.requestRewardedUndo(
+                                        onRewardEarned: () {
+                                          appModel.grantUndoFromAd();
+                                          _setStatus(
+                                            'Rewarded undo earned (+1 undo)',
+                                          );
+                                        },
+                                        onAdNotAvailable: () {
+                                          appModel.grantUndoFromAd();
+                                          _setStatus(
+                                            'Ad unavailable (fallback +1 undo)',
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Preload Exit',
+                                    icon: Icons.downloading_rounded,
+                                    theme: theme,
+                                    statusDot: exitAdLoaded
+                                        ? const Color(0xFF4ADE80)
+                                        : null,
+                                    onTap: () {
+                                      appModel.debugPreloadExitAd();
+                                      _setStatus(
+                                        'Requested exit interstitial preload',
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: DevActionChip(
+                                    label: 'Show Exit',
+                                    icon: Icons.web_asset_rounded,
+                                    theme: theme,
+                                    onTap: () {
+                                      appModel.showExitInterstitialAd(
+                                        onAdDismissed: () => _setStatus(
+                                          'Exit interstitial dismissed',
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
+                ),
+                const SizedBox(height: 24),
+                _sectionHeader('AUDIO & HAPTICS LAB', theme),
+                GlassPanel(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: DevMetricCard(
-                          label: 'ADS & UNDOS',
-                          value: data.isAdFree
-                              ? 'Ad-Free'
-                              : '${data.availableUndos} Undos',
-                          detail:
-                              'Rew: ${rewardedLoaded ? "Ready" : "Idle"} • Exit: ${exitAdLoaded ? "Ready" : "Idle"}',
-                          dotColor: rewardedLoaded || exitAdLoaded
-                              ? const Color(0xFF60A5FA)
-                              : null,
-                        ),
+                      DevSubGroupLabel(
+                        data.soundEnabled
+                            ? 'Sound Effects'
+                            : 'Sound Effects (muted in General)',
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DevMetricCard(
-                          label: 'VIEW & STORAGE',
-                          value: data.hasSavedGame ? 'Saved Match' : 'No Save',
-                          detail:
-                              'Inv:${data.isBoardInverted ? "1" : "0"} Rot:${data.isPieceRotated ? "1" : "0"} FS:${data.isFullscreen ? "1" : "0"}',
-                        ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _soundTests.map((entry) {
+                          return DevCompactPillChip(
+                            label: entry.label,
+                            icon: entry.icon,
+                            theme: theme,
+                            enabled: data.soundEnabled,
+                            onTap: () {
+                              appModel.debugPlaySound(entry.key);
+                              _setStatus(
+                                data.soundEnabled
+                                    ? 'Played ${entry.key}.wav'
+                                    : 'Muted — skipped ${entry.key}.wav',
+                              );
+                            },
+                          );
+                        }).toList(),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  DevFenClipboardBar(
-                    fen: fen,
-                    inGame: data.inGame,
-                    hasMoves: data.moveCount > 0,
-                    theme: theme,
-                    onCopyFen: () async {
-                      if (!data.inGame) {
-                        _setStatus('No active match to copy FEN from');
-                        return;
-                      }
-                      await Clipboard.setData(ClipboardData(text: fen));
-                      _setStatus('Copied FEN to clipboard');
-                    },
-                    onCopyMoves: () async {
-                      if (data.moveCount == 0) {
-                        _setStatus('No moves played to copy');
-                        return;
-                      }
-                      final moves = appModel.formatMoveHistoryText();
-                      await Clipboard.setData(ClipboardData(text: moves));
-                      _setStatus('Copied move history to clipboard');
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            _sectionHeader('MATCH & PREVIEWS', theme),
-            GlassPanel(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const DevSubGroupLabel('Promotion Dialog Preview'),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'White Pawn',
-                                icon: Icons.auto_awesome_rounded,
-                                theme: theme,
-                                onTap: () => _previewPromotionDialog(
-                                  context,
-                                  turn: Player.player1,
-                                ),
-                              ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: DevSubGroupLabel(
+                              data.hapticEnabled
+                                  ? 'Haptic Patterns'
+                                  : 'Haptic Patterns (muted in General)',
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Black Pawn',
-                                icon: Icons.auto_awesome_outlined,
-                                theme: theme,
-                                onTap: () => _previewPromotionDialog(
-                                  context,
-                                  turn: Player.player2,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        DevSubGroupLabel(
-                          canForceOutcome
-                              ? 'Force Match Outcome'
-                              : 'Force Match Outcome (needs active match)',
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Win (P1)',
-                                icon: Icons.emoji_events_outlined,
-                                theme: theme,
-                                enabled: canForceOutcome,
-                                onTap: () {
-                                  if (!canForceOutcome) {
-                                    _setStatus(
-                                      'Requires an active unfinished match',
-                                    );
-                                    return;
-                                  }
-                                  appModel.debugForceEndGame(
-                                    draw: false,
-                                    winner: Player.player1,
-                                  );
-                                  _setStatus('Forced Player 1 win');
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Win (P2)',
-                                icon: Icons.outlined_flag_rounded,
-                                theme: theme,
-                                enabled: canForceOutcome,
-                                onTap: () {
-                                  if (!canForceOutcome) {
-                                    _setStatus(
-                                      'Requires an active unfinished match',
-                                    );
-                                    return;
-                                  }
-                                  appModel.debugForceEndGame(
-                                    draw: false,
-                                    winner: Player.player2,
-                                  );
-                                  _setStatus('Forced Player 2 win');
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Draw',
-                                icon: Icons.balance_rounded,
-                                theme: theme,
-                                enabled: canForceOutcome,
-                                onTap: () {
-                                  if (!canForceOutcome) {
-                                    _setStatus(
-                                      'Requires an active unfinished match',
-                                    );
-                                    return;
-                                  }
-                                  appModel.debugForceEndGame(draw: true);
-                                  _setStatus('Forced draw');
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(
-                    height: 1,
-                    color: dividerColor,
-                    thickness: 1,
-                  ),
-                  SettingsTile(
-                    label: 'Clear Saved Game',
-                    subtitle: data.hasSavedGame
-                        ? 'Delete persisted match state from storage'
-                        : 'No saved match currently stored',
-                    icon: Icons.delete_outline_rounded,
-                    theme: theme,
-                    onTap: () async {
-                      await appModel.debugClearSavedGame();
-                      _setStatus('Cleared saved game');
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            _sectionHeader('ADS & UNDO BANK', theme),
-            GlassPanel(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  Toggle(
-                    'Ad-Free Override',
-                    subtitle: 'Toggle ad-free / unlimited undos locally',
-                    icon: Icons.workspace_premium_outlined,
-                    toggle: data.isAdFree,
-                    setFunc: (val) async {
-                      await appModel.debugSetAdFree(val);
-                      _setStatus('Ad-Free set to $val');
-                    },
-                  ),
-                  const Divider(
-                    height: 1,
-                    color: dividerColor,
-                    thickness: 1,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const DevSubGroupLabel('Undo Bank'),
-                            Text(
-                              'Current: ${data.availableUndos}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                          ),
+                          GestureDetector(
+                            onTap: () => _showHapticsInfoDialog(
+                                context, theme, appModel),
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Icon(
+                                Icons.help_outline_rounded,
+                                size: 16,
                                 color: theme.uiPrimaryColor,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Reset (0)',
-                                icon: Icons.remove_circle_outline_rounded,
-                                theme: theme,
-                                onTap: () {
-                                  appModel.debugResetUndos();
-                                  _setStatus('Reset free undos to 0');
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: '+1 Undo',
-                                icon: Icons.plus_one_rounded,
-                                theme: theme,
-                                onTap: () {
-                                  appModel.debugAddFreeUndos(1);
-                                  _setStatus('Added +1 free undo');
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: '+5 Undos',
-                                icon: Icons.add_circle_outline_rounded,
-                                theme: theme,
-                                onTap: () {
-                                  appModel.debugAddFreeUndos(5);
-                                  _setStatus('Added +5 free undos');
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        const DevSubGroupLabel('Ad Preload & Presentation'),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Preload Reward',
-                                icon: Icons.download_rounded,
-                                theme: theme,
-                                statusDot: rewardedLoaded
-                                    ? const Color(0xFF4ADE80)
-                                    : null,
-                                onTap: () {
-                                  appModel.debugPreloadRewardedAd();
-                                  _setStatus(
-                                    'Requested rewarded ad preload',
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Show Reward',
-                                icon: Icons.ondemand_video_rounded,
-                                theme: theme,
-                                onTap: () {
-                                  appModel.requestRewardedUndo(
-                                    onRewardEarned: () {
-                                      appModel.grantUndoFromAd();
-                                      _setStatus(
-                                        'Rewarded undo earned (+1 undo)',
-                                      );
-                                    },
-                                    onAdNotAvailable: () {
-                                      appModel.grantUndoFromAd();
-                                      _setStatus(
-                                        'Ad unavailable (fallback +1 undo)',
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Preload Exit',
-                                icon: Icons.downloading_rounded,
-                                theme: theme,
-                                statusDot: exitAdLoaded
-                                    ? const Color(0xFF4ADE80)
-                                    : null,
-                                onTap: () {
-                                  appModel.debugPreloadExitAd();
-                                  _setStatus(
-                                    'Requested exit interstitial preload',
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: DevActionChip(
-                                label: 'Show Exit',
-                                icon: Icons.web_asset_rounded,
-                                theme: theme,
-                                onTap: () {
-                                  appModel.showExitInterstitialAd(
-                                    onAdDismissed: () => _setStatus(
-                                      'Exit interstitial dismissed',
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            _sectionHeader('AUDIO & HAPTICS LAB', theme),
-            GlassPanel(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DevSubGroupLabel(
-                    data.soundEnabled
-                        ? 'Sound Effects'
-                        : 'Sound Effects (muted in General)',
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _soundTests.map((entry) {
-                      return DevCompactPillChip(
-                        label: entry.label,
-                        icon: entry.icon,
-                        theme: theme,
-                        enabled: data.soundEnabled,
-                        onTap: () {
-                          appModel.debugPlaySound(entry.key);
-                          _setStatus(
-                            data.soundEnabled
-                                ? 'Played ${entry.key}.wav'
-                                : 'Muted — skipped ${entry.key}.wav',
-                          );
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: DevSubGroupLabel(
-                          data.hapticEnabled
-                              ? 'Haptic Patterns'
-                              : 'Haptic Patterns (muted in General)',
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () =>
-                            _showHapticsInfoDialog(context, theme, appModel),
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Icon(
-                            Icons.help_outline_rounded,
-                            size: 16,
-                            color: theme.uiPrimaryColor,
                           ),
-                        ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _hapticTests.map((entry) {
+                          return DevCompactPillChip(
+                            label: entry.label,
+                            icon: entry.icon,
+                            theme: theme,
+                            enabled: data.hapticEnabled,
+                            onTap: () => _triggerHaptic(entry, appModel),
+                          );
+                        }).toList(),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _hapticTests.map((entry) {
-                      return DevCompactPillChip(
-                        label: entry.label,
-                        icon: entry.icon,
+                ),
+                const SizedBox(height: 24),
+                _sectionHeader('SYSTEM & ENGAGEMENT', theme),
+                GlassPanel(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      SettingsTile(
+                        label: 'Send Test Notification Now',
+                        subtitle:
+                            'Show an immediate local practice notification',
+                        icon: Icons.notifications_active_rounded,
                         theme: theme,
-                        enabled: data.hapticEnabled,
-                        onTap: () => _triggerHaptic(entry, appModel),
-                      );
-                    }).toList(),
+                        onTap: () async {
+                          final sent =
+                              await appModel.debugSendTestNotificationNow();
+                          _setStatus(
+                            sent
+                                ? 'Sent test notification'
+                                : 'Notification permission denied',
+                          );
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      SettingsTile(
+                        label: 'Schedule Adaptive Reminder',
+                        subtitle:
+                            'Force reschedule daily practice notification',
+                        icon: Icons.notifications_outlined,
+                        theme: theme,
+                        onTap: () async {
+                          await appModel.debugScheduleDailyReminder();
+                          final hour =
+                              await appModel.debugGetRecommendedReminderHour();
+                          _setStatus('Scheduled daily reminder at $hour:00');
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      SettingsTile(
+                        label: 'Cancel Daily Reminder',
+                        subtitle: 'Cancel scheduled practice notifications',
+                        icon: Icons.notifications_off_outlined,
+                        theme: theme,
+                        onTap: () async {
+                          await appModel.debugCancelDailyReminder();
+                          _setStatus('Cancelled daily reminder');
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      SettingsTile(
+                        label: 'Trigger Rating Prompt',
+                        subtitle: 'Reset rated flag and request in-app review',
+                        icon: Icons.star_outline_rounded,
+                        theme: theme,
+                        onTap: () async {
+                          await appModel.debugTriggerRatingPrompt();
+                          _setStatus('Triggered in-app rating prompt');
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      SettingsTile(
+                        label: 'Test Confetti',
+                        subtitle:
+                            'Burst win confetti using active theme colors',
+                        icon: Icons.celebration_rounded,
+                        theme: theme,
+                        onTap: () {
+                          appModel.haptic.light();
+                          _confettiController.play();
+                          _setStatus(
+                              'Playing ${theme.name ?? 'theme'} confetti');
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        color: dividerColor,
+                        thickness: 1,
+                      ),
+                      SettingsTile(
+                        label: 'Check In-App Update',
+                        subtitle: 'Run Play Store / App Store update check',
+                        icon: Icons.system_update_rounded,
+                        theme: theme,
+                        onTap: () async {
+                          await appModel.debugCheckInAppUpdate();
+                          _setStatus('Checked for in-app update');
+                        },
+                      ),
+                    ],
                   ),
-                ],
+                ),
+                const SizedBox(height: 16),
+                BottomPadding(),
+              ],
+            ),
+            Align(
+              alignment: Alignment.topCenter,
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: ConfettiWidget(
+                    key: ValueKey('${theme.name}_dev_confetti'),
+                    confettiController: _confettiController,
+                    blastDirectionality: BlastDirectionality.explosive,
+                    shouldLoop: false,
+                    colors: theme.confettiColors,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-            _sectionHeader('SYSTEM & ENGAGEMENT', theme),
-            GlassPanel(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  SettingsTile(
-                    label: 'Send Test Notification Now',
-                    subtitle: 'Show an immediate local practice notification',
-                    icon: Icons.notifications_active_rounded,
-                    theme: theme,
-                    onTap: () async {
-                      final sent =
-                          await appModel.debugSendTestNotificationNow();
-                      _setStatus(
-                        sent
-                            ? 'Sent test notification'
-                            : 'Notification permission denied',
-                      );
-                    },
-                  ),
-                  const Divider(
-                    height: 1,
-                    color: dividerColor,
-                    thickness: 1,
-                  ),
-                  SettingsTile(
-                    label: 'Schedule Adaptive Reminder',
-                    subtitle: 'Force reschedule daily practice notification',
-                    icon: Icons.notifications_outlined,
-                    theme: theme,
-                    onTap: () async {
-                      await appModel.debugScheduleDailyReminder();
-                      final hour =
-                          await appModel.debugGetRecommendedReminderHour();
-                      _setStatus('Scheduled daily reminder at $hour:00');
-                    },
-                  ),
-                  const Divider(
-                    height: 1,
-                    color: dividerColor,
-                    thickness: 1,
-                  ),
-                  SettingsTile(
-                    label: 'Cancel Daily Reminder',
-                    subtitle: 'Cancel scheduled practice notifications',
-                    icon: Icons.notifications_off_outlined,
-                    theme: theme,
-                    onTap: () async {
-                      await appModel.debugCancelDailyReminder();
-                      _setStatus('Cancelled daily reminder');
-                    },
-                  ),
-                  const Divider(
-                    height: 1,
-                    color: dividerColor,
-                    thickness: 1,
-                  ),
-                  SettingsTile(
-                    label: 'Trigger Rating Prompt',
-                    subtitle: 'Reset rated flag and request in-app review',
-                    icon: Icons.star_outline_rounded,
-                    theme: theme,
-                    onTap: () async {
-                      await appModel.debugTriggerRatingPrompt();
-                      _setStatus('Triggered in-app rating prompt');
-                    },
-                  ),
-                  const Divider(
-                    height: 1,
-                    color: dividerColor,
-                    thickness: 1,
-                  ),
-                  SettingsTile(
-                    label: 'Check In-App Update',
-                    subtitle: 'Run Play Store / App Store update check',
-                    icon: Icons.system_update_rounded,
-                    theme: theme,
-                    onTap: () async {
-                      await appModel.debugCheckInAppUpdate();
-                      _setStatus('Checked for in-app update');
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            BottomPadding(),
           ],
         );
       },

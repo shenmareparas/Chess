@@ -201,7 +201,7 @@ class ChessgroundAdapter {
       blackCoordBackground: bg,
       lastMove: HighlightDetails(solidColor: theme.latestMove),
       selected: HighlightDetails(
-        solidColor: theme.moveHint.withValues(alpha: 0.55),
+        solidColor: theme.uiPrimaryColor.withValues(alpha: 0.45),
       ),
       validMoves: theme.moveHint,
       validPremoves: theme.moveHint.withValues(alpha: 0.4),
