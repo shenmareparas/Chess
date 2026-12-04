@@ -3,7 +3,9 @@
   "appName": "Chess",
   "themeId": "forest-mint",
   "connectedCanvas": true,
-  "locales": ["en"],
+  "locales": [
+    "en"
+  ],
   "locale": "en",
   "device": "android",
   "orientation": "portrait",
@@ -21,7 +23,7 @@
         "headline": {
           "en": "Challenge our advanced\nchess engine"
         },
-        "screenshot": "/screenshots/android/phone/en/ai_chess.png",
+        "screenshot": "/screenshots/uploaded/d527486c3cb03f52.png",
         "transforms": {
           "device": {
             "x": 221.01000979919434,
@@ -51,7 +53,7 @@
         "headline": {
           "en": "Play with friends\nlocally on one device"
         },
-        "screenshot": "/screenshots/android/phone/en/offline_multiplayer.png",
+        "screenshot": "/screenshots/uploaded/a305b6e49f5629e2.png",
         "transforms": {
           "caption": {
             "x": 86.5,
@@ -81,9 +83,9 @@
         "headline": {
           "en": "Personalise your board and\npiece styles"
         },
-        "screenshot": "/screenshots/android/phone/en/custom_themes_primary.png",
-        "screenshotSecondary": "/screenshots/android/phone/en/custom_themes_secondary.png",
-        "screenshotTertiary": "/screenshots/android/phone/en/custom_themes_tertiary.png",
+        "screenshot": "/screenshots/uploaded/fa44095c7126392b.png",
+        "screenshotSecondary": "/screenshots/uploaded/7bb8997d44f95f7e.png",
+        "screenshotTertiary": "/screenshots/uploaded/50e8fc74de3f5bb2.png",
         "transforms": {
           "deviceSecondary": {
             "x": -129.5999999999999,
@@ -121,7 +123,7 @@
         "headline": {
           "en": "Take back moves\nand learn from mistakes"
         },
-        "screenshot": "/screenshots/android/phone/en/undo_redo.png",
+        "screenshot": "/screenshots/uploaded/6bb795815a6c8d7a.png",
         "transforms": {
           "device": {
             "x": 200.70778097982657,
@@ -151,7 +153,7 @@
         "headline": {
           "en": "Customizable Settings"
         },
-        "screenshot": "/screenshots/android/phone/en/more_features.png",
+        "screenshot": "/screenshots/uploaded/69bd9865a3d072f4.png",
         "transforms": {
           "device": {
             "x": 200.70778097982748,
@@ -210,9 +212,9 @@
         "headline": {
           "en": "Stunning Themes\nPlay with Friends\nPowered by Stockfish"
         },
-        "screenshot": "/screenshots/android/phone/en/ai_chess.png",
-        "screenshotSecondary": "/screenshots/android/phone/en/custom_themes_primary_fg.png",
-        "screenshotTertiary": "/screenshots/android/phone/en/custom_gameplay.png"
+        "screenshot": "/screenshots/uploaded/d527486c3cb03f52.png",
+        "screenshotSecondary": "/screenshots/uploaded/997ae001b5629801.png",
+        "screenshotTertiary": "/screenshots/uploaded/5ea246f8a1a9a2b1.png"
       }
     ]
   },

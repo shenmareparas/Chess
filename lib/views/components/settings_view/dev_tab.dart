@@ -523,6 +523,40 @@ class _DevTabState extends State<DevTab> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                _sectionHeader('SCREENSHOT BOARDS', theme),
+                GlassPanel(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (int i = 0;
+                          i < AppModelDebug.debugPuzzlePresets.length;
+                          i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            color: dividerColor,
+                            thickness: 1,
+                          ),
+                        Builder(
+                          builder: (context) {
+                            final preset = AppModelDebug.debugPuzzlePresets[i];
+                            return SettingsTile(
+                              label: preset.title,
+                              subtitle: preset.subtitle,
+                              icon: Icons.extension_outlined,
+                              theme: theme,
+                              onTap: () {
+                                appModel.debugApplyPuzzlePreset(preset.moves);
+                                _setStatus('Applied ${preset.title}');
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
                 _sectionHeader('ADS & UNDO BANK', theme),
                 GlassPanel(
                   padding: EdgeInsets.zero,

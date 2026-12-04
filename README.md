@@ -49,7 +49,7 @@ An offline chess application built with **Flutter**, **chessground** (by Lichess
 ### Setup & Run
 
 ```bash
-git clone https://github.com/parasshenmare/Chess.git
+git clone https://github.com/shenmareparas/Chess.git
 cd Chess
 flutter pub get
 flutter run

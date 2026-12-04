@@ -12,6 +12,7 @@ import '../logic/game_state_storage.dart';
 import '../logic/haptic_service.dart';
 import '../logic/in_app_purchase_service.dart';
 import '../logic/in_app_update_service.dart';
+import '../logic/move_calculation/move_classes/move.dart';
 import '../logic/move_calculation/move_classes/move_meta.dart';
 import '../logic/move_calculation/move_classes/move_stack_object.dart';
 import '../logic/notification_service.dart';
