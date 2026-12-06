@@ -990,11 +990,7 @@ function SlideBackground({
               stitchTiles="stitch"
             />
           </filter>
-          <rect
-            width="100%"
-            height="100%"
-            filter="url(#slide-noise-filter)"
-          />
+          <rect width="100%" height="100%" filter="url(#slide-noise-filter)" />
         </svg>
       )}
 

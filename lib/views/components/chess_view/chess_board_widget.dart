@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../logic/chessground_adapter.dart';
 import '../../../model/app_model.dart';
+import '../../../model/piece_color_themes.dart';
 
 class ChessBoardWidget extends StatefulWidget {
   final AppModel appModel;
@@ -34,21 +35,13 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   late final AnimationController _rotationController;
   late final Animation<double> _rotationTurns;
   late bool _lastInverted;
-  String? _loadedPieceTheme;
-  (
-    Object?,
-    int,
-    int,
-    Object?,
-    Object,
-    int?,
-    bool,
-    bool,
-    bool,
-    Object
-  )? _lastBoardSignature;
+  String? _loadedPieceStyle;
+  String? _loadedPieceColorTheme;
+  (Object?, int, int, Object?, Object, int?, bool, bool, bool, Object)?
+  _lastBoardSignature;
   (
     Object,
+    String,
     String,
     bool,
     bool,
@@ -58,9 +51,10 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     bool,
     bool,
     bool,
-    bool
-  )? _lastVisualSignature;
-  (Object, String, bool, bool, Object)? _lastSettingsKey;
+    bool,
+  )?
+  _lastVisualSignature;
+  (Object, String, String, bool, bool, Object)? _lastSettingsKey;
   ChessboardSettings? _cachedSettings;
 
   @override
@@ -81,11 +75,14 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
       game: ChessgroundAdapter.buildGameData(widget.appModel),
     );
     widget.appModel.addListener(_onAppModelChanged);
-    _ensurePieceThemeLoaded(widget.appModel.pieceTheme);
+    _ensurePieceStyleLoaded(
+      widget.appModel.pieceStyle,
+      widget.appModel.pieceColorTheme,
+    );
   }
 
   (Object?, int, int, Object?, Object, int?, bool, bool, bool, Object)
-      _boardSignature(AppModel appModel) {
+  _boardSignature(AppModel appModel) {
     return (
       appModel.gameSessionKey,
       appModel.boardMoveCount,
@@ -100,11 +97,12 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     );
   }
 
-  (Object, String, bool, bool, bool, int?, int?, bool, bool, bool, bool)
-      _visualSignature(AppModel appModel) {
+  (Object, String, String, bool, bool, bool, int?, int?, bool, bool, bool, bool)
+  _visualSignature(AppModel appModel) {
     return (
       appModel.theme,
-      appModel.pieceTheme,
+      appModel.pieceStyle,
+      appModel.pieceColorThemeName,
       appModel.showNotation,
       appModel.isBoardInverted,
       appModel.isPieceRotated,
@@ -117,10 +115,17 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     );
   }
 
-  void _ensurePieceThemeLoaded(String pieceTheme) {
-    if (_loadedPieceTheme == pieceTheme) return;
-    _loadedPieceTheme = pieceTheme;
-    ChessgroundAdapter.preloadPieceTheme(pieceTheme).then((_) {
+  void _ensurePieceStyleLoaded(String pieceStyle, PieceColorTheme colorTheme) {
+    if (_loadedPieceStyle == pieceStyle &&
+        _loadedPieceColorTheme == colorTheme.name) {
+      return;
+    }
+    _loadedPieceStyle = pieceStyle;
+    _loadedPieceColorTheme = colorTheme.name;
+    ChessgroundAdapter.preloadPieceStyle(
+      pieceStyle,
+      colorTheme: colorTheme,
+    ).then((_) {
       if (mounted) setState(() {});
     });
   }
@@ -159,7 +164,10 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
 
   void _onAppModelChanged() {
     if (!mounted) return;
-    _ensurePieceThemeLoaded(widget.appModel.pieceTheme);
+    _ensurePieceStyleLoaded(
+      widget.appModel.pieceStyle,
+      widget.appModel.pieceColorTheme,
+    );
     final bool shouldAnimate = !widget.appModel.consumeSnapNextBoardUpdate();
     _checkBoardRotation();
     final sig = _boardSignature(widget.appModel);
@@ -191,7 +199,8 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
       _controller.updatePosition(
         newGame,
         animate: animate,
-        resetPremove: widget.appModel.historyViewIndex != null ||
+        resetPremove:
+            widget.appModel.historyViewIndex != null ||
             widget.appModel.gameOver,
       );
     }
@@ -223,11 +232,12 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double verticalReserve = (widget.topWidget != null ? 42.0 : 0.0) +
+        final double verticalReserve =
+            (widget.topWidget != null ? 42.0 : 0.0) +
             (widget.bottomWidget != null ? 42.0 : 0.0);
         final double horizontalReserve =
             (widget.leftWidget != null ? 44.0 : 0.0) +
-                (widget.rightWidget != null ? 44.0 : 0.0);
+            (widget.rightWidget != null ? 44.0 : 0.0);
         final double maxSide = math.min(
           constraints.maxWidth - horizontalReserve,
           constraints.maxHeight - verticalReserve,
@@ -244,7 +254,8 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
             );
             final settingsKey = (
               appModel.theme,
-              appModel.pieceTheme,
+              appModel.pieceStyle,
+              appModel.pieceColorThemeName,
               appModel.showHints,
               appModel.playingWithAI,
               pieceOrientation,
@@ -253,7 +264,8 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
               _lastSettingsKey = settingsKey;
               _cachedSettings = ChessboardSettings(
                 pieceAssets: ChessgroundAdapter.buildPieceAssets(
-                  appModel.pieceTheme,
+                  appModel.pieceStyle,
+                  colorThemeName: appModel.pieceColorThemeName,
                 ),
                 colorScheme: ChessgroundAdapter.buildColorScheme(
                   appModel.theme,
@@ -550,8 +562,9 @@ class _NotationOverlayState extends State<_NotationOverlay> {
     List<Shadow> darkShadows,
   ) {
     final sitsOnDarkTile = i % 2 == 0;
-    final textColor =
-        sitsOnDarkTile ? widget.lightTileColor : widget.darkTileColor;
+    final textColor = sitsOnDarkTile
+        ? widget.lightTileColor
+        : widget.darkTileColor;
     final textShadows = sitsOnDarkTile ? darkShadows : lightShadows;
 
     return Positioned(
@@ -580,8 +593,9 @@ class _NotationOverlayState extends State<_NotationOverlay> {
     List<Shadow> darkShadows,
   ) {
     final sitsOnLightTile = i % 2 == 0;
-    final textColor =
-        sitsOnLightTile ? widget.darkTileColor : widget.lightTileColor;
+    final textColor = sitsOnLightTile
+        ? widget.darkTileColor
+        : widget.lightTileColor;
     final textShadows = sitsOnLightTile ? lightShadows : darkShadows;
 
     return Positioned(

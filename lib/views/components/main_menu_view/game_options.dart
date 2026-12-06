@@ -17,26 +17,16 @@ class GameOptions extends StatelessWidget {
   final ScrollController? scrollController;
 
   const GameOptions(this.appModel, {Key? key, this.scrollController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final safeAreaBottom = MediaQuery.of(context).padding.bottom;
 
     return Selector<
-        AppModel,
-        (
-          bool,
-          int,
-          int,
-          int?,
-          Player,
-          Player,
-          int,
-          int,
-          String,
-          AppTheme,
-        )>(
+      AppModel,
+      (bool, int, int, int?, Player, Player, int, int, String, AppTheme)
+    >(
       selector: (_, m) => (
         m.hasSavedGame,
         m.playerCount,

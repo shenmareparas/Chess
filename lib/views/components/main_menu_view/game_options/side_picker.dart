@@ -29,12 +29,15 @@ class SidePicker extends StatelessWidget {
     final isDarkBg =
         ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
 
-    final trackBgColor =
-        isDarkBg ? const Color(0x660E0E0E) : const Color(0x1A000000);
-    final trackBorderColor =
-        isDarkBg ? const Color(0x14FFFFFF) : const Color(0x1F000000);
-    final inactiveTextColor =
-        isDarkBg ? const Color(0x80C3C8C2) : const Color(0x99313030);
+    final trackBgColor = isDarkBg
+        ? const Color(0x660E0E0E)
+        : const Color(0x1A000000);
+    final trackBorderColor = isDarkBg
+        ? const Color(0x14FFFFFF)
+        : const Color(0x1F000000);
+    final inactiveTextColor = isDarkBg
+        ? const Color(0x80C3C8C2)
+        : const Color(0x99313030);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

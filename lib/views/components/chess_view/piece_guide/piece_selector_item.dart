@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../logic/chess_piece.dart';
 import '../../../../logic/shared_functions.dart';
+import '../../../../model/piece_color_themes.dart';
+import '../../shared/tinted_piece_image.dart';
 
 class PieceSelectorItem extends StatelessWidget {
   final ChessPieceType type;
   final bool isSelected;
-  final String pieceTheme;
+  final String pieceStyle;
+  final PieceColorTheme pieceColorTheme;
   final String pieceColor; // 'white' or 'black'
   final Color activeRingColor;
   final Color? glowColor;
@@ -17,7 +20,8 @@ class PieceSelectorItem extends StatelessWidget {
     super.key,
     required this.type,
     required this.isSelected,
-    required this.pieceTheme,
+    required this.pieceStyle,
+    this.pieceColorTheme = const PieceColorTheme(name: 'Classic'),
     required this.pieceColor,
     required this.activeRingColor,
     this.glowColor,
@@ -26,10 +30,9 @@ class PieceSelectorItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assetPath =
-        'assets/images/pieces/${formatPieceTheme(pieceTheme)}/${pieceTypeToString(type)}_$pieceColor.png';
     final isBlack = pieceColor == 'black';
-    final pieceName = pieceTypeToString(type)[0].toUpperCase() +
+    final pieceName =
+        pieceTypeToString(type)[0].toUpperCase() +
         pieceTypeToString(type).substring(1);
 
     return Tooltip(
@@ -79,10 +82,11 @@ class PieceSelectorItem extends StatelessWidget {
                         ],
                       )
                     : null,
-                child: Image.asset(
-                  assetPath,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
+                child: TintedPieceImage(
+                  pieceStyle: pieceStyle,
+                  pieceName: pieceTypeToString(type),
+                  isWhite: !isBlack,
+                  colorTheme: pieceColorTheme,
                 ),
               ),
             ),

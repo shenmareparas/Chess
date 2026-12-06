@@ -4,13 +4,16 @@ import '../../../logic/chess_piece.dart';
 import '../../../logic/shared_functions.dart';
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
+import '../../../model/piece_color_themes.dart';
 import '../../../model/player.dart';
+import '../shared/tinted_piece_image.dart';
 
 /// Displays the pieces captured from [player]'s side as small icons.
 class CapturedPiecesRow extends StatelessWidget {
   final AppModel appModel;
   final Player player;
-  final String pieceTheme;
+  final String pieceStyle;
+  final PieceColorTheme pieceColorTheme;
   final AppTheme theme;
   final bool flipped;
   final bool rotatePieces;
@@ -19,7 +22,8 @@ class CapturedPiecesRow extends StatelessWidget {
   const CapturedPiecesRow({
     required this.appModel,
     required this.player,
-    required this.pieceTheme,
+    required this.pieceStyle,
+    this.pieceColorTheme = const PieceColorTheme(name: 'Classic'),
     required this.theme,
     this.flipped = false,
     this.rotatePieces = false,
@@ -63,7 +67,8 @@ class CapturedPiecesRow extends StatelessWidget {
             pieceType: entry.key,
             count: entry.value,
             player: player,
-            pieceTheme: pieceTheme,
+            pieceStyle: pieceStyle,
+            pieceColorTheme: pieceColorTheme,
             theme: theme,
             rotate: rotatePieces,
             isVertical: isVertical,
@@ -147,7 +152,8 @@ class _PieceGroupTombstone extends StatelessWidget {
   final ChessPieceType pieceType;
   final int count;
   final Player player;
-  final String pieceTheme;
+  final String pieceStyle;
+  final PieceColorTheme pieceColorTheme;
   final AppTheme theme;
   final bool rotate;
   final bool isVertical;
@@ -156,7 +162,8 @@ class _PieceGroupTombstone extends StatelessWidget {
     required this.pieceType,
     required this.count,
     required this.player,
-    required this.pieceTheme,
+    required this.pieceStyle,
+    required this.pieceColorTheme,
     required this.theme,
     this.rotate = false,
     this.isVertical = false,
@@ -165,10 +172,7 @@ class _PieceGroupTombstone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isWhite = player == Player.player1;
-    final color = isWhite ? 'white' : 'black';
     final name = pieceTypeToString(pieceType);
-    final imagePath =
-        'assets/images/pieces/${formatPieceTheme(pieceTheme)}/${name}_$color.png';
 
     final Widget pieceImage = Container(
       decoration: isWhite
@@ -183,12 +187,13 @@ class _PieceGroupTombstone extends StatelessWidget {
                 ),
               ],
             ),
-      child: Image.asset(
-        imagePath,
+      child: TintedPieceImage(
+        pieceStyle: pieceStyle,
+        pieceName: name,
+        isWhite: isWhite,
+        colorTheme: pieceColorTheme,
         width: isVertical ? 22 : 24,
         height: isVertical ? 22 : 24,
-        errorBuilder: (_, __, ___) =>
-            SizedBox(width: isVertical ? 22 : 24, height: isVertical ? 22 : 24),
       ),
     );
 

@@ -311,8 +311,9 @@ class _UndoBadge extends StatelessWidget {
     final Color badgeColor = hasUndos
         ? theme.moveHint.withValues(alpha: 1.0)
         : theme.uiPrimaryColor.withValues(alpha: 0.28);
-    final Color textColor =
-        hasUndos ? theme.contrastTextOn(badgeColor) : theme.uiPrimaryColor;
+    final Color textColor = hasUndos
+        ? theme.contrastTextOn(badgeColor)
+        : theme.uiPrimaryColor;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),

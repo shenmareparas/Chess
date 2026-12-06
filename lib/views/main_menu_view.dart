@@ -142,11 +142,12 @@ class _MainMenuViewState extends State<MainMenuView> {
                       },
                       child: Builder(
                         builder: (context) {
-                          final bgTop = theme.background?.colors.first ??
+                          final bgTop =
+                              theme.background?.colors.first ??
                               const Color(0xFF0A0F0C);
                           final isDarkBg =
                               ThemeData.estimateBrightnessForColor(bgTop) ==
-                                  Brightness.dark;
+                              Brightness.dark;
                           return Icon(
                             Icons.settings,
                             color: isDarkBg

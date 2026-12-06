@@ -33,8 +33,8 @@ class InAppUpdateService {
 
   Future<void> _checkForUpdateAndroid() async {
     try {
-      final AppUpdateInfoAndroid updateInfo =
-          await _plugin.checkUpdateAndroid();
+      final AppUpdateInfoAndroid updateInfo = await _plugin
+          .checkUpdateAndroid();
 
       // If an update was already downloaded in a previous session, complete it.
       if (updateInfo.installStatus == InstallStatusAndroid.downloaded) {

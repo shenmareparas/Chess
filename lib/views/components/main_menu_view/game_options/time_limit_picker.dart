@@ -10,7 +10,7 @@ class TimeLimitPicker extends StatelessWidget {
   final Function(int?)? setTime;
 
   const TimeLimitPicker({Key? key, this.selectedTime, this.setTime})
-      : super(key: key);
+    : super(key: key);
 
   void _showCustomTimerDialog(BuildContext context, AppModel appModel) {
     final isCustom =
@@ -40,12 +40,15 @@ class TimeLimitPicker extends StatelessWidget {
     final isDarkBg =
         ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
 
-    final trackBgColor =
-        isDarkBg ? const Color(0x660E0E0E) : const Color(0x1A000000);
-    final trackBorderColor =
-        isDarkBg ? const Color(0x14FFFFFF) : const Color(0x1F000000);
-    final inactiveTextColor =
-        isDarkBg ? const Color(0x99C3C8C2) : const Color(0x99313030);
+    final trackBgColor = isDarkBg
+        ? const Color(0x660E0E0E)
+        : const Color(0x1A000000);
+    final trackBorderColor = isDarkBg
+        ? const Color(0x14FFFFFF)
+        : const Color(0x1F000000);
+    final inactiveTextColor = isDarkBg
+        ? const Color(0x99C3C8C2)
+        : const Color(0x99313030);
 
     final List<MapEntry<int, String>> standardOptions = [
       const MapEntry(0, 'None'),
@@ -55,7 +58,8 @@ class TimeLimitPicker extends StatelessWidget {
       const MapEntry(20, '20m'),
     ];
 
-    final isCustomSelected = selectedTime != null &&
+    final isCustomSelected =
+        selectedTime != null &&
         !standardOptions.map((e) => e.key).contains(selectedTime);
 
     return Column(
@@ -164,8 +168,9 @@ class TimeLimitPicker extends StatelessWidget {
                         style: TextStyle(
                           color: isSelected ? primaryColor : inactiveTextColor,
                           fontSize: 12,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                         ),
                       ),
                     ),

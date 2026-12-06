@@ -23,7 +23,7 @@ An offline chess application built with **Flutter**, **chessground** (by Lichess
   - **Two Player**: Offline pass-and-play with 4 orientation modes (`Fixed`, `Auto-Rotate Board`, `Flip Pieces Each Turn`, `Flip Opponent Pieces`).
 - **Time Controls**: Presets (`None`, `10m`, `15m`, `20m`) or custom (`1–180m`), with optional Fischer Increment or USCF Simple Delay (`None`, `3s`, `5s`, `7s`, `10s`, or custom `1–30s`).
 - **Gameplay**: Drag-and-drop, tap-to-move, premoves, interactive move history review, PGN/FEN export, undo/redo, captured pieces display, and automatic save/resume.
-- **Customization**: 9 board/UI themes, multiple piece sets, toggleable coordinates/hints/history, sound effects, and haptic feedback.
+- **Customization**: 9 board/UI themes, 6 piece styles with `Black & White` or `Match App Theme` piece colors, toggleable coordinates/hints/history, sound effects, and haptic feedback.
 - **Responsive Layout**: Edge-to-edge board on phones and adaptive fullscreen/dual-pane layouts on foldables and tablets.
 
 ## Tech Stack

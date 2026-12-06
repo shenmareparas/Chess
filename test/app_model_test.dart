@@ -20,9 +20,9 @@ void main() {
     AdService.instance.setAdFree(true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('org.lichess/sound_effect'),
-      (MethodCall methodCall) async => null,
-    );
+          const MethodChannel('org.lichess/sound_effect'),
+          (MethodCall methodCall) async => null,
+        );
   });
 
   group('AppModel ELO and History Tests', () {
@@ -35,9 +35,7 @@ void main() {
       expect(AppModel.getDifficultyElo(6), 2000);
     });
 
-    test(
-        'custom AI difficulty sets effective ELO and persists across save/restore',
-        () async {
+    test('custom AI difficulty sets effective ELO and persists across save/restore', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -89,9 +87,7 @@ void main() {
       expect(controller.warningTile, isNull);
     });
 
-    test(
-        'history navigation updates checkHintTile accurately and clears stale check highlights',
-        () async {
+    test('history navigation updates checkHintTile accurately and clears stale check highlights', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -158,8 +154,9 @@ void main() {
       );
 
       // Check if the checkHintTile is correctly highlighted at the White king's tile (e1 = tile 60)
-      final whiteKingTile =
-          appModel.gameController!.board.kingForPlayer(Player.player1)?.tile;
+      final whiteKingTile = appModel.gameController!.board
+          .kingForPlayer(Player.player1)
+          ?.tile;
       expect(appModel.gameController!.checkHintTile, whiteKingTile);
     });
 
@@ -185,9 +182,7 @@ void main() {
       },
     );
 
-    test(
-        'winner is correctly determined as the active player on checkmate in untimed games',
-        () async {
+    test('winner is correctly determined as the active player on checkmate in untimed games', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -329,9 +324,7 @@ void main() {
       },
     );
 
-    test(
-        'board and piece rotation in 2P mode behave like single player when viewing history',
-        () async {
+    test('board and piece rotation in 2P mode behave like single player when viewing history', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -383,9 +376,7 @@ void main() {
       expect(appModel.isPieceRotated, isFalse);
     });
 
-    test(
-        'Undo after stalemate in AI mode restores human turn and clears game over',
-        () async {
+    test('Undo after stalemate in AI mode restores human turn and clears game over', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -483,9 +474,7 @@ void main() {
       },
     );
 
-    test(
-        'king check highlight (checkHintTile) is restored after undoing move in 2-player mode',
-        () async {
+    test('king check highlight (checkHintTile) is restored after undoing move in 2-player mode', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -519,9 +508,7 @@ void main() {
       expect(appModel.turn, Player.player2);
     });
 
-    test(
-        'king check highlight (checkHintTile) is restored after undoing moves in AI mode',
-        () async {
+    test('king check highlight (checkHintTile) is restored after undoing moves in AI mode', () async {
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -559,9 +546,7 @@ void main() {
       expect(appModel.turn, Player.player2);
     });
 
-    test(
-        '2P mode keeps Player 1 Black at bottom when board rotation is off and rotates opponent pieces',
-        () async {
+    test('2P mode keeps Player 1 Black at bottom when board rotation is off and rotates opponent pieces', () async {
       final prefs = UserPreferences();
       await prefs.load();
       await prefs.setEnableRotation(false);
@@ -585,9 +570,7 @@ void main() {
       expect(appModel.isPieceRotated, isFalse);
     });
 
-    test(
-        '2P mode with Random resolves playerSide to White or Black and updates board orientation',
-        () async {
+    test('2P mode with Random resolves playerSide to White or Black and updates board orientation', () async {
       final prefs = UserPreferences();
       await prefs.load();
       await prefs.setEnableRotation(false);

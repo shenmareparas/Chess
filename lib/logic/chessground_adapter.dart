@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../model/app_model.dart';
 import '../model/app_themes.dart';
+import '../model/piece_color_themes.dart';
 import '../model/player.dart';
 import 'chess_notation_service.dart';
 import 'move_calculation/move_classes/move.dart';
@@ -18,22 +19,44 @@ class ChessgroundAdapter {
   ChessgroundAdapter._();
 
   static final Map<String, PieceAssets> _pieceAssetsCache = {};
-  static final Set<String> _paddedThemesLoaded = {};
+  static final Map<String, String> _loadedColorThemeByPieceStyle = {};
 
-  /// Preloads all 12 piece images for [pieceThemeName] into [ChessgroundImages]
+  /// Preloads all 12 piece images for [pieceStyleName] into [ChessgroundImages]
   /// with a 10% transparent margin on each side to match the app's piece sizing.
-  static Future<void> preloadPieceTheme(String pieceThemeName) async {
-    final formatted = formatPieceTheme(pieceThemeName);
-    if (_paddedThemesLoaded.contains(formatted)) return;
-    _paddedThemesLoaded.add(formatted);
+  static Future<void> preloadPieceStyle(
+    String pieceStyleName, {
+    PieceColorTheme? colorTheme,
+  }) async {
+    final activeColorTheme = colorTheme ?? PieceColorTheme.classic;
+    final formatted = formatPieceStyle(pieceStyleName);
+    final colorName = activeColorTheme.name;
+    if (_loadedColorThemeByPieceStyle[formatted] == colorName) return;
+    _loadedColorThemeByPieceStyle[formatted] = colorName;
 
-    final assets = buildPieceAssets(pieceThemeName);
-    await Future.wait(assets.values.map(_loadPaddedAsset));
+    final assets = buildPieceAssets(
+      pieceStyleName,
+      colorThemeName: activeColorTheme.name,
+    );
+
+    await Future.wait(
+      assets.entries.map((entry) {
+        final bool isWhite = entry.key.side == dc.Side.white;
+        return _loadPaddedAsset(
+          entry.value,
+          sourceAssetName: entry.value.assetName,
+          colorFilter: activeColorTheme.colorFilterForSide(isWhite),
+        );
+      }),
+    );
   }
 
-  static Future<void> _loadPaddedAsset(AssetImage asset) async {
+  static Future<void> _loadPaddedAsset(
+    AssetImage targetAsset, {
+    required String sourceAssetName,
+    ui.ColorFilter? colorFilter,
+  }) async {
     try {
-      final byteData = await rootBundle.load(asset.assetName);
+      final byteData = await rootBundle.load(sourceAssetName);
       final codec = await ui.instantiateImageCodec(
         byteData.buffer.asUint8List(),
       );
@@ -48,18 +71,22 @@ class ChessgroundAdapter {
 
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
+      final paint = ui.Paint()..filterQuality = ui.FilterQuality.high;
+      if (colorFilter != null) {
+        paint.colorFilter = colorFilter;
+      }
       canvas.drawImageRect(
         src,
         ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
         ui.Rect.fromLTWH(padX, padY, w - padX * 2, h - padY * 2),
-        ui.Paint()..filterQuality = ui.FilterQuality.high,
+        paint,
       );
       final picture = recorder.endRecording();
       final padded = await picture.toImage(w, h);
       src.dispose();
       picture.dispose();
 
-      ChessgroundImages.instance.add(asset, padded);
+      ChessgroundImages.instance.add(targetAsset, padded);
     } catch (_) {}
   }
 
@@ -92,10 +119,12 @@ class ChessgroundAdapter {
     }
 
     final position = ChessNotationService.instance.replayMoves(board.moveStack);
-    final sideToMove =
-        appModel.turn == Player.player1 ? dc.Side.white : dc.Side.black;
+    final sideToMove = appModel.turn == Player.player1
+        ? dc.Side.white
+        : dc.Side.black;
 
-    final bool isInteractive = !appModel.gameOver &&
+    final bool isInteractive =
+        !appModel.gameOver &&
         !appModel.isAIsTurn &&
         appModel.historyViewIndex == null &&
         !appModel.promotionRequested;
@@ -108,12 +137,14 @@ class ChessgroundAdapter {
           ? PlayerSide.white
           : PlayerSide.black;
     } else {
-      playerSide =
-          sideToMove == dc.Side.white ? PlayerSide.white : PlayerSide.black;
+      playerSide = sideToMove == dc.Side.white
+          ? PlayerSide.white
+          : PlayerSide.black;
     }
 
-    final ValidMoves validMoves =
-        isInteractive ? dc.makeLegalMoves(position) : const {};
+    final ValidMoves validMoves = isInteractive
+        ? dc.makeLegalMoves(position)
+        : const {};
 
     final Move? latest = controller.latestMove;
     final dc.Move? lastMove = (latest != null && appModel.showHints)
@@ -163,26 +194,33 @@ class ChessgroundAdapter {
     return PieceOrientationBehavior.facingUser;
   }
 
-  /// Builds and caches a [PieceAssets] map from the app's existing PNG piece themes.
-  static PieceAssets buildPieceAssets(String pieceThemeName) {
-    final formatted = formatPieceTheme(pieceThemeName);
-    return _pieceAssetsCache.putIfAbsent(formatted, () {
-      AssetImage img(String piece, String color) =>
-          AssetImage('assets/images/pieces/$formatted/${piece}_$color.png');
+  /// Builds and caches a [PieceAssets] map from the app's existing PNG piece styles.
+  static PieceAssets buildPieceAssets(
+    String pieceStyleName, {
+    String colorThemeName = 'Classic',
+  }) {
+    final formatted = formatPieceStyle(pieceStyleName);
+    final cacheKey = '${formatted}_$colorThemeName';
+    return _pieceAssetsCache.putIfAbsent(cacheKey, () {
+      AssetImage img(String piece, dc.Side side) => _SideAssetImage(
+        'assets/images/pieces/$formatted/$piece.webp',
+        side,
+        colorThemeName,
+      );
 
       return {
-        dc.PieceKind.whiteKing: img('king', 'white'),
-        dc.PieceKind.whiteQueen: img('queen', 'white'),
-        dc.PieceKind.whiteRook: img('rook', 'white'),
-        dc.PieceKind.whiteBishop: img('bishop', 'white'),
-        dc.PieceKind.whiteKnight: img('knight', 'white'),
-        dc.PieceKind.whitePawn: img('pawn', 'white'),
-        dc.PieceKind.blackKing: img('king', 'black'),
-        dc.PieceKind.blackQueen: img('queen', 'black'),
-        dc.PieceKind.blackRook: img('rook', 'black'),
-        dc.PieceKind.blackBishop: img('bishop', 'black'),
-        dc.PieceKind.blackKnight: img('knight', 'black'),
-        dc.PieceKind.blackPawn: img('pawn', 'black'),
+        dc.PieceKind.whiteKing: img('king', dc.Side.white),
+        dc.PieceKind.whiteQueen: img('queen', dc.Side.white),
+        dc.PieceKind.whiteRook: img('rook', dc.Side.white),
+        dc.PieceKind.whiteBishop: img('bishop', dc.Side.white),
+        dc.PieceKind.whiteKnight: img('knight', dc.Side.white),
+        dc.PieceKind.whitePawn: img('pawn', dc.Side.white),
+        dc.PieceKind.blackKing: img('king', dc.Side.black),
+        dc.PieceKind.blackQueen: img('queen', dc.Side.black),
+        dc.PieceKind.blackRook: img('rook', dc.Side.black),
+        dc.PieceKind.blackBishop: img('bishop', dc.Side.black),
+        dc.PieceKind.blackKnight: img('knight', dc.Side.black),
+        dc.PieceKind.blackPawn: img('pawn', dc.Side.black),
       };
     });
   }
@@ -207,4 +245,24 @@ class ChessgroundAdapter {
       validPremoves: theme.moveHint.withValues(alpha: 0.4),
     );
   }
+}
+
+/// Distinct [AssetImage] cache key per side so both white and black pieces
+/// can share the `*_white.png` file on disk while storing separate tinted
+/// [ui.Image]s in [ChessgroundImages].
+class _SideAssetImage extends AssetImage {
+  final dc.Side side;
+  final String colorThemeName;
+
+  const _SideAssetImage(super.assetName, this.side, this.colorThemeName);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _SideAssetImage &&
+      super == other &&
+      side == other.side &&
+      colorThemeName == other.colorThemeName;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, side, colorThemeName);
 }

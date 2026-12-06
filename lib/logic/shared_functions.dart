@@ -13,8 +13,8 @@ Player oppositePlayer(Player player) {
   return player == Player.player1 ? Player.player2 : Player.player1;
 }
 
-String formatPieceTheme(String themeString) {
-  return themeString.toLowerCase().replaceAll(' ', '');
+String formatPieceStyle(String styleString) {
+  return styleString.toLowerCase().replaceAll(' ', '');
 }
 
 String pieceTypeToString(ChessPieceType type) {

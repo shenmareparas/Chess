@@ -81,9 +81,9 @@ void main() {
     AdService.instance.setAdFree(true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('org.lichess/sound_effect'),
-      (MethodCall methodCall) async => null,
-    );
+          const MethodChannel('org.lichess/sound_effect'),
+          (MethodCall methodCall) async => null,
+        );
   });
 
   group('1P vs AI orientation, captured pieces, and promotion', () {
@@ -108,8 +108,10 @@ void main() {
           .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
           .toList();
       expect(pills, hasLength(2));
-      expect(pills[0].player,
-          Player.player1); // Top: White's captured pieces (captured by Black)
+      expect(
+        pills[0].player,
+        Player.player1,
+      ); // Top: White's captured pieces (captured by Black)
       expect(
         pills[1].player,
         Player.player2,
@@ -141,8 +143,10 @@ void main() {
           .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
           .toList();
       expect(pills, hasLength(2));
-      expect(pills[0].player,
-          Player.player2); // Top: Black's captured pieces (captured by White)
+      expect(
+        pills[0].player,
+        Player.player2,
+      ); // Top: Black's captured pieces (captured by White)
       expect(
         pills[1].player,
         Player.player1,
@@ -316,12 +320,14 @@ void main() {
         final pills = tester
             .widgetList<CapturedPiecesRow>(find.byType(CapturedPiecesRow))
             .toList();
-        expect(pills[0].player,
-            Player.player2); // Top: Black's captured pieces (captured by White)
         expect(
-            pills[1].player,
-            Player
-                .player1); // Bottom: White's captured pieces (captured by Black)
+          pills[0].player,
+          Player.player2,
+        ); // Top: Black's captured pieces (captured by White)
+        expect(
+          pills[1].player,
+          Player.player1,
+        ); // Bottom: White's captured pieces (captured by Black)
         expect(pills[0].rotatePieces, isTrue);
 
         // White (top) promotes -> inverted

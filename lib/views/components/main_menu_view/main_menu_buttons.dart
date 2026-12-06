@@ -11,7 +11,7 @@ class MainMenuButtons extends StatelessWidget {
   final VoidCallback? onResetScroll;
 
   const MainMenuButtons(this.appModel, {Key? key, this.onResetScroll})
-      : super(key: key);
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +97,9 @@ class MainMenuButtons extends StatelessWidget {
     double secondaryAlpha = 0.12,
   }) {
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    final resolvedAlpha =
-        isAndroid ? (secondaryAlpha * 1.6).clamp(0.0, 0.9) : secondaryAlpha;
+    final resolvedAlpha = isAndroid
+        ? (secondaryAlpha * 1.6).clamp(0.0, 0.9)
+        : secondaryAlpha;
 
     final primaryBg = theme.moveHint.withValues(alpha: 1.0);
     final secondaryBg = theme.lightTile.withValues(alpha: resolvedAlpha);
@@ -117,8 +118,9 @@ class MainMenuButtons extends StatelessWidget {
             ? primaryBg.withValues(alpha: ready ? 1.0 : 0.55)
             : secondaryBg,
         borderRadius: BorderRadius.circular(30),
-        border:
-            isPrimary ? null : Border.all(color: secondaryBorder, width: 1.5),
+        border: isPrimary
+            ? null
+            : Border.all(color: secondaryBorder, width: 1.5),
         boxShadow: (isPrimary && ready)
             ? [
                 BoxShadow(

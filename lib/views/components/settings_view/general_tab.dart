@@ -7,7 +7,8 @@ import '../../../model/app_themes.dart';
 import '../shared/bottom_padding.dart';
 import '../shared/glass_panel.dart';
 import 'app_theme_picker.dart';
-import 'piece_theme_picker.dart';
+import 'piece_color_picker.dart';
+import 'piece_style_picker.dart';
 import 'settings_tile.dart';
 import 'toggle.dart';
 
@@ -16,7 +17,7 @@ class GeneralTab extends StatelessWidget {
   final ScrollController? scrollController;
 
   const GeneralTab(this.appModel, {Key? key, this.scrollController})
-      : super(key: key);
+    : super(key: key);
 
   void _showPermissionDialog(BuildContext context) {
     showGeneralDialog(
@@ -154,7 +155,9 @@ class GeneralTab extends StatelessWidget {
           children: [
             const AppThemePicker(),
             const SizedBox(height: 24),
-            const PieceThemePicker(),
+            const PieceStylePicker(),
+            const SizedBox(height: 24),
+            const PieceColorPicker(),
             const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 10),
@@ -215,15 +218,15 @@ class GeneralTab extends StatelessWidget {
                     setFunc: (enabled) async {
                       if (enabled) {
                         final nav = Navigator.of(context);
-                        final alreadyGranted =
-                            await appModel.areNotificationPermissionsGranted();
+                        final alreadyGranted = await appModel
+                            .areNotificationPermissionsGranted();
                         if (alreadyGranted) {
                           appModel.setDailyPracticeNotification(true);
                           return;
                         }
 
-                        final granted =
-                            await appModel.requestNotificationPermissions();
+                        final granted = await appModel
+                            .requestNotificationPermissions();
                         if (granted) {
                           appModel.setDailyPracticeNotification(true);
                           return;

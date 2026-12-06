@@ -1,25 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../logic/shared_functions.dart';
 import '../../../model/app_model.dart';
+import '../shared/tinted_piece_image.dart';
 
 class PiecePreview extends StatelessWidget {
   final AppModel appModel;
 
   const PiecePreview(this.appModel, {Key? key}) : super(key: key);
 
+  static const _previewPieces = <(String, bool)>[
+    ('king', false),
+    ('queen', true),
+    ('rook', true),
+    ('bishop', false),
+    ('knight', false),
+    ('pawn', true),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = appModel.theme;
-    final themeFormatted = formatPieceTheme(appModel.pieceTheme);
-    final imagePaths = <String>[
-      'assets/images/pieces/$themeFormatted/king_black.png',
-      'assets/images/pieces/$themeFormatted/queen_white.png',
-      'assets/images/pieces/$themeFormatted/rook_white.png',
-      'assets/images/pieces/$themeFormatted/bishop_black.png',
-      'assets/images/pieces/$themeFormatted/knight_black.png',
-      'assets/images/pieces/$themeFormatted/pawn_white.png',
-    ];
+    final pieceStyle = appModel.pieceStyle;
+    final colorTheme = appModel.pieceColorTheme;
+
     return SizedBox(
       width: 80,
       height: 120,
@@ -32,18 +35,20 @@ class PiecePreview extends StatelessWidget {
               final index = row * 2 + col;
               final isLight = (row + col) % 2 == 0;
               final tileColor = isLight ? theme.lightTile : theme.darkTile;
-              final imagePath = imagePaths[index];
+              final (pieceName, isWhite) = _previewPieces[index];
 
               return Container(
                 width: 40,
                 height: 40,
                 color: tileColor,
                 padding: const EdgeInsets.all(5),
-                child: Image.asset(
-                  imagePath,
+                child: TintedPieceImage(
+                  pieceStyle: pieceStyle,
+                  pieceName: pieceName,
+                  isWhite: isWhite,
+                  colorTheme: colorTheme,
                   width: 30,
                   height: 30,
-                  fit: BoxFit.contain,
                 ),
               );
             }),

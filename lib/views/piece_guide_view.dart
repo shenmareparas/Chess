@@ -13,6 +13,7 @@ import 'components/chess_view/piece_guide/piece_description_card.dart';
 import 'components/chess_view/piece_guide/piece_descriptions.dart';
 import 'components/chess_view/piece_guide/piece_selector_item.dart';
 import 'components/shared/glass_panel.dart';
+import 'components/shared/tinted_piece_image.dart';
 
 bool _isFoldableOrWideScreen(BuildContext context) {
   final mediaQuery = MediaQuery.of(context);
@@ -49,25 +50,23 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     super.didChangeDependencies();
     if (!_precached) {
       _precached = true;
-      final pieceTheme = Provider.of<AppModel>(
+      final pieceStyle = Provider.of<AppModel>(
         context,
         listen: false,
-      ).pieceTheme;
-      _precacheImages(pieceTheme);
+      ).pieceStyle;
+      _precacheImages(pieceStyle);
     }
   }
 
-  void _precacheImages(String pieceTheme) {
-    final formattedTheme = formatPieceTheme(pieceTheme);
+  void _precacheImages(String pieceStyle) {
+    final formattedStyle = formatPieceStyle(pieceStyle);
     for (final piece in pieceGuideOrder) {
-      for (final color in ['white', 'black']) {
-        precacheImage(
-          AssetImage(
-            'assets/images/pieces/$formattedTheme/${pieceTypeToString(piece)}_$color.png',
-          ),
-          context,
-        );
-      }
+      precacheImage(
+        AssetImage(
+          'assets/images/pieces/$formattedStyle/${pieceTypeToString(piece)}.webp',
+        ),
+        context,
+      );
     }
   }
 
@@ -75,14 +74,12 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   Widget build(BuildContext context) {
     final appModel = Provider.of<AppModel>(context, listen: false);
 
-    return Selector<AppModel, (AppTheme, String)>(
-      selector: (_, m) => (m.theme, m.pieceTheme),
+    return Selector<AppModel, (AppTheme, String, String)>(
+      selector: (_, m) => (m.theme, m.pieceStyle, m.pieceColorThemeName),
       builder: (context, data, _) {
         final theme = data.$1;
-        final pieceTheme = data.$2;
+        final pieceStyle = data.$2;
         final info = pieceDescriptions[_selectedPiece]!;
-        final heroAssetPath =
-            'assets/images/pieces/${formatPieceTheme(pieceTheme)}/${pieceTypeToString(_selectedPiece)}_$_selectedColor.png';
         final highlightColor = theme.moveHint != Colors.transparent
             ? theme.moveHint
             : theme.lightTile;
@@ -109,9 +106,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
             return _buildTabletopLayout(
               context: context,
               theme: theme,
-              pieceTheme: pieceTheme,
+              pieceStyle: pieceStyle,
               info: info,
-              heroAssetPath: heroAssetPath,
               highlightColor: highlightColor,
               appModel: appModel,
               horizontalFold: horizontalFold,
@@ -121,9 +117,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
           return _buildFoldableDualPaneLayout(
             context: context,
             theme: theme,
-            pieceTheme: pieceTheme,
+            pieceStyle: pieceStyle,
             info: info,
-            heroAssetPath: heroAssetPath,
             highlightColor: highlightColor,
             appModel: appModel,
             verticalFold: verticalFold,
@@ -133,9 +128,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
         return _buildPhoneLayout(
           context: context,
           theme: theme,
-          pieceTheme: pieceTheme,
+          pieceStyle: pieceStyle,
           info: info,
-          heroAssetPath: heroAssetPath,
           highlightColor: highlightColor,
           appModel: appModel,
         );
@@ -208,11 +202,9 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     );
   }
 
-  Widget _buildHeroSection(
-    AppTheme theme,
-    String pieceTheme,
-    String heroAssetPath,
-  ) {
+  Widget _buildHeroSection(AppTheme theme, String pieceStyle) {
+    final appModel = Provider.of<AppModel>(context, listen: false);
+    final pieceColorTheme = appModel.pieceColorTheme;
     return Center(
       child: RepaintBoundary(
         child: AnimatedSwitcher(
@@ -229,7 +221,9 @@ class _PieceGuideViewState extends State<PieceGuideView> {
             );
           },
           child: Padding(
-            key: ValueKey('$_selectedPiece-$_selectedColor-$pieceTheme'),
+            key: ValueKey(
+              '$_selectedPiece-$_selectedColor-$pieceStyle-${pieceColorTheme.name}',
+            ),
             padding: const EdgeInsets.symmetric(vertical: 12.0),
             child: Container(
               decoration: _selectedColor == 'black'
@@ -244,13 +238,13 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                       ],
                     )
                   : null,
-              child: Image.asset(
-                heroAssetPath,
+              child: TintedPieceImage(
+                pieceStyle: pieceStyle,
+                pieceName: pieceTypeToString(_selectedPiece),
+                isWhite: _selectedColor == 'white',
+                colorTheme: pieceColorTheme,
                 width: 190,
                 height: 190,
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.medium,
               ),
             ),
           ),
@@ -260,7 +254,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   }
 
   Widget _buildPieceSelector(
-    String pieceTheme,
+    String pieceStyle,
     Color highlightColor,
     AppTheme theme,
     AppModel appModel,
@@ -275,7 +269,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
           return PieceSelectorItem(
             type: pieceType,
             isSelected: isSelected,
-            pieceTheme: pieceTheme,
+            pieceStyle: pieceStyle,
+            pieceColorTheme: appModel.pieceColorTheme,
             pieceColor: _selectedColor,
             activeRingColor: highlightColor,
             glowColor: theme.lightTile,
@@ -324,9 +319,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   Widget _buildPhoneLayout({
     required BuildContext context,
     required AppTheme theme,
-    required String pieceTheme,
+    required String pieceStyle,
     required PieceInfo info,
-    required String heroAssetPath,
     required Color highlightColor,
     required AppModel appModel,
   }) {
@@ -353,10 +347,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                 _buildTopHeader(theme, info, highlightColor),
 
                 // ── Hero Section (Piece Graphic) ──
-                Expanded(
-                  flex: 4,
-                  child: _buildHeroSection(theme, pieceTheme, heroAssetPath),
-                ),
+                Expanded(flex: 4, child: _buildHeroSection(theme, pieceStyle)),
 
                 // ── Horizontal Piece Selector Bar ──
                 Padding(
@@ -365,7 +356,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                     vertical: 10.0,
                   ),
                   child: _buildPieceSelector(
-                    pieceTheme,
+                    pieceStyle,
                     highlightColor,
                     theme,
                     appModel,
@@ -395,9 +386,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   Widget _buildFoldableDualPaneLayout({
     required BuildContext context,
     required AppTheme theme,
-    required String pieceTheme,
+    required String pieceStyle,
     required PieceInfo info,
-    required String heroAssetPath,
     required Color highlightColor,
     required AppModel appModel,
     required DisplayFeature? verticalFold,
@@ -467,11 +457,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                           children: [
                             _buildTopHeader(theme, info, highlightColor),
                             Expanded(
-                              child: _buildHeroSection(
-                                theme,
-                                pieceTheme,
-                                heroAssetPath,
-                              ),
+                              child: _buildHeroSection(theme, pieceStyle),
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(
@@ -479,7 +465,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                                 vertical: 10.0,
                               ),
                               child: _buildPieceSelector(
-                                pieceTheme,
+                                pieceStyle,
                                 highlightColor,
                                 theme,
                                 appModel,
@@ -526,9 +512,8 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   Widget _buildTabletopLayout({
     required BuildContext context,
     required AppTheme theme,
-    required String pieceTheme,
+    required String pieceStyle,
     required PieceInfo info,
-    required String heroAssetPath,
     required Color highlightColor,
     required AppModel appModel,
     required DisplayFeature horizontalFold,
@@ -564,20 +549,14 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                   child: Column(
                     children: [
                       _buildTopHeader(theme, info, highlightColor),
-                      Expanded(
-                        child: _buildHeroSection(
-                          theme,
-                          pieceTheme,
-                          heroAssetPath,
-                        ),
-                      ),
+                      Expanded(child: _buildHeroSection(theme, pieceStyle)),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12.0,
                           vertical: 6.0,
                         ),
                         child: _buildPieceSelector(
-                          pieceTheme,
+                          pieceStyle,
                           highlightColor,
                           theme,
                           appModel,

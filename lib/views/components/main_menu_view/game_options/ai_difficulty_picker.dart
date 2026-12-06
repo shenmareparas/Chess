@@ -50,8 +50,8 @@ class AIDifficultyPicker extends StatelessWidget {
       title: 'Custom AI Difficulty',
       subtitle: 'Enter target Stockfish ELO rating (400 - 3000)',
       placeholder: 'ELO (400 - 3000)',
-      initialValue:
-          (customAiElo ?? AppModel.getDifficultyElo(aiDifficulty)).toString(),
+      initialValue: (customAiElo ?? AppModel.getDifficultyElo(aiDifficulty))
+          .toString(),
       minValue: 400,
       maxValue: 3000,
       outOfRangeMessage: 'ELO must be between 400 and 3000',
@@ -72,12 +72,15 @@ class AIDifficultyPicker extends StatelessWidget {
     final isDarkBg =
         ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
 
-    final trackBgColor =
-        isDarkBg ? const Color(0x660E0E0E) : const Color(0x1A000000);
-    final trackBorderColor =
-        isDarkBg ? const Color(0x14FFFFFF) : const Color(0x1F000000);
-    final inactiveTextColor =
-        isDarkBg ? const Color(0x99C3C8C2) : const Color(0x99313030);
+    final trackBgColor = isDarkBg
+        ? const Color(0x660E0E0E)
+        : const Color(0x1A000000);
+    final trackBorderColor = isDarkBg
+        ? const Color(0x14FFFFFF)
+        : const Color(0x1F000000);
+    final inactiveTextColor = isDarkBg
+        ? const Color(0x99C3C8C2)
+        : const Color(0x99313030);
 
     final bool isCustomSelected = customAiElo != null;
     final String tierLabel = _getDifficultyTier(aiDifficulty, customAiElo);
@@ -190,8 +193,9 @@ class AIDifficultyPicker extends StatelessWidget {
                       style: TextStyle(
                         color: isSelected ? primaryColor : inactiveTextColor,
                         fontSize: 14,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                   ),

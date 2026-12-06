@@ -156,8 +156,8 @@ class RemoveAdsButton extends StatelessWidget {
                               if (!success &&
                                   !appModel.isAdFree &&
                                   context.mounted) {
-                                final errorMsg =
-                                    appModel.consumePurchaseError();
+                                final errorMsg = appModel
+                                    .consumePurchaseError();
                                 _showToast(
                                   context,
                                   errorMsg ??
@@ -232,8 +232,9 @@ class RemoveAdsButton extends StatelessWidget {
         final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
         final isDarkBg =
             ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
-        final defaultColor =
-            isDarkBg ? const Color(0xFFC3C8C2) : const Color(0xFF313030);
+        final defaultColor = isDarkBg
+            ? const Color(0xFFC3C8C2)
+            : const Color(0xFF313030);
 
         return Tooltip(
           message: 'Unlimited Undos Pack',

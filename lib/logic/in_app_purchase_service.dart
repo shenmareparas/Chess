@@ -53,7 +53,9 @@ class InAppPurchaseService {
     try {
       _isAvailable = await _iap.isAvailable();
     } catch (e) {
-      debugPrint('[InAppPurchaseService] isAvailable check failed: $e');
+      if (kDebugMode) {
+        debugPrint('[InAppPurchaseService] isAvailable check failed: $e');
+      }
       _isAvailable = false;
     }
 
@@ -63,7 +65,9 @@ class InAppPurchaseService {
       _onPurchaseDetailsUpdated,
       onDone: () => _subscription?.cancel(),
       onError: (error) {
-        debugPrint('[InAppPurchaseService] Purchase stream error: $error');
+        if (kDebugMode) {
+          debugPrint('[InAppPurchaseService] Purchase stream error: $error');
+        }
         _isPurchasePending = false;
         _lastPurchaseError = 'Purchase failed. Please try again.';
         purchaseStateNotifier.value = !purchaseStateNotifier.value;
@@ -85,9 +89,11 @@ class InAppPurchaseService {
       );
 
       if (response.error != null) {
-        debugPrint(
-          '[InAppPurchaseService] queryProductDetails error: ${response.error}',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[InAppPurchaseService] queryProductDetails error: ${response.error}',
+          );
+        }
       }
 
       for (final product in response.productDetails) {
@@ -97,7 +103,11 @@ class InAppPurchaseService {
       }
       purchaseStateNotifier.value = !purchaseStateNotifier.value;
     } catch (e) {
-      debugPrint('[InAppPurchaseService] Failed to query product details: $e');
+      if (kDebugMode) {
+        debugPrint(
+          '[InAppPurchaseService] Failed to query product details: $e',
+        );
+      }
     }
   }
 
@@ -110,7 +120,9 @@ class InAppPurchaseService {
     }
 
     if (_removeAdsProduct == null) {
-      debugPrint('[InAppPurchaseService] remove_ads product not found');
+      if (kDebugMode) {
+        debugPrint('[InAppPurchaseService] remove_ads product not found');
+      }
       _lastPurchaseError = 'Store product unavailable. Please try again later.';
       purchaseStateNotifier.value = !purchaseStateNotifier.value;
       return false;
@@ -134,7 +146,9 @@ class InAppPurchaseService {
       }
       return started;
     } catch (e) {
-      debugPrint('[InAppPurchaseService] buyNonConsumable exception: $e');
+      if (kDebugMode) {
+        debugPrint('[InAppPurchaseService] buyNonConsumable exception: $e');
+      }
       _isPurchasePending = false;
       _lastPurchaseError = 'Purchase failed. Please try again.';
       purchaseStateNotifier.value = !purchaseStateNotifier.value;
@@ -152,7 +166,9 @@ class InAppPurchaseService {
     try {
       await _iap.restorePurchases();
     } catch (e) {
-      debugPrint('[InAppPurchaseService] restorePurchases exception: $e');
+      if (kDebugMode) {
+        debugPrint('[InAppPurchaseService] restorePurchases exception: $e');
+      }
       _isPurchasePending = false;
       _lastPurchaseError = 'Could not restore purchases. Please try again.';
       purchaseStateNotifier.value = !purchaseStateNotifier.value;
@@ -182,15 +198,19 @@ class InAppPurchaseService {
             _lastPurchaseError = null;
             await _unlockAdFree();
           } else if (purchaseDetails.status == PurchaseStatus.error) {
-            debugPrint(
-              '[InAppPurchaseService] Purchase error: ${purchaseDetails.error}',
-            );
+            if (kDebugMode) {
+              debugPrint(
+                '[InAppPurchaseService] Purchase error: ${purchaseDetails.error}',
+              );
+            }
             final detailMsg = purchaseDetails.error?.message.trim();
             _lastPurchaseError = (detailMsg != null && detailMsg.isNotEmpty)
                 ? 'Purchase failed: $detailMsg'
                 : 'Purchase failed. Please try again.';
           } else if (purchaseDetails.status == PurchaseStatus.canceled) {
-            debugPrint('[InAppPurchaseService] Purchase canceled');
+            if (kDebugMode) {
+              debugPrint('[InAppPurchaseService] Purchase canceled');
+            }
           }
 
           // Complete transaction with store so it's not redelivered repeatedly
@@ -198,9 +218,11 @@ class InAppPurchaseService {
             try {
               await _iap.completePurchase(purchaseDetails);
             } catch (e) {
-              debugPrint(
-                '[InAppPurchaseService] completePurchase exception: $e',
-              );
+              if (kDebugMode) {
+                debugPrint(
+                  '[InAppPurchaseService] completePurchase exception: $e',
+                );
+              }
             }
           }
         }

@@ -174,8 +174,9 @@ class _SettingsViewState extends State<SettingsView> {
     final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
     final isDarkBg =
         ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
-    final inactiveTextColor =
-        isDarkBg ? const Color(0x99C3C8C2) : const Color(0x99313030);
+    final inactiveTextColor = isDarkBg
+        ? const Color(0x99C3C8C2)
+        : const Color(0x99313030);
 
     return GlassPanel(
       padding: const EdgeInsets.all(4),
@@ -330,8 +331,8 @@ class _SettingsViewState extends State<SettingsView> {
                                   Expanded(
                                     child: GestureDetector(
                                       onTap: () {
-                                        final controller = _scrollControllers[
-                                            _selectedTabIndex];
+                                        final controller =
+                                            _scrollControllers[_selectedTabIndex];
                                         if (controller.hasClients) {
                                           controller.animateTo(
                                             0,

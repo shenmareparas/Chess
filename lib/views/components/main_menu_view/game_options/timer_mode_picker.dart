@@ -11,7 +11,7 @@ class TimerModePicker extends StatelessWidget {
   final Function(String) setFunc;
 
   const TimerModePicker(this.selectedMode, this.setFunc, {Key? key})
-      : super(key: key);
+    : super(key: key);
 
   void _showTimerTypeInfoDialog(BuildContext context) {
     final theme = context.read<AppModel>().theme;
@@ -76,8 +76,7 @@ class TimerModePicker extends StatelessWidget {
                         _TimerTypeCard(
                           icon: Icons.add_alarm_rounded,
                           title: 'Increment (Fischer)',
-                          description:
-                              'Adds bonus seconds after each move. Unused time carries over and can grow past your starting clock.',
+                          description: 'Adds bonus seconds after each move. Unused time carries over and can grow past your starting clock.',
                           accentColor: primaryColor,
                           activeBgColor: theme.uiActiveBgColor,
                           isSelected: currentMode == 'increment',
@@ -87,8 +86,7 @@ class TimerModePicker extends StatelessWidget {
                         _TimerTypeCard(
                           icon: Icons.hourglass_top_rounded,
                           title: 'Simple Delay (USCF)',
-                          description:
-                              'Holds your main clock for the delay period at the start of each turn. Unused delay does not carry over.',
+                          description: 'Holds your main clock for the delay period at the start of each turn. Unused delay does not carry over.',
                           accentColor: primaryColor,
                           activeBgColor: theme.uiActiveBgColor,
                           isSelected: currentMode == 'delay',
@@ -151,12 +149,15 @@ class TimerModePicker extends StatelessWidget {
     final isDarkBg =
         ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
 
-    final trackBgColor =
-        isDarkBg ? const Color(0x660E0E0E) : const Color(0x1A000000);
-    final trackBorderColor =
-        isDarkBg ? const Color(0x14FFFFFF) : const Color(0x1F000000);
-    final inactiveTextColor =
-        isDarkBg ? const Color(0x99C3C8C2) : const Color(0x99313030);
+    final trackBgColor = isDarkBg
+        ? const Color(0x660E0E0E)
+        : const Color(0x1A000000);
+    final trackBorderColor = isDarkBg
+        ? const Color(0x14FFFFFF)
+        : const Color(0x1F000000);
+    final inactiveTextColor = isDarkBg
+        ? const Color(0x99C3C8C2)
+        : const Color(0x99313030);
 
     final List<MapEntry<String, String>> options = [
       const MapEntry('increment', 'Increment (Fischer)'),
@@ -227,8 +228,9 @@ class TimerModePicker extends StatelessWidget {
                       style: TextStyle(
                         color: isSelected ? primaryColor : inactiveTextColor,
                         fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -270,8 +272,9 @@ class _TimerTypeCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color:
-              isSelected ? activeBgColor : Colors.white.withValues(alpha: 0.05),
+          color: isSelected
+              ? activeBgColor
+              : Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected

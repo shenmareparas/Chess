@@ -45,8 +45,9 @@ class TimerService {
     player2TimeLeft.value =
         Duration(minutes: timeLimitMinutes) + Duration(seconds: initialExtra);
 
-    player1DelayLeft.value =
-        (mode == TimerModes.delay) ? incrementSeconds * 1000 : 0;
+    player1DelayLeft.value = (mode == TimerModes.delay)
+        ? incrementSeconds * 1000
+        : 0;
     player2DelayLeft.value = 0;
     _lastTurn = null;
   }
@@ -118,8 +119,9 @@ class TimerService {
 
   void _decrementPlayer1() {
     if (timerMode == TimerModes.delay && player1DelayLeft.value > 0) {
-      player1DelayLeft.value =
-          (player1DelayLeft.value - timerAccuracyMs).clamp(0, 999999).toInt();
+      player1DelayLeft.value = (player1DelayLeft.value - timerAccuracyMs)
+          .clamp(0, 999999)
+          .toInt();
       return;
     }
     if (player1TimeLeft.value.inMilliseconds > 0) {
@@ -131,8 +133,9 @@ class TimerService {
 
   void _decrementPlayer2() {
     if (timerMode == TimerModes.delay && player2DelayLeft.value > 0) {
-      player2DelayLeft.value =
-          (player2DelayLeft.value - timerAccuracyMs).clamp(0, 999999).toInt();
+      player2DelayLeft.value = (player2DelayLeft.value - timerAccuracyMs)
+          .clamp(0, 999999)
+          .toInt();
       return;
     }
     if (player2TimeLeft.value.inMilliseconds > 0) {

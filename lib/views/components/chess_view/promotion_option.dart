@@ -4,6 +4,7 @@ import '../../../logic/chess_piece.dart';
 import '../../../logic/shared_functions.dart';
 import '../../../model/app_model.dart';
 import '../../../model/player.dart';
+import '../shared/tinted_piece_image.dart';
 
 class PromotionOption extends StatefulWidget {
   final AppModel appModel;
@@ -33,10 +34,6 @@ class _PromotionOptionState extends State<PromotionOption> {
     final promotionType = widget.promotionType;
     final pieceName = _getPieceName(promotionType);
     final isBlack = (widget.previewTurn ?? appModel.turn) != Player.player1;
-    final colorName = isBlack ? 'black' : 'white';
-    final assetPath =
-        'assets/images/pieces/${formatPieceTheme(appModel.pieceTheme)}'
-        '/${pieceTypeToString(promotionType)}_$colorName.png';
 
     return Semantics(
       button: true,
@@ -110,7 +107,12 @@ class _PromotionOptionState extends State<PromotionOption> {
                             ],
                           )
                         : null,
-                    child: Image.asset(assetPath, fit: BoxFit.contain),
+                    child: TintedPieceImage(
+                      pieceStyle: appModel.pieceStyle,
+                      pieceName: pieceTypeToString(promotionType),
+                      isWhite: !isBlack,
+                      colorTheme: appModel.pieceColorTheme,
+                    ),
                   ),
                 ),
               ),

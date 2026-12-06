@@ -24,9 +24,9 @@ void main() {
     AdService.instance.setAdFree(true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('org.lichess/sound_effect'),
-      (MethodCall methodCall) async => null,
-    );
+          const MethodChannel('org.lichess/sound_effect'),
+          (MethodCall methodCall) async => null,
+        );
   });
 
   Future<AppModel> createAppModel({

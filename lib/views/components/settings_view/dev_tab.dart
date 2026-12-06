@@ -19,7 +19,7 @@ class DevTab extends StatefulWidget {
   final ScrollController? scrollController;
 
   const DevTab(this.appModel, {Key? key, this.scrollController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<DevTab> createState() => _DevTabState();
@@ -57,7 +57,7 @@ class _DevTabState extends State<DevTab> {
   ];
 
   static const List<({String label, IconData icon, String usage})>
-      _hapticTests = [
+  _hapticTests = [
     (
       label: 'Selection',
       icon: Icons.touch_app_rounded,
@@ -83,11 +83,7 @@ class _DevTabState extends State<DevTab> {
       icon: Icons.double_arrow_rounded,
       usage: 'Castling (kingside or queenside)',
     ),
-    (
-      label: 'Vibrate',
-      icon: Icons.waves_rounded,
-      usage: 'Checkmate',
-    ),
+    (label: 'Vibrate', icon: Icons.waves_rounded, usage: 'Checkmate'),
     (
       label: 'Warning',
       icon: Icons.priority_high_rounded,
@@ -210,8 +206,8 @@ class _DevTabState extends State<DevTab> {
                           child: Icon(
                             Icons.close_rounded,
                             size: 20,
-                            color:
-                                const Color(0xFFC3C8C2).withValues(alpha: 0.8),
+                            color: const Color(0xFFC3C8C2)
+                                .withValues(alpha: 0.8),
                           ),
                         ),
                       ],
@@ -305,9 +301,10 @@ class _DevTabState extends State<DevTab> {
       ),
       transitionBuilder: (context, anim1, anim2, child) {
         final fade = anim1.drive(CurveTween(curve: Curves.easeOut));
-        final scale = Tween<double>(begin: 0.92, end: 1.0).animate(
-          CurvedAnimation(parent: anim1, curve: Curves.easeOutBack),
-        );
+        final scale = Tween<double>(
+          begin: 0.92,
+          end: 1.0,
+        ).animate(CurvedAnimation(parent: anim1, curve: Curves.easeOutBack));
         return FadeTransition(
           opacity: fade,
           child: ScaleTransition(scale: scale, child: child),
@@ -337,25 +334,26 @@ class _DevTabState extends State<DevTab> {
     final appModel = widget.appModel;
 
     return Selector<
-        AppModel,
-        ({
-          bool inGame,
-          bool gameOver,
-          Player turn,
-          int moveCount,
-          int availableUndos,
-          bool hasSavedGame,
-          bool isAdFree,
-          bool isBoardInverted,
-          bool isPieceRotated,
-          bool isFullscreen,
-          bool playingWithAI,
-          String aiLabel,
-          int aiElo,
-          bool soundEnabled,
-          bool hapticEnabled,
-          AppTheme theme,
-        })>(
+      AppModel,
+      ({
+        bool inGame,
+        bool gameOver,
+        Player turn,
+        int moveCount,
+        int availableUndos,
+        bool hasSavedGame,
+        bool isAdFree,
+        bool isBoardInverted,
+        bool isPieceRotated,
+        bool isFullscreen,
+        bool playingWithAI,
+        String aiLabel,
+        int aiElo,
+        bool soundEnabled,
+        bool hapticEnabled,
+        AppTheme theme,
+      })
+    >(
       selector: (_, m) => (
         inGame: m.hasActiveGame,
         gameOver: m.gameOver,
@@ -528,9 +526,11 @@ class _DevTabState extends State<DevTab> {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      for (int i = 0;
-                          i < AppModelDebug.debugPuzzlePresets.length;
-                          i++) ...[
+                      for (
+                        int i = 0;
+                        i < AppModelDebug.debugPuzzlePresets.length;
+                        i++
+                      ) ...[
                         if (i > 0)
                           const Divider(
                             height: 1,
@@ -771,7 +771,10 @@ class _DevTabState extends State<DevTab> {
                           ),
                           GestureDetector(
                             onTap: () => _showHapticsInfoDialog(
-                                context, theme, appModel),
+                              context,
+                              theme,
+                              appModel,
+                            ),
                             behavior: HitTestBehavior.opaque,
                             child: Padding(
                               padding: const EdgeInsets.only(left: 8),
@@ -814,8 +817,8 @@ class _DevTabState extends State<DevTab> {
                         icon: Icons.notifications_active_rounded,
                         theme: theme,
                         onTap: () async {
-                          final sent =
-                              await appModel.debugSendTestNotificationNow();
+                          final sent = await appModel
+                              .debugSendTestNotificationNow();
                           _setStatus(
                             sent
                                 ? 'Sent test notification'
@@ -836,8 +839,8 @@ class _DevTabState extends State<DevTab> {
                         theme: theme,
                         onTap: () async {
                           await appModel.debugScheduleDailyReminder();
-                          final hour =
-                              await appModel.debugGetRecommendedReminderHour();
+                          final hour = await appModel
+                              .debugGetRecommendedReminderHour();
                           _setStatus('Scheduled daily reminder at $hour:00');
                         },
                       ),
@@ -886,7 +889,8 @@ class _DevTabState extends State<DevTab> {
                           appModel.haptic.light();
                           _confettiController.play();
                           _setStatus(
-                              'Playing ${theme.name ?? 'theme'} confetti');
+                            'Playing ${theme.name ?? 'theme'} confetti',
+                          );
                         },
                       ),
                       const Divider(

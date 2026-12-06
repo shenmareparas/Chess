@@ -190,12 +190,12 @@ class StockfishService {
         moveTime = elo <= 1000
             ? 300
             : elo <= 1400
-                ? 500
-                : elo <= 1800
-                    ? 900
-                    : elo <= 2200
-                        ? 1500
-                        : 2000;
+            ? 500
+            : elo <= 1800
+            ? 900
+            : elo <= 2200
+            ? 1500
+            : 2000;
       } else if (difficulty == 3) {
         elo = 1000;
         moveTime = 300;

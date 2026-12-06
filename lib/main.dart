@@ -39,7 +39,7 @@ void main() async {
 
   // Load essential piece images and audio in the background.
   // When done, notify listeners so the play buttons re-enable.
-  _loadAssetsAsync(prefs.pieceTheme, appModel);
+  _loadAssetsAsync(prefs.pieceStyle, appModel);
 
   // Sign in to Play Games Services silently on startup in a microtask after render
   Future.microtask(() => PlayGamesService.instance.signInSilently());
@@ -90,10 +90,13 @@ Future<void> _preloadLogoImage() async {
 
 /// Decodes essential piece images into ChessgroundImages cache and audio,
 /// then signals [appModel.imagesReady].
-Future<void> _loadAssetsAsync(String activeTheme, AppModel appModel) async {
-  for (var theme in {activeTheme, 'Classic'}) {
+Future<void> _loadAssetsAsync(String activeStyle, AppModel appModel) async {
+  for (var style in {activeStyle, 'Classic'}) {
     try {
-      await ChessgroundAdapter.preloadPieceTheme(theme);
+      await ChessgroundAdapter.preloadPieceStyle(
+        style,
+        colorTheme: appModel.pieceColorTheme,
+      );
     } catch (_) {}
     await Future.delayed(Duration.zero);
   }

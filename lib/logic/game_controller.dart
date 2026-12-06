@@ -110,10 +110,10 @@ class GameController {
     if (appModel.gameOver) return;
     final int delayMs =
         !appModel.isCustomDifficulty && appModel.aiDifficulty == 1
-            ? 400
-            : !appModel.isCustomDifficulty && appModel.aiDifficulty == 2
-                ? 450
-                : 500;
+        ? 400
+        : !appModel.isCustomDifficulty && appModel.aiDifficulty == 2
+        ? 450
+        : 500;
     await Future.delayed(Duration(milliseconds: delayMs));
     if (_isDisposed || appModel.gameOver) return;
 
@@ -158,7 +158,8 @@ class GameController {
         await Future.delayed(Duration(milliseconds: moveTime));
         if (appModel.gameOver ||
             !appModel.isAIsTurn ||
-            appModel.historyViewIndex != null) return;
+            appModel.historyViewIndex != null)
+          return;
 
         var meta = board.push(randomMove, getMeta: true);
         _moveCompletion(meta, changeTurn: !meta.promotion);
@@ -170,8 +171,9 @@ class GameController {
       }
     }
 
-    final movesStr =
-        board.moveStack.map((mso) => StockfishService.msoToUCI(mso)).join(' ');
+    final movesStr = board.moveStack
+        .map((mso) => StockfishService.msoToUCI(mso))
+        .join(' ');
     aiOperation = CancelableOperation.fromFuture(
       StockfishService.instance.getBestMove(
         movesStr,

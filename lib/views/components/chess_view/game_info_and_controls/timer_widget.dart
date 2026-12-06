@@ -39,22 +39,27 @@ class TimerWidget extends StatelessWidget {
         final isUrgent = isExpired || isLowTime;
 
         // Resolve active theme colors or warning red
-        final activeColor =
-            isUrgent ? const Color(0xFFFC5C5C) : theme.lightTile;
+        final activeColor = isUrgent
+            ? const Color(0xFFFC5C5C)
+            : theme.lightTile;
         final inactiveColor = theme.lightTile.withValues(alpha: 0.12);
-        final borderColor =
-            (isActive || isExpired) ? activeColor : inactiveColor;
+        final borderColor = (isActive || isExpired)
+            ? activeColor
+            : inactiveColor;
 
         final Color resolvedBgColor;
         if (isExpired || (isActive && isLowTime)) {
-          resolvedBgColor =
-              isAndroid ? const Color(0x50FC5C5C) : const Color(0x28FC5C5C);
+          resolvedBgColor = isAndroid
+              ? const Color(0x50FC5C5C)
+              : const Color(0x28FC5C5C);
         } else if (isActive) {
-          resolvedBgColor =
-              isAndroid ? const Color(0x70201F1F) : const Color(0x36201F1F);
+          resolvedBgColor = isAndroid
+              ? const Color(0x70201F1F)
+              : const Color(0x36201F1F);
         } else {
-          resolvedBgColor =
-              isAndroid ? const Color(0x30201F1F) : const Color(0x10201F1F);
+          resolvedBgColor = isAndroid
+              ? const Color(0x30201F1F)
+              : const Color(0x10201F1F);
         }
 
         final Color accentBarColor;
@@ -119,8 +124,8 @@ class TimerWidget extends StatelessWidget {
                                   height: 1.1,
                                   color: (isActive || isExpired)
                                       ? (isUrgent
-                                          ? const Color(0xFFFC5C5C)
-                                          : theme.uiPrimaryColor)
+                                            ? const Color(0xFFFC5C5C)
+                                            : theme.uiPrimaryColor)
                                       : theme.uiPrimaryColor.withValues(
                                           alpha: 0.68,
                                         ),
@@ -146,10 +151,10 @@ class TimerWidget extends StatelessWidget {
                             color: isExpired
                                 ? const Color(0xFFFC5C5C)
                                 : isActive
-                                    ? (isLowTime
-                                        ? const Color(0xFFFC5C5C)
-                                        : const Color(0xFFE5E2E1))
-                                    : const Color(0x8C8D928C),
+                                ? (isLowTime
+                                      ? const Color(0xFFFC5C5C)
+                                      : const Color(0xFFE5E2E1))
+                                : const Color(0x8C8D928C),
                           ),
                         ),
                       ),
@@ -206,8 +211,9 @@ class TimerWidget extends StatelessWidget {
           if (!isActive || delayVal <= 0) {
             return const SizedBox.shrink();
           }
-          final color =
-              isUrgent ? const Color(0xFFFC5C5C) : theme.uiPrimaryColor;
+          final color = isUrgent
+              ? const Color(0xFFFC5C5C)
+              : theme.uiPrimaryColor;
           return Padding(
             padding: const EdgeInsets.only(left: 5),
             child: Text(
@@ -255,10 +261,14 @@ class TimerWidget extends StatelessWidget {
     }
     if (duration.inHours > 0) {
       final hours = duration.inHours.toString();
-      final minutes =
-          duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-      final seconds =
-          duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+      final minutes = duration.inMinutes
+          .remainder(60)
+          .toString()
+          .padLeft(2, '0');
+      final seconds = duration.inSeconds
+          .remainder(60)
+          .toString()
+          .padLeft(2, '0');
       return '$hours:$minutes:$seconds';
     }
     if (duration.inSeconds < 20) {

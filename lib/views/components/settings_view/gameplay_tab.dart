@@ -13,7 +13,7 @@ class GameplayTab extends StatelessWidget {
   final ScrollController? scrollController;
 
   const GameplayTab(this.appModel, {Key? key, this.scrollController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {

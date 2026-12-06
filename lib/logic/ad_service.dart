@@ -76,18 +76,22 @@ class AdService {
         () async {
           ConsentForm.loadAndShowConsentFormIfRequired((formError) async {
             if (formError != null) {
-              debugPrint(
-                '[AdService] Consent form error: ${formError.errorCode}: ${formError.message}',
-              );
+              if (kDebugMode) {
+                debugPrint(
+                  '[AdService] Consent form error: ${formError.errorCode}: ${formError.message}',
+                );
+              }
             }
             await _initMobileAdsIfPermitted();
             if (!completer.isCompleted) completer.complete();
           });
         },
         (formError) async {
-          debugPrint(
-            '[AdService] Consent info update error: ${formError.errorCode}: ${formError.message}',
-          );
+          if (kDebugMode) {
+            debugPrint(
+              '[AdService] Consent info update error: ${formError.errorCode}: ${formError.message}',
+            );
+          }
           await _initMobileAdsIfPermitted();
           if (!completer.isCompleted) completer.complete();
         },
@@ -95,7 +99,9 @@ class AdService {
 
       await completer.future;
     } catch (e) {
-      debugPrint('[AdService] Consent/MobileAds initialization error: $e');
+      if (kDebugMode) {
+        debugPrint('[AdService] Consent/MobileAds initialization error: $e');
+      }
       if (!_isInitialized) {
         try {
           await MobileAds.instance.initialize();
@@ -111,12 +117,16 @@ class AdService {
       if (canRequest && !_isInitialized) {
         await MobileAds.instance.initialize();
         _isInitialized = true;
-        debugPrint(
-          '[AdService] MobileAds SDK initialized successfully with UMP consent.',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[AdService] MobileAds SDK initialized successfully with UMP consent.',
+          );
+        }
       }
     } catch (e) {
-      debugPrint('[AdService] Error verifying canRequestAds: $e');
+      if (kDebugMode) {
+        debugPrint('[AdService] Error verifying canRequestAds: $e');
+      }
       if (!_isInitialized) {
         await MobileAds.instance.initialize();
         _isInitialized = true;
@@ -129,9 +139,11 @@ class AdService {
     final completer = Completer<void>();
     ConsentForm.showPrivacyOptionsForm((formError) {
       if (formError != null) {
-        debugPrint(
-          '[AdService] Privacy options error: ${formError.errorCode}: ${formError.message}',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[AdService] Privacy options error: ${formError.errorCode}: ${formError.message}',
+          );
+        }
       }
       completer.complete();
     });
@@ -208,15 +220,19 @@ class AdService {
           _rewardedInterstitialAd = ad;
           _rewardedLoadedAt = DateTime.now();
           _isLoadingRewarded = false;
-          debugPrint('[AdService] Rewarded interstitial ad loaded.');
+          if (kDebugMode) {
+            debugPrint('[AdService] Rewarded interstitial ad loaded.');
+          }
         },
         onAdFailedToLoad: (error) {
           _isLoadingRewarded = false;
           _rewardedInterstitialAd = null;
           _rewardedLoadedAt = null;
-          debugPrint(
-            '[AdService] Failed to load rewarded interstitial ad: $error',
-          );
+          if (kDebugMode) {
+            debugPrint(
+              '[AdService] Failed to load rewarded interstitial ad: $error',
+            );
+          }
         },
       ),
     );
@@ -250,13 +266,19 @@ class AdService {
           _exitInterstitialAd = ad;
           _exitInterstitialLoadedAt = DateTime.now();
           _isLoadingInterstitial = false;
-          debugPrint('[AdService] Exit interstitial ad loaded.');
+          if (kDebugMode) {
+            debugPrint('[AdService] Exit interstitial ad loaded.');
+          }
         },
         onAdFailedToLoad: (error) {
           _isLoadingInterstitial = false;
           _exitInterstitialAd = null;
           _exitInterstitialLoadedAt = null;
-          debugPrint('[AdService] Failed to load exit interstitial ad: $error');
+          if (kDebugMode) {
+            debugPrint(
+              '[AdService] Failed to load exit interstitial ad: $error',
+            );
+          }
         },
       ),
     );
@@ -275,7 +297,9 @@ class AdService {
     }
 
     if (_rewardedInterstitialAd == null) {
-      debugPrint('[AdService] No rewarded ad available yet, preloading.');
+      if (kDebugMode) {
+        debugPrint('[AdService] No rewarded ad available yet, preloading.');
+      }
       _loadRewardedAd();
       onAdNotAvailable?.call();
       return;
@@ -288,7 +312,9 @@ class AdService {
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
-        debugPrint('[AdService] Rewarded ad dismissed. Preloading next.');
+        if (kDebugMode) {
+          debugPrint('[AdService] Rewarded ad dismissed. Preloading next.');
+        }
         ad.dispose();
         _loadRewardedAd();
         if (rewardEarned) {
@@ -296,9 +322,11 @@ class AdService {
         }
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
-        debugPrint(
-          '[AdService] Rewarded ad failed to show: $error. Preloading next.',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[AdService] Rewarded ad failed to show: $error. Preloading next.',
+          );
+        }
         ad.dispose();
         _loadRewardedAd();
         onRewardEarned(); // Grant reward anyway to avoid blocking user.
@@ -307,9 +335,11 @@ class AdService {
 
     ad.show(
       onUserEarnedReward: (_, reward) {
-        debugPrint(
-          '[AdService] User earned reward: ${reward.amount} ${reward.type}',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[AdService] User earned reward: ${reward.amount} ${reward.type}',
+          );
+        }
         rewardEarned = true;
       },
     );
@@ -329,9 +359,11 @@ class AdService {
     }
 
     if (_exitInterstitialAd == null) {
-      debugPrint(
-        '[AdService] Exit interstitial ad not ready. Preloading next.',
-      );
+      if (kDebugMode) {
+        debugPrint(
+          '[AdService] Exit interstitial ad not ready. Preloading next.',
+        );
+      }
       _loadExitInterstitialAd();
       onAdDismissed();
       return;
@@ -350,13 +382,19 @@ class AdService {
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
-        debugPrint('[AdService] Exit interstitial ad dismissed.');
+        if (kDebugMode) {
+          debugPrint('[AdService] Exit interstitial ad dismissed.');
+        }
         ad.dispose();
         _loadExitInterstitialAd();
         safeCallback();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
-        debugPrint('[AdService] Exit interstitial ad failed to show: $error.');
+        if (kDebugMode) {
+          debugPrint(
+            '[AdService] Exit interstitial ad failed to show: $error.',
+          );
+        }
         ad.dispose();
         _loadExitInterstitialAd();
         safeCallback();

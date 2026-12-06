@@ -2,8 +2,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../logic/timer_service.dart';
 import 'app_themes.dart';
+import 'piece_color_themes.dart';
 
-const List<String> sortedPieceThemes = [
+const List<String> sortedPieceStyles = [
   '8-Bit',
   'Angular',
   'Classic',
@@ -17,7 +18,8 @@ const List<String> sortedPieceThemes = [
 class UserPreferences {
   SharedPreferences? _prefs;
 
-  String pieceTheme = 'Classic';
+  String pieceStyle = 'Classic';
+  bool matchAppThemePieceColor = false;
   String themeName = 'Forest Mint';
   bool showMoveHistory = true;
   bool allowUndoRedo = true;
@@ -36,7 +38,11 @@ class UserPreferences {
   int timerIncrement = 0;
   String timerMode = TimerModes.increment;
 
-  List<String> get pieceThemes => sortedPieceThemes;
+  List<String> get pieceStyles => sortedPieceStyles;
+
+  PieceColorTheme get pieceColorTheme => matchAppThemePieceColor
+      ? PieceColorTheme.fromAppTheme(theme)
+      : PieceColorTheme.classic;
 
   AppTheme get theme {
     return themeList[themeIndex];
@@ -47,8 +53,8 @@ class UserPreferences {
     return idx >= 0 ? idx : 0;
   }
 
-  int get pieceThemeIndex {
-    var idx = pieceThemes.indexWhere((theme) => theme == pieceTheme);
+  int get pieceStyleIndex {
+    var idx = pieceStyles.indexWhere((style) => style == pieceStyle);
     return idx >= 0 ? idx : 0;
   }
 
@@ -58,7 +64,12 @@ class UserPreferences {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     themeName = _prefs!.getString('themeName') ?? 'Forest Mint';
-    pieceTheme = _prefs!.getString('pieceTheme') ?? 'Classic';
+    pieceStyle =
+        _prefs!.getString('pieceStyle') ??
+        _prefs!.getString('pieceTheme') ??
+        'Classic';
+    matchAppThemePieceColor =
+        _prefs!.getBool('matchAppThemePieceColor') ?? false;
     showMoveHistory = _prefs!.getBool('showMoveHistory') ?? true;
     soundEnabled = _prefs!.getBool('soundEnabled') ?? true;
     showHints = _prefs!.getBool('showHints') ?? true;
@@ -107,11 +118,18 @@ class UserPreferences {
     _prefs!.setString('themeName', themeName);
   }
 
-  Future<void> setPieceTheme(int index) async {
-    pieceTheme = pieceThemes[index];
+  Future<void> setPieceStyle(int index) async {
+    pieceStyle = pieceStyles[index];
     onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setString('pieceTheme', pieceTheme);
+    _prefs!.setString('pieceStyle', pieceStyle);
+  }
+
+  Future<void> setMatchAppThemePieceColor(bool value) async {
+    matchAppThemePieceColor = value;
+    onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    _prefs!.setBool('matchAppThemePieceColor', value);
   }
 
   Future<void> setShowMoveHistory(bool show) async {
@@ -244,7 +262,8 @@ class UserPreferences {
 
   Future<void> resetToDefaults() async {
     themeName = 'Forest Mint';
-    pieceTheme = 'Classic';
+    pieceStyle = 'Classic';
+    matchAppThemePieceColor = false;
     showMoveHistory = true;
     soundEnabled = true;
     showHints = true;
@@ -263,7 +282,8 @@ class UserPreferences {
     _prefs ??= await SharedPreferences.getInstance();
     await Future.wait([
       _prefs!.setString('themeName', themeName),
-      _prefs!.setString('pieceTheme', pieceTheme),
+      _prefs!.setString('pieceStyle', pieceStyle),
+      _prefs!.setBool('matchAppThemePieceColor', matchAppThemePieceColor),
       _prefs!.setBool('showMoveHistory', showMoveHistory),
       _prefs!.setBool('soundEnabled', soundEnabled),
       _prefs!.setBool('showHints', showHints),

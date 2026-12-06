@@ -140,8 +140,9 @@ Future<void> showCustomNumericOptionDialog({
                             child: CupertinoButton(
                               padding: EdgeInsets.zero,
                               onPressed: () {
-                                final val =
-                                    int.tryParse(controller.text.trim());
+                                final val = int.tryParse(
+                                  controller.text.trim(),
+                                );
                                 if (val == null) {
                                   setState(() {
                                     errorMessage =

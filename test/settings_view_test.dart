@@ -33,7 +33,22 @@ void main() {
 
     // Default tab: General (includes Appearance + Audio/Haptics + Reminders)
     expect(find.text('App Theme'), findsOneWidget);
-    expect(find.text('Piece Theme'), findsOneWidget);
+    expect(find.text('Piece Style'), findsOneWidget);
+    expect(find.text('Piece Color'), findsOneWidget);
+    expect(find.text('Black & White'), findsOneWidget);
+    expect(find.text('Match App Theme'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Match App Theme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Match App Theme'));
+    await tester.pumpAndSettle();
+    expect(appModel.matchAppThemePieceColor, isTrue);
+
+    await tester.scrollUntilVisible(
+      find.text('AUDIO & HAPTICS'),
+      200.0,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('AUDIO & HAPTICS'), findsOneWidget);
     expect(find.text('BOARD & MATCH'), findsNothing);
 
@@ -48,7 +63,7 @@ void main() {
     await tester.tap(find.text('General'));
     await tester.pumpAndSettle();
     expect(find.text('App Theme'), findsOneWidget);
-    expect(find.text('AUDIO & HAPTICS'), findsOneWidget);
+    expect(find.text('Piece Color'), findsOneWidget);
 
     // Switch to Dev (available in debug mode)
     await tester.tap(find.text('Dev'));

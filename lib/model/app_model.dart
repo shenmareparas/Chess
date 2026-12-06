@@ -23,6 +23,7 @@ import '../logic/stockfish_service.dart';
 import '../logic/timer_service.dart';
 import 'app_themes.dart';
 import 'game_state.dart';
+import 'piece_color_themes.dart';
 import 'player.dart';
 import 'user_preferences.dart';
 
@@ -70,7 +71,10 @@ class AppModel extends ChangeNotifier {
   String formatMove(MoveMeta meta) =>
       ChessNotationService.instance.formatMoveMeta(meta);
 
-  String get pieceTheme => prefs.pieceTheme;
+  String get pieceStyle => prefs.pieceStyle;
+  bool get matchAppThemePieceColor => prefs.matchAppThemePieceColor;
+  PieceColorTheme get pieceColorTheme => prefs.pieceColorTheme;
+  String get pieceColorThemeName => pieceColorTheme.name;
   String get themeName => prefs.themeName;
   bool get showMoveHistory => prefs.showMoveHistory;
   bool get allowUndoRedo => prefs.allowUndoRedo;
@@ -89,8 +93,8 @@ class AppModel extends ChangeNotifier {
   String get timerMode => prefs.timerMode;
   AppTheme get theme => prefs.theme;
   int get themeIndex => prefs.themeIndex;
-  int get pieceThemeIndex => prefs.pieceThemeIndex;
-  List<String> get pieceThemes => prefs.pieceThemes;
+  int get pieceStyleIndex => prefs.pieceStyleIndex;
+  List<String> get pieceStyles => prefs.pieceStyles;
 
   bool get hasRatedApp => prefs.hasRatedApp;
 
@@ -577,8 +581,9 @@ class AppModel extends ChangeNotifier {
       if (moveMetaList.isNotEmpty) {
         gameController!.latestMove = moveMetaList.last.move;
         if (gameController!.board.kingInCheck(turn)) {
-          gameController!.checkHintTile =
-              gameController!.board.kingForPlayer(turn)?.tile;
+          gameController!.checkHintTile = gameController!.board
+              .kingForPlayer(turn)
+              ?.tile;
         } else {
           gameController!.checkHintTile = null;
         }
@@ -628,8 +633,9 @@ class AppModel extends ChangeNotifier {
       if (mover != null) {
         final checkedPlayer = oppositePlayer(mover);
         if (gameController!.board.kingInCheck(checkedPlayer)) {
-          gameController!.checkHintTile =
-              gameController!.board.kingForPlayer(checkedPlayer)?.tile;
+          gameController!.checkHintTile = gameController!.board
+              .kingForPlayer(checkedPlayer)
+              ?.tile;
         } else {
           gameController!.checkHintTile = null;
         }
@@ -654,8 +660,9 @@ class AppModel extends ChangeNotifier {
     _historyAnimationTimer?.cancel();
 
     final int whiteMoveIndex = turnIndex * 2;
-    final int? blackMoveIndex =
-        (turnIndex * 2 + 1 < moveMetaList.length) ? (turnIndex * 2 + 1) : null;
+    final int? blackMoveIndex = (turnIndex * 2 + 1 < moveMetaList.length)
+        ? (turnIndex * 2 + 1)
+        : null;
 
     // 1. Instantly snap to the position before White's move (index - 1, or -1 for the very start)
     // Pass visualIndex: whiteMoveIndex so that the UI immediately highlights the selected turn tile.
@@ -940,9 +947,14 @@ class AppModel extends ChangeNotifier {
     prefs.setTheme(index);
   }
 
-  void setPieceTheme(int index) {
+  void setPieceStyle(int index) {
     haptic.light();
-    prefs.setPieceTheme(index);
+    prefs.setPieceStyle(index);
+  }
+
+  void setMatchAppThemePieceColor(bool value) {
+    haptic.light();
+    prefs.setMatchAppThemePieceColor(value);
   }
 
   void setShowMoveHistory(bool show) {
@@ -1132,8 +1144,9 @@ class AppModel extends ChangeNotifier {
     if (moveMetaList.isNotEmpty) {
       gameController!.latestMove = moveMetaList.last.move;
       if (gameController!.board.kingInCheck(turn)) {
-        gameController!.checkHintTile =
-            gameController!.board.kingForPlayer(turn)?.tile;
+        gameController!.checkHintTile = gameController!.board
+            .kingForPlayer(turn)
+            ?.tile;
       }
     }
 

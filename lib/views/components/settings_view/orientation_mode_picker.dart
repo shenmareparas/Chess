@@ -81,12 +81,15 @@ class OrientationModePicker extends StatelessWidget {
         final isDarkBg =
             ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
 
-        final cardBgColor =
-            isDarkBg ? const Color(0x4D0E0E0E) : const Color(0x14000000);
-        final cardBorderColor =
-            isDarkBg ? const Color(0x14FFFFFF) : const Color(0x1A000000);
-        final inactiveTextColor =
-            isDarkBg ? const Color(0xFFC3C8C2) : const Color(0xFF313030);
+        final cardBgColor = isDarkBg
+            ? const Color(0x4D0E0E0E)
+            : const Color(0x14000000);
+        final cardBorderColor = isDarkBg
+            ? const Color(0x14FFFFFF)
+            : const Color(0x1A000000);
+        final inactiveTextColor = isDarkBg
+            ? const Color(0xFFC3C8C2)
+            : const Color(0xFF313030);
 
         return GlassPanel(
           padding: EdgeInsets.zero,
@@ -112,8 +115,8 @@ class OrientationModePicker extends StatelessWidget {
                             inactiveTextColor: inactiveTextColor,
                             badge: _DualArrowBadge(
                               topDown: false,
-                              color: activeMode ==
-                                      TwoPlayerOrientationMode.fixed
+                              color:
+                                  activeMode == TwoPlayerOrientationMode.fixed
                                   ? primaryColor
                                   : inactiveTextColor.withValues(alpha: 0.7),
                             ),
@@ -126,7 +129,8 @@ class OrientationModePicker extends StatelessWidget {
                           child: _OrientationCard(
                             title: 'Rotate Board',
                             subtitle: 'Board spins on turn',
-                            isSelected: activeMode ==
+                            isSelected:
+                                activeMode ==
                                 TwoPlayerOrientationMode.rotateBoard,
                             primaryColor: primaryColor,
                             activeBgColor: activeBgColor,
@@ -136,7 +140,8 @@ class OrientationModePicker extends StatelessWidget {
                             badge: Icon(
                               Icons.sync_rounded,
                               size: 20,
-                              color: activeMode ==
+                              color:
+                                  activeMode ==
                                       TwoPlayerOrientationMode.rotateBoard
                                   ? primaryColor
                                   : inactiveTextColor.withValues(alpha: 0.7),
@@ -155,7 +160,8 @@ class OrientationModePicker extends StatelessWidget {
                           child: _OrientationCard(
                             title: 'Flip Pieces',
                             subtitle: 'All face active turn',
-                            isSelected: activeMode ==
+                            isSelected:
+                                activeMode ==
                                 TwoPlayerOrientationMode.flipPieces,
                             primaryColor: primaryColor,
                             activeBgColor: activeBgColor,
@@ -165,7 +171,8 @@ class OrientationModePicker extends StatelessWidget {
                             badge: Icon(
                               Icons.swap_vert_rounded,
                               size: 22,
-                              color: activeMode ==
+                              color:
+                                  activeMode ==
                                       TwoPlayerOrientationMode.flipPieces
                                   ? primaryColor
                                   : inactiveTextColor.withValues(alpha: 0.7),
@@ -180,7 +187,8 @@ class OrientationModePicker extends StatelessWidget {
                           child: _OrientationCard(
                             title: 'Flip Opponent',
                             subtitle: 'Tabletop face-to-face',
-                            isSelected: activeMode ==
+                            isSelected:
+                                activeMode ==
                                 TwoPlayerOrientationMode.flipOpponent,
                             primaryColor: primaryColor,
                             activeBgColor: activeBgColor,
@@ -189,7 +197,8 @@ class OrientationModePicker extends StatelessWidget {
                             inactiveTextColor: inactiveTextColor,
                             badge: _DualArrowBadge(
                               topDown: true,
-                              color: activeMode ==
+                              color:
+                                  activeMode ==
                                       TwoPlayerOrientationMode.flipOpponent
                                   ? primaryColor
                                   : inactiveTextColor.withValues(alpha: 0.7),
@@ -290,8 +299,9 @@ class _OrientationCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
                       color: isSelected ? primaryColor : inactiveTextColor,
                     ),
                   ),

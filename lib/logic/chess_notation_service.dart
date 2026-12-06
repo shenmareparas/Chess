@@ -50,8 +50,9 @@ class ChessNotationService {
       _prefixCache.removeRange(matchLen, _prefixCache.length);
     }
 
-    dc.Position position =
-        matchLen == 0 ? dc.Chess.initial : _prefixCache[matchLen - 1].pos;
+    dc.Position position = matchLen == 0
+        ? dc.Chess.initial
+        : _prefixCache[matchLen - 1].pos;
 
     for (int i = matchLen; i < moveStack.length; i++) {
       final mso = moveStack[i];

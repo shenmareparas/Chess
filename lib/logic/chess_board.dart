@@ -351,8 +351,9 @@ class ChessBoard {
   bool _pieceAttacksTile(ChessPiece piece, int targetTile) {
     switch (piece.type) {
       case ChessPieceType.pawn:
-        final diagonals =
-            piece.player == Player.player1 ? _pawnDiagonals1 : _pawnDiagonals2;
+        final diagonals = piece.player == Player.player1
+            ? _pawnDiagonals1
+            : _pawnDiagonals2;
         for (final d in diagonals) {
           final r = tileToRow(piece.tile) + d.up;
           final c = tileToCol(piece.tile) + d.right;
@@ -524,8 +525,9 @@ class ChessBoard {
 
   List<int> _pawnDiagonalAttacks(ChessPiece pawn) {
     List<int> moves = [];
-    var diagonals =
-        pawn.player == Player.player1 ? _pawnDiagonals1 : _pawnDiagonals2;
+    var diagonals = pawn.player == Player.player1
+        ? _pawnDiagonals1
+        : _pawnDiagonals2;
     for (var diagonal in diagonals) {
       var row = tileToRow(pawn.tile) + diagonal.up;
       var col = tileToCol(pawn.tile) + diagonal.right;

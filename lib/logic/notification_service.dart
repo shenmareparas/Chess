@@ -52,7 +52,9 @@ class NotificationService {
         final timeZoneInfo = await FlutterTimezone.getLocalTimezone();
         tz.setLocalLocation(tz.getLocation(timeZoneInfo.identifier));
       } catch (e) {
-        debugPrint('NotificationService: fallback to local/UTC: $e');
+        if (kDebugMode) {
+          debugPrint('NotificationService: fallback to local/UTC: $e');
+        }
       }
 
       const androidInitSettings = AndroidInitializationSettings(
@@ -73,7 +75,9 @@ class NotificationService {
       await _notificationsPlugin.initialize(settings: initSettings);
       _initialized = true;
     } catch (e) {
-      debugPrint('NotificationService: initialization error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: initialization error: $e');
+      }
     }
   }
 
@@ -83,20 +87,24 @@ class NotificationService {
 
     try {
       if (Platform.isAndroid) {
-        final androidImpl =
-            _notificationsPlugin.resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
+        final androidImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         final granted = await androidImpl?.areNotificationsEnabled() ?? false;
         return granted;
       } else if (Platform.isIOS || Platform.isMacOS) {
-        final darwinImpl =
-            _notificationsPlugin.resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>();
+        final darwinImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >();
         final settings = await darwinImpl?.checkPermissions();
         return settings?.isEnabled ?? false;
       }
     } catch (e) {
-      debugPrint('NotificationService: arePermissionsGranted error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: arePermissionsGranted error: $e');
+      }
     }
     return false;
   }
@@ -107,17 +115,20 @@ class NotificationService {
 
     try {
       if (Platform.isAndroid) {
-        final androidImpl =
-            _notificationsPlugin.resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
+        final androidImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         final granted =
             await androidImpl?.requestNotificationsPermission() ?? false;
         return granted;
       } else if (Platform.isIOS || Platform.isMacOS) {
-        final darwinImpl =
-            _notificationsPlugin.resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>();
-        final granted = await darwinImpl?.requestPermissions(
+        final darwinImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >();
+        final granted =
+            await darwinImpl?.requestPermissions(
               alert: true,
               badge: true,
               sound: true,
@@ -126,7 +137,9 @@ class NotificationService {
         return granted;
       }
     } catch (e) {
-      debugPrint('NotificationService: requestPermissions error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: requestPermissions error: $e');
+      }
     }
     return false;
   }
@@ -137,18 +150,22 @@ class NotificationService {
 
     try {
       if (Platform.isAndroid) {
-        final androidImpl =
-            _notificationsPlugin.resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
+        final androidImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         return await androidImpl?.openAppNotificationSettings() ?? false;
       } else if (Platform.isIOS || Platform.isMacOS) {
-        final darwinImpl =
-            _notificationsPlugin.resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>();
+        final darwinImpl = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >();
         return await darwinImpl?.openAppNotificationSettings() ?? false;
       }
     } catch (e) {
-      debugPrint('NotificationService: openNotificationSettings error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: openNotificationSettings error: $e');
+      }
     }
     return false;
   }
@@ -177,7 +194,9 @@ class NotificationService {
         await scheduleAdaptiveDailyReminder();
       }
     } catch (e) {
-      debugPrint('NotificationService: recordGamePlayTime error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: recordGamePlayTime error: $e');
+      }
     }
   }
 
@@ -262,13 +281,17 @@ class NotificationService {
         matchDateTimeComponents: DateTimeComponents.time,
       );
 
-      debugPrint(
-        'NotificationService: Scheduled daily reminder for $hour:${minute.toString().padLeft(2, '0')}',
-      );
+      if (kDebugMode) {
+        debugPrint(
+          'NotificationService: Scheduled daily reminder for $hour:${minute.toString().padLeft(2, '0')}',
+        );
+      }
     } catch (e) {
-      debugPrint(
-        'NotificationService: scheduleAdaptiveDailyReminder error: $e',
-      );
+      if (kDebugMode) {
+        debugPrint(
+          'NotificationService: scheduleAdaptiveDailyReminder error: $e',
+        );
+      }
     }
   }
 
@@ -290,7 +313,9 @@ class NotificationService {
       );
       return true;
     } catch (e) {
-      debugPrint('NotificationService: showTestNotificationNow error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: showTestNotificationNow error: $e');
+      }
       return false;
     }
   }
@@ -300,9 +325,13 @@ class NotificationService {
     if (!_initialized) await initialize();
     try {
       await _notificationsPlugin.cancel(id: _dailyNotificationId);
-      debugPrint('NotificationService: Cancelled daily reminder');
+      if (kDebugMode) {
+        debugPrint('NotificationService: Cancelled daily reminder');
+      }
     } catch (e) {
-      debugPrint('NotificationService: cancelDailyReminder error: $e');
+      if (kDebugMode) {
+        debugPrint('NotificationService: cancelDailyReminder error: $e');
+      }
     }
   }
 }

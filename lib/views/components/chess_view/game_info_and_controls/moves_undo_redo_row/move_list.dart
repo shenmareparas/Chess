@@ -124,9 +124,10 @@ class _MoveListState extends State<MoveList> {
 
           final isWhiteSelected =
               (appModel.historyViewIndex == whiteMoveIndex) ||
-                  (appModel.historyViewIndex == null &&
-                      whiteMoveIndex == totalMoves - 1);
-          final isBlackSelected = (blackMove != null) &&
+              (appModel.historyViewIndex == null &&
+                  whiteMoveIndex == totalMoves - 1);
+          final isBlackSelected =
+              (blackMove != null) &&
               ((appModel.historyViewIndex == blackMoveIndex) ||
                   (appModel.historyViewIndex == null &&
                       blackMoveIndex == totalMoves - 1));
@@ -177,8 +178,9 @@ class _MoveListState extends State<MoveList> {
                       appModel.formatMove(whiteMove),
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight:
-                            isWhiteSelected ? FontWeight.bold : FontWeight.w500,
+                        fontWeight: isWhiteSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500,
                         color: isWhiteSelected
                             ? theme.uiAccentColor
                             : const Color(0xFFE5E2E1),
@@ -195,12 +197,13 @@ class _MoveListState extends State<MoveList> {
                           : '___',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight:
-                            isBlackSelected ? FontWeight.bold : FontWeight.w500,
+                        fontWeight: isBlackSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500,
                         color: blackMove != null
                             ? (isBlackSelected
-                                ? theme.uiAccentColor
-                                : const Color(0xFFC3C8C2))
+                                  ? theme.uiAccentColor
+                                  : const Color(0xFFC3C8C2))
                             : const Color(0xFF8D928C),
                         fontStyle: blackMove != null
                             ? FontStyle.normal
@@ -270,13 +273,15 @@ class _MoveListState extends State<MoveList> {
   double _getTurnWidth(int turnIndex, List<MoveMeta> list) {
     final turnNum = turnIndex + 1;
     final whiteMove = list[turnIndex * 2];
-    final blackMove =
-        (turnIndex * 2 + 1 < list.length) ? list[turnIndex * 2 + 1] : null;
+    final blackMove = (turnIndex * 2 + 1 < list.length)
+        ? list[turnIndex * 2 + 1]
+        : null;
 
     final String turnStr = '$turnNum.';
     final String whiteStr = appModel.formatMove(whiteMove);
-    final String blackStr =
-        blackMove != null ? appModel.formatMove(blackMove) : '___';
+    final String blackStr = blackMove != null
+        ? appModel.formatMove(blackMove)
+        : '___';
 
     // Monospace character width is approximately 0.6 * fontSize (14) = 8.4 pixels.
     final double textWidth =

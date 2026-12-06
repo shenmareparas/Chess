@@ -27,9 +27,9 @@ void main() {
     AdService.instance.setAdFree(true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('org.lichess/sound_effect'),
-      (MethodCall methodCall) async => null,
-    );
+          const MethodChannel('org.lichess/sound_effect'),
+          (MethodCall methodCall) async => null,
+        );
   });
 
   for (final width in [320.0, 360.0, 375.0, 390.0, 414.0]) {

@@ -70,10 +70,10 @@ class _GlassPanelState extends State<GlassPanel> {
     // to maintain readability and contrast against background elements.
     final resolvedColor = isAndroid
         ? (widget.color != null
-            ? widget.color!.withValues(
-                alpha: (widget.color!.a * 1.8).clamp(0.0, 0.95),
-              )
-            : const Color(0xB0201F1F))
+              ? widget.color!.withValues(
+                  alpha: (widget.color!.a * 1.8).clamp(0.0, 0.95),
+                )
+              : const Color(0xB0201F1F))
         : (widget.color ?? const Color(0x28201F1F));
 
     final panelContent = Container(
