@@ -14,7 +14,10 @@ class StockfishService {
   Completer<String>? _moveCompleter;
   Completer<void>? _readyOkCompleter;
   Future<Stockfish>? _engineInitFuture;
+  Future<void>? _inFlightSearch;
   bool _isDisposed = false;
+
+  static final RegExp _uciMoveRegex = RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$');
 
   bool get isReady =>
       _engine != null && _engine!.state.value == StockfishState.ready;
@@ -142,6 +145,51 @@ class StockfishService {
     int? customElo,
     List<String>? searchMoves,
   }) async {
+    // Serialize searches so concurrent calls (e.g. rapid undo + move) never
+    // interleave stdin commands or overwrite _moveCompleter/_readyOkCompleter.
+    if (_inFlightSearch != null) {
+      stop();
+      try {
+        await _inFlightSearch;
+      } catch (_) {}
+    }
+
+    final completer = Completer<void>();
+    _inFlightSearch = completer.future;
+    try {
+      return await _getBestMoveInternal(
+        movesString,
+        difficulty,
+        customElo: customElo,
+        searchMoves: searchMoves,
+      );
+    } finally {
+      _inFlightSearch = null;
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    }
+  }
+
+  Future<Move> _getBestMoveInternal(
+    String movesString,
+    int difficulty, {
+    int? customElo,
+    List<String>? searchMoves,
+  }) async {
+    final trimmedMoves = movesString.trim();
+    if (trimmedMoves.isNotEmpty) {
+      final tokens = trimmedMoves.split(RegExp(r'\s+'));
+      for (final token in tokens) {
+        if (!_uciMoveRegex.hasMatch(token)) {
+          if (kDebugMode) {
+            debugPrint('[Stockfish] Invalid UCI move token: "$token"');
+          }
+          return Move(0, 0);
+        }
+      }
+    }
+
     Stockfish engine;
     try {
       engine = await _ensureEngine();
@@ -190,12 +238,12 @@ class StockfishService {
         moveTime = elo <= 1000
             ? 300
             : elo <= 1400
-            ? 500
-            : elo <= 1800
-            ? 900
-            : elo <= 2200
-            ? 1500
-            : 2000;
+                ? 500
+                : elo <= 1800
+                    ? 900
+                    : elo <= 2200
+                        ? 1500
+                        : 2000;
       } else if (difficulty == 3) {
         elo = 1000;
         moveTime = 300;
@@ -221,14 +269,14 @@ class StockfishService {
       engine.stdin = 'setoption name UCI_Elo value $elo';
     }
 
-    if (movesString.trim().isEmpty) {
+    if (trimmedMoves.isEmpty) {
       if (kDebugMode) debugPrint("[Stockfish stdin] position startpos");
       engine.stdin = 'position startpos';
     } else {
       if (kDebugMode) {
-        debugPrint("[Stockfish stdin] position startpos moves $movesString");
+        debugPrint("[Stockfish stdin] position startpos moves $trimmedMoves");
       }
-      engine.stdin = 'position startpos moves $movesString';
+      engine.stdin = 'position startpos moves $trimmedMoves';
     }
 
     final searchMovesSuffix = (searchMoves != null && searchMoves.isNotEmpty)
@@ -333,7 +381,7 @@ class StockfishService {
     String toStr = '${String.fromCharCode(97 + toFile)}$toRank';
 
     String promo = '';
-    if (mso.promotion && mso.promotionType != null) {
+    if (mso.promotion) {
       switch (mso.promotionType) {
         case ChessPieceType.queen:
           promo = 'q';
@@ -348,6 +396,7 @@ class StockfishService {
           promo = 'n';
           break;
         default:
+          promo = 'q';
           break;
       }
     }
