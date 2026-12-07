@@ -12,6 +12,9 @@ extension AppModelDebug on AppModel {
     if (!kDebugMode) return;
     await prefs.setIsAdFree(value);
     AdService.instance.setAdFree(value);
+    if (value) {
+      InAppPurchaseService.instance.debugMarkPurchaseSuccess();
+    }
     update();
   }
 
@@ -90,9 +93,8 @@ extension AppModelDebug on AppModel {
   }
 
   static const List<
-    ({String id, String title, String subtitle, List<String> moves})
-  >
-  debugPuzzlePresets = [
+          ({String id, String title, String subtitle, List<String> moves})>
+      debugPuzzlePresets = [
     (
       id: 'opera_game',
       title: 'Opera Game (Morphy)',
@@ -344,9 +346,8 @@ extension AppModelDebug on AppModel {
     if (moveMetaList.isNotEmpty) {
       gameController!.latestMove = moveMetaList.last.move;
       if (gameController!.board.kingInCheck(turn)) {
-        gameController!.checkHintTile = gameController!.board
-            .kingForPlayer(turn)
-            ?.tile;
+        gameController!.checkHintTile =
+            gameController!.board.kingForPlayer(turn)?.tile;
       }
     }
 

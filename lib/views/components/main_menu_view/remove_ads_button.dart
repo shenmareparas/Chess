@@ -156,8 +156,8 @@ class RemoveAdsButton extends StatelessWidget {
                               if (!success &&
                                   !appModel.isAdFree &&
                                   context.mounted) {
-                                final errorMsg = appModel
-                                    .consumePurchaseError();
+                                final errorMsg =
+                                    appModel.consumePurchaseError();
                                 _showToast(
                                   context,
                                   errorMsg ??
@@ -203,6 +203,112 @@ class RemoveAdsButton extends StatelessWidget {
     );
   }
 
+  void _showPurchaseSuccessDialog(BuildContext context) {
+    final theme = appModel.theme;
+
+    showGeneralDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierDismissible: true,
+      barrierLabel: '',
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (dialogContext, anim1, anim2) {
+        return Center(
+          child: Material(
+            color: Colors.transparent,
+            child: GlassPanel(
+              borderRadius: 24,
+              padding: const EdgeInsets.all(22),
+              color: const Color(0x80201F1F),
+              animation: anim1,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.lightTile.withValues(alpha: 0.2),
+                        border: Border.all(
+                          color: theme.lightTile.withValues(alpha: 0.5),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.workspace_premium_rounded,
+                        color: theme.uiPrimaryColor,
+                        size: 32,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Unlimited Undos Unlocked!',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFE5E2E1),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'All ads are permanently removed and unlimited undos are now active.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFFC3C8C2),
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () {
+                          appModel.haptic.light();
+                          Navigator.of(dialogContext).pop();
+                        },
+                        child: Container(
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: theme.lightTile,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            "Let's Play",
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: theme.onLightTileColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, anim1, anim2, child) {
+        return ScaleTransition(
+          scale: anim1.drive(CurveTween(curve: Curves.easeOutBack)),
+          child: FadeTransition(
+            opacity: anim1.drive(CurveTween(curve: Curves.easeOut)),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Selector<AppModel, (bool, bool, String, AppTheme)>(
@@ -226,15 +332,22 @@ class RemoveAdsButton extends StatelessWidget {
         }
 
         if (isAdFree) {
+          if (appModel.consumePurchaseSuccess()) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                appModel.haptic.vibrate();
+                _showPurchaseSuccessDialog(context);
+              }
+            });
+          }
           return const SizedBox.shrink();
         }
 
         final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
         final isDarkBg =
             ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
-        final defaultColor = isDarkBg
-            ? const Color(0xFFC3C8C2)
-            : const Color(0xFF313030);
+        final defaultColor =
+            isDarkBg ? const Color(0xFFC3C8C2) : const Color(0xFF313030);
 
         return Tooltip(
           message: 'Unlimited Undos Pack',

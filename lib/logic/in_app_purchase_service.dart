@@ -32,12 +32,26 @@ class InAppPurchaseService {
   bool get isPurchasePending => _isPurchasePending;
 
   String? _lastPurchaseError;
+  bool _justPurchasedAdFree = false;
 
   /// Returns and clears the most recent purchase error message, if any.
   String? consumePurchaseError() {
     final error = _lastPurchaseError;
     _lastPurchaseError = null;
     return error;
+  }
+
+  /// Returns and clears whether the Remove Ads pack was just unlocked.
+  bool consumePurchaseSuccess() {
+    final success = _justPurchasedAdFree;
+    _justPurchasedAdFree = false;
+    return success;
+  }
+
+  /// Debug-only helper to simulate a fresh Remove Ads purchase.
+  void debugMarkPurchaseSuccess() {
+    if (!kDebugMode) return;
+    _justPurchasedAdFree = true;
   }
 
   /// Notifier to let listeners (e.g. Settings UI) update when products/statuses change.
@@ -232,10 +246,14 @@ class InAppPurchaseService {
   }
 
   Future<void> _unlockAdFree() async {
+    final wasAdFree = _prefs?.isAdFree ?? false;
     if (_prefs != null) {
       await _prefs!.setIsAdFree(true);
     }
     AdService.instance.setAdFree(true);
+    if (!wasAdFree) {
+      _justPurchasedAdFree = true;
+    }
   }
 
   void dispose() {
