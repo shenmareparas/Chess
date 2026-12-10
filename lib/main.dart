@@ -129,6 +129,14 @@ class _ChessState extends State<Chess> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      InAppPurchaseService.instance.syncOnAppResume();
+    }
+  }
+
+  @override
   void didChangeMetrics() {
     super.didChangeMetrics();
     _updateOrientation();

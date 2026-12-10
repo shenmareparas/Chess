@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
+import '../shared/app_toast.dart';
 import '../shared/bottom_padding.dart';
 import '../shared/glass_panel.dart';
 import 'app_theme_picker.dart';
@@ -18,6 +19,22 @@ class GeneralTab extends StatelessWidget {
 
   const GeneralTab(this.appModel, {Key? key, this.scrollController})
     : super(key: key);
+
+  void _showToast(
+    BuildContext context,
+    AppTheme theme,
+    String message, {
+    IconData icon = Icons.info_outline_rounded,
+    bool isError = false,
+  }) {
+    showAppToast(
+      context,
+      theme: theme,
+      message: message,
+      icon: icon,
+      isError: isError,
+    );
+  }
 
   void _showPermissionDialog(BuildContext context) {
     showGeneralDialog(
@@ -131,12 +148,13 @@ class GeneralTab extends StatelessWidget {
     const dividerColor = Color(0x1A424843);
     final platform = Theme.of(context).platform;
 
-    return Selector<AppModel, (bool, bool, bool, bool, AppTheme)>(
+    return Selector<AppModel, (bool, bool, bool, bool, bool, AppTheme)>(
       selector: (_, m) => (
         m.soundEnabled,
         m.hapticEnabled,
         m.dailyPracticeNotification,
         m.isAdFree,
+        m.isPurchasePending,
         m.theme,
       ),
       builder: (context, data, _) {
@@ -145,8 +163,49 @@ class GeneralTab extends StatelessWidget {
           hapticEnabled,
           dailyPracticeNotification,
           isAdFree,
+          isPurchasePending,
           theme,
         ) = data;
+
+        final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+        if (isCurrentRoute) {
+          final pendingError = appModel.consumePurchaseError();
+          if (pendingError != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                _showToast(
+                  context,
+                  theme,
+                  pendingError,
+                  icon: Icons.error_outline_rounded,
+                  isError: true,
+                );
+              }
+            });
+          } else if (appModel.consumePurchaseSuccess()) {
+            final info = appModel.consumePurchaseInfo();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                appModel.haptic.vibrate();
+                _showToast(
+                  context,
+                  theme,
+                  info ?? 'Unlimited Undos Pack restored!',
+                  icon: Icons.workspace_premium_rounded,
+                );
+              }
+            });
+          } else {
+            final pendingInfo = appModel.consumePurchaseInfo();
+            if (pendingInfo != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  _showToast(context, theme, pendingInfo);
+                }
+              });
+            }
+          }
+        }
 
         return ListView(
           controller: scrollController,
@@ -249,7 +308,23 @@ class GeneralTab extends StatelessWidget {
                       onTap: appModel.showAchievements,
                     ),
                   ],
-                  if (!isAdFree)
+                  if (!isAdFree) ...[
+                    const Divider(height: 1, color: dividerColor, thickness: 1),
+                    SettingsTile(
+                      label: isPurchasePending
+                          ? 'Restoring Purchases...'
+                          : 'Restore Purchases',
+                      icon: Icons.restore_rounded,
+                      subtitle:
+                          'Recover a previous Unlimited Undos Pack purchase',
+                      theme: theme,
+                      onTap: isPurchasePending
+                          ? () {}
+                          : () {
+                              appModel.haptic.light();
+                              appModel.restorePurchases();
+                            },
+                    ),
                     FutureBuilder<bool>(
                       future: appModel.isPrivacyOptionsRequired(),
                       builder: (context, snapshot) {
@@ -276,6 +351,7 @@ class GeneralTab extends StatelessWidget {
                         return const SizedBox.shrink();
                       },
                     ),
+                  ],
                 ],
               ),
             ),

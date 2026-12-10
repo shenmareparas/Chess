@@ -61,7 +61,11 @@ class GameController {
       normalizedToTile,
       promotionType: promotionType ?? ChessPieceType.promotion,
     );
-    final meta = board.push(move, getMeta: true);
+    final meta = board.push(
+      move,
+      getMeta: true,
+      promotionType: promotionType ?? ChessPieceType.promotion,
+    );
 
     if (meta.promotion && promotionType != null) {
       PlayGamesService.instance.onPawnPromotion();
@@ -147,9 +151,9 @@ class GameController {
         final movingPiece = board.tiles[randomMove.from];
         if (movingPiece != null && movingPiece.type == ChessPieceType.pawn) {
           if ((movingPiece.player == Player.player1 &&
-                  randomMove.to ~/ 8 == 7) ||
+                  randomMove.to ~/ 8 == 0) ||
               (movingPiece.player == Player.player2 &&
-                  randomMove.to ~/ 8 == 0)) {
+                  randomMove.to ~/ 8 == 7)) {
             randomMove.promotionType = ChessPieceType.queen;
           }
         }
@@ -161,7 +165,11 @@ class GameController {
             appModel.historyViewIndex != null)
           return;
 
-        var meta = board.push(randomMove, getMeta: true);
+        var meta = board.push(
+          randomMove,
+          getMeta: true,
+          promotionType: randomMove.promotionType,
+        );
         _moveCompletion(meta, changeTurn: !meta.promotion);
         if (meta.promotion) {
           appModel.moveMetaList.last.promotionType = randomMove.promotionType;
@@ -188,7 +196,11 @@ class GameController {
           appModel.gameOver) {
         appModel.endGame();
       } else {
-        var meta = board.push(move, getMeta: true);
+        var meta = board.push(
+          move,
+          getMeta: true,
+          promotionType: move.promotionType,
+        );
         _moveCompletion(meta, changeTurn: !meta.promotion);
         if (meta.promotion) {
           appModel.moveMetaList.last.promotionType = move.promotionType;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/foundation.dart';
 import 'package:multistockfish/multistockfish.dart';
 
@@ -171,6 +172,32 @@ class StockfishService {
     }
   }
 
+  /// Validates that every token in [movesString] matches UCI format and forms
+  /// a legal move sequence from the standard starting position so native
+  /// Stockfish `UCIEngine::position` never triggers `terminate_on_critical_error`.
+  static bool isLegalMoveSequence(String movesString) {
+    final trimmed = movesString.trim();
+    if (trimmed.isEmpty) return true;
+
+    dc.Position pos = dc.Chess.initial;
+    for (final token in trimmed.split(RegExp(r'\s+'))) {
+      if (!_uciMoveRegex.hasMatch(token)) return false;
+      try {
+        final parsed = dc.NormalMove.fromUci(token);
+        if (pos.isLegal(parsed)) {
+          pos = pos.play(parsed);
+        } else {
+          final normalized = pos.normalizeMove(parsed);
+          if (!pos.isLegal(normalized)) return false;
+          pos = pos.play(normalized);
+        }
+      } catch (_) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   Future<Move> _getBestMoveInternal(
     String movesString,
     int difficulty, {
@@ -178,16 +205,11 @@ class StockfishService {
     List<String>? searchMoves,
   }) async {
     final trimmedMoves = movesString.trim();
-    if (trimmedMoves.isNotEmpty) {
-      final tokens = trimmedMoves.split(RegExp(r'\s+'));
-      for (final token in tokens) {
-        if (!_uciMoveRegex.hasMatch(token)) {
-          if (kDebugMode) {
-            debugPrint('[Stockfish] Invalid UCI move token: "$token"');
-          }
-          return Move(0, 0);
-        }
+    if (!isLegalMoveSequence(trimmedMoves)) {
+      if (kDebugMode) {
+        debugPrint('[Stockfish] Illegal UCI move sequence: "$trimmedMoves"');
       }
+      return Move(0, 0);
     }
 
     Stockfish engine;
@@ -238,12 +260,12 @@ class StockfishService {
         moveTime = elo <= 1000
             ? 300
             : elo <= 1400
-                ? 500
-                : elo <= 1800
-                    ? 900
-                    : elo <= 2200
-                        ? 1500
-                        : 2000;
+            ? 500
+            : elo <= 1800
+            ? 900
+            : elo <= 2200
+            ? 1500
+            : 2000;
       } else if (difficulty == 3) {
         elo = 1000;
         moveTime = 300;

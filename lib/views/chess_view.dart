@@ -82,9 +82,10 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     // ── Promotion dialog ──────────────────────────────────────────────────
     if (appModel.promotionRequested) {
       appModel.promotionRequested = false;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _showPromotionDialog(appModel),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showPromotionDialog(appModel);
+      });
     }
 
     // ── Confetti ──────────────────────────────────────────────────────────
@@ -226,102 +227,112 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                             alignment: isFullscreen
                                 ? Alignment.topCenter
                                 : Alignment.center,
-                            child: Selector<AppModel,
-                                (bool, bool, AppTheme, bool, bool, bool, bool)>(
-                              selector: (_, m) => (
-                                m.showCapturedPieces,
-                                m.isBoardInverted,
-                                m.theme,
-                                m.showNotation,
-                                m.sideCapturedPieces && isFullscreen,
-                                m.flipSideCapturedPieces,
-                                m.enableRotationAnimation,
-                              ),
-                              builder: (_, boardData, ___) {
-                                final showCapturedPieces = boardData.$1;
-                                final isSideCaptured = boardData.$5;
-                                final isFlipped = boardData.$6;
-                                final topPlayer = appModel.isBoardInverted
-                                    ? Player.player1
-                                    : Player.player2;
-                                final bottomPlayer = appModel.isBoardInverted
-                                    ? Player.player2
-                                    : Player.player1;
-
-                                final leftSidePlayer =
-                                    isFlipped ? topPlayer : bottomPlayer;
-                                final rightSidePlayer =
-                                    isFlipped ? bottomPlayer : topPlayer;
-
-                                return AnimatedPadding(
-                                  duration: const Duration(
-                                    milliseconds: 250,
+                            child:
+                                Selector<
+                                  AppModel,
+                                  (bool, bool, AppTheme, bool, bool, bool, bool)
+                                >(
+                                  selector: (_, m) => (
+                                    m.showCapturedPieces,
+                                    m.isBoardInverted,
+                                    m.theme,
+                                    m.showNotation,
+                                    m.sideCapturedPieces && isFullscreen,
+                                    m.flipSideCapturedPieces,
+                                    m.enableRotationAnimation,
                                   ),
-                                  curve: Curves.easeOut,
-                                  padding: EdgeInsets.only(
-                                    top: isFullscreen ? 8.0 : 0.0,
-                                  ),
-                                  child: ChessBoardWidget(
-                                    key: ValueKey(appModel.gameSessionKey),
-                                    appModel,
-                                    topWidget:
-                                        showCapturedPieces && !isSideCaptured
+                                  builder: (_, boardData, ___) {
+                                    final showCapturedPieces = boardData.$1;
+                                    final isSideCaptured = boardData.$5;
+                                    final isFlipped = boardData.$6;
+                                    final topPlayer = appModel.isBoardInverted
+                                        ? Player.player1
+                                        : Player.player2;
+                                    final bottomPlayer =
+                                        appModel.isBoardInverted
+                                        ? Player.player2
+                                        : Player.player1;
+
+                                    final leftSidePlayer = isFlipped
+                                        ? topPlayer
+                                        : bottomPlayer;
+                                    final rightSidePlayer = isFlipped
+                                        ? bottomPlayer
+                                        : topPlayer;
+
+                                    return AnimatedPadding(
+                                      duration: const Duration(
+                                        milliseconds: 250,
+                                      ),
+                                      curve: Curves.easeOut,
+                                      padding: EdgeInsets.only(
+                                        top: isFullscreen ? 8.0 : 0.0,
+                                      ),
+                                      child: ChessBoardWidget(
+                                        key: ValueKey(appModel.gameSessionKey),
+                                        appModel,
+                                        topWidget:
+                                            showCapturedPieces &&
+                                                !isSideCaptured
                                             ? _buildCapturedPiecesWidget(
                                                 player: bottomPlayer,
                                                 isVertical: false,
                                                 isTop: true,
                                               )
                                             : null,
-                                    bottomWidget:
-                                        showCapturedPieces && !isSideCaptured
+                                        bottomWidget:
+                                            showCapturedPieces &&
+                                                !isSideCaptured
                                             ? _buildCapturedPiecesWidget(
                                                 player: topPlayer,
                                                 isVertical: false,
                                                 isBottom: true,
                                               )
                                             : null,
-                                    leftWidget: showCapturedPieces &&
-                                            isSideCaptured
-                                        ? AnimatedSwitcher(
-                                            duration: const Duration(
-                                              milliseconds: 250,
-                                            ),
-                                            switchInCurve: Curves.easeOut,
-                                            switchOutCurve: Curves.easeOut,
-                                            child: KeyedSubtree(
-                                              key: ValueKey(
-                                                'left_${leftSidePlayer.name}',
-                                              ),
-                                              child: _buildCapturedPiecesWidget(
-                                                player: leftSidePlayer,
-                                                isVertical: true,
-                                              ),
-                                            ),
-                                          )
-                                        : null,
-                                    rightWidget: showCapturedPieces &&
-                                            isSideCaptured
-                                        ? AnimatedSwitcher(
-                                            duration: const Duration(
-                                              milliseconds: 250,
-                                            ),
-                                            switchInCurve: Curves.easeOut,
-                                            switchOutCurve: Curves.easeOut,
-                                            child: KeyedSubtree(
-                                              key: ValueKey(
-                                                'right_${rightSidePlayer.name}',
-                                              ),
-                                              child: _buildCapturedPiecesWidget(
-                                                player: rightSidePlayer,
-                                                isVertical: true,
-                                              ),
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                );
-                              },
-                            ),
+                                        leftWidget:
+                                            showCapturedPieces && isSideCaptured
+                                            ? AnimatedSwitcher(
+                                                duration: const Duration(
+                                                  milliseconds: 250,
+                                                ),
+                                                switchInCurve: Curves.easeOut,
+                                                switchOutCurve: Curves.easeOut,
+                                                child: KeyedSubtree(
+                                                  key: ValueKey(
+                                                    'left_${leftSidePlayer.name}',
+                                                  ),
+                                                  child:
+                                                      _buildCapturedPiecesWidget(
+                                                        player: leftSidePlayer,
+                                                        isVertical: true,
+                                                      ),
+                                                ),
+                                              )
+                                            : null,
+                                        rightWidget:
+                                            showCapturedPieces && isSideCaptured
+                                            ? AnimatedSwitcher(
+                                                duration: const Duration(
+                                                  milliseconds: 250,
+                                                ),
+                                                switchInCurve: Curves.easeOut,
+                                                switchOutCurve: Curves.easeOut,
+                                                child: KeyedSubtree(
+                                                  key: ValueKey(
+                                                    'right_${rightSidePlayer.name}',
+                                                  ),
+                                                  child:
+                                                      _buildCapturedPiecesWidget(
+                                                        player: rightSidePlayer,
+                                                        isVertical: true,
+                                                      ),
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                    );
+                                  },
+                                ),
                           ),
                         ),
                         Padding(
@@ -685,8 +696,9 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
       tooltip: sideCaptured
           ? 'Move captured pieces to top/bottom'
           : 'Move captured pieces to sides',
-      icon:
-          sideCaptured ? Icons.table_rows_rounded : Icons.view_sidebar_rounded,
+      icon: sideCaptured
+          ? Icons.table_rows_rounded
+          : Icons.view_sidebar_rounded,
       onPressed: () => appModel.toggleSideCapturedPieces(),
     );
   }

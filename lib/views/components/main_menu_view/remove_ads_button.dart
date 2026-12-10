@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
+import '../shared/app_toast.dart';
 import '../shared/glass_panel.dart';
 
 /// Top-left button on MainMenuView that triggers the Remove Ads purchase flow.
@@ -20,41 +20,12 @@ class RemoveAdsButton extends StatelessWidget {
     IconData icon = Icons.info_outline_rounded,
     bool isError = false,
   }) {
-    final theme = appModel.theme;
-    final fToast = FToast()..init(context);
-    fToast.removeCustomToast();
-    fToast.showToast(
-      gravity: ToastGravity.BOTTOM,
-      toastDuration: const Duration(milliseconds: 3000),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 320),
-        child: GlassPanel(
-          borderRadius: 16,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: isError ? const Color(0xCC3A1B1B) : const Color(0x90201F1F),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                color: isError ? const Color(0xFFFC5C5C) : theme.uiPrimaryColor,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFE5E2E1),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    showAppToast(
+      context,
+      theme: appModel.theme,
+      message: message,
+      icon: icon,
+      isError: isError,
     );
   }
 
@@ -149,23 +120,10 @@ class RemoveAdsButton extends StatelessWidget {
                         Expanded(
                           child: CupertinoButton(
                             padding: EdgeInsets.zero,
-                            onPressed: () async {
+                            onPressed: () {
                               Navigator.pop(dialogContext);
                               appModel.haptic.light();
-                              final success = await appModel.buyRemoveAds();
-                              if (!success &&
-                                  !appModel.isAdFree &&
-                                  context.mounted) {
-                                final errorMsg =
-                                    appModel.consumePurchaseError();
-                                _showToast(
-                                  context,
-                                  errorMsg ??
-                                      'Purchase unavailable or canceled.',
-                                  icon: Icons.error_outline_rounded,
-                                  isError: true,
-                                );
-                              }
+                              appModel.buyRemoveAds();
                             },
                             child: Container(
                               height: 46,
@@ -176,6 +134,162 @@ class RemoveAdsButton extends StatelessWidget {
                               ),
                               child: Text(
                                 priceLabel,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.onLightTileColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                        appModel.haptic.light();
+                        appModel.restorePurchases();
+                      },
+                      child: Text(
+                        'Restore Purchase',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFFC3C8C2).withValues(alpha: 0.8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, anim1, anim2, child) {
+        return FadeTransition(
+          opacity: anim1.drive(CurveTween(curve: Curves.easeOut)),
+          child: child,
+        );
+      },
+    );
+  }
+
+  void _showPendingDialog(BuildContext context, String priceLabel) {
+    final theme = appModel.theme;
+
+    showGeneralDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierDismissible: true,
+      barrierLabel: '',
+      transitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (dialogContext, anim1, anim2) {
+        return Center(
+          child: Material(
+            color: Colors.transparent,
+            child: GlassPanel(
+              borderRadius: 24,
+              padding: const EdgeInsets.all(20),
+              color: const Color(0x80201F1F),
+              animation: anim1,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.lightTile.withValues(alpha: 0.15),
+                      ),
+                      child: Icon(
+                        Icons.hourglass_top_rounded,
+                        color: theme.uiPrimaryColor,
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Purchase Pending',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFE5E2E1),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Waiting for payment confirmation from the store. If you already completed payment or want to try another method, check status or retry.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFFC3C8C2),
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                              appModel.haptic.light();
+                              appModel.clearPendingPurchase();
+                              _showPurchaseDialog(context, priceLabel);
+                            },
+                            child: Container(
+                              height: 46,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.1),
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Text(
+                                'Retry',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFC3C8C2),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                              appModel.haptic.light();
+                              appModel.restorePurchases();
+                            },
+                            child: Container(
+                              height: 46,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: theme.lightTile,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                'Check Status',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
@@ -317,22 +431,36 @@ class RemoveAdsButton extends StatelessWidget {
       builder: (context, data, _) {
         final (isAdFree, isPending, priceLabel, theme) = data;
 
-        final pendingError = appModel.consumePurchaseError();
-        if (pendingError != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) {
-              _showToast(
-                context,
-                pendingError,
-                icon: Icons.error_outline_rounded,
-                isError: true,
-              );
+        final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+
+        if (isCurrentRoute) {
+          final pendingError = appModel.consumePurchaseError();
+          if (pendingError != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                _showToast(
+                  context,
+                  pendingError,
+                  icon: Icons.error_outline_rounded,
+                  isError: true,
+                );
+              }
+            });
+          } else if (!isAdFree) {
+            final pendingInfo = appModel.consumePurchaseInfo();
+            if (pendingInfo != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  _showToast(context, pendingInfo);
+                }
+              });
             }
-          });
+          }
         }
 
         if (isAdFree) {
-          if (appModel.consumePurchaseSuccess()) {
+          if (isCurrentRoute && appModel.consumePurchaseSuccess()) {
+            appModel.consumePurchaseInfo();
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted) {
                 appModel.haptic.vibrate();
@@ -346,19 +474,22 @@ class RemoveAdsButton extends StatelessWidget {
         final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
         final isDarkBg =
             ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
-        final defaultColor =
-            isDarkBg ? const Color(0xFFC3C8C2) : const Color(0xFF313030);
+        final defaultColor = isDarkBg
+            ? const Color(0xFFC3C8C2)
+            : const Color(0xFF313030);
 
         return Tooltip(
-          message: 'Unlimited Undos Pack',
+          message: isPending ? 'Purchase Pending' : 'Unlimited Undos Pack',
           child: CupertinoButton(
             padding: EdgeInsets.zero,
-            onPressed: isPending
-                ? null
-                : () {
-                    appModel.haptic.light();
-                    _showPurchaseDialog(context, priceLabel);
-                  },
+            onPressed: () {
+              appModel.haptic.light();
+              if (isPending) {
+                _showPendingDialog(context, priceLabel);
+              } else {
+                _showPurchaseDialog(context, priceLabel);
+              }
+            },
             child: isPending
                 ? SizedBox(
                     width: 20,

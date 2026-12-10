@@ -485,6 +485,9 @@ class AppModel extends ChangeNotifier {
   String? consumePurchaseError() =>
       InAppPurchaseService.instance.consumePurchaseError();
 
+  String? consumePurchaseInfo() =>
+      InAppPurchaseService.instance.consumePurchaseInfo();
+
   bool consumePurchaseSuccess() =>
       InAppPurchaseService.instance.consumePurchaseSuccess();
 
@@ -492,6 +495,12 @@ class AppModel extends ChangeNotifier {
       InAppPurchaseService.instance.removeAdsProduct?.price ?? 'Buy';
 
   Future<bool> buyRemoveAds() => InAppPurchaseService.instance.buyRemoveAds();
+
+  Future<void> restorePurchases() =>
+      InAppPurchaseService.instance.restorePurchases();
+
+  void clearPendingPurchase() =>
+      InAppPurchaseService.instance.clearPendingState();
 
   void showExitInterstitialAd({required VoidCallback onAdDismissed}) {
     AdService.instance.showExitInterstitialAd(onAdDismissed: onAdDismissed);
@@ -584,8 +593,9 @@ class AppModel extends ChangeNotifier {
       if (moveMetaList.isNotEmpty) {
         gameController!.latestMove = moveMetaList.last.move;
         if (gameController!.board.kingInCheck(turn)) {
-          gameController!.checkHintTile =
-              gameController!.board.kingForPlayer(turn)?.tile;
+          gameController!.checkHintTile = gameController!.board
+              .kingForPlayer(turn)
+              ?.tile;
         } else {
           gameController!.checkHintTile = null;
         }
@@ -635,8 +645,9 @@ class AppModel extends ChangeNotifier {
       if (mover != null) {
         final checkedPlayer = oppositePlayer(mover);
         if (gameController!.board.kingInCheck(checkedPlayer)) {
-          gameController!.checkHintTile =
-              gameController!.board.kingForPlayer(checkedPlayer)?.tile;
+          gameController!.checkHintTile = gameController!.board
+              .kingForPlayer(checkedPlayer)
+              ?.tile;
         } else {
           gameController!.checkHintTile = null;
         }
@@ -661,8 +672,9 @@ class AppModel extends ChangeNotifier {
     _historyAnimationTimer?.cancel();
 
     final int whiteMoveIndex = turnIndex * 2;
-    final int? blackMoveIndex =
-        (turnIndex * 2 + 1 < moveMetaList.length) ? (turnIndex * 2 + 1) : null;
+    final int? blackMoveIndex = (turnIndex * 2 + 1 < moveMetaList.length)
+        ? (turnIndex * 2 + 1)
+        : null;
 
     // 1. Instantly snap to the position before White's move (index - 1, or -1 for the very start)
     // Pass visualIndex: whiteMoveIndex so that the UI immediately highlights the selected turn tile.
@@ -1144,8 +1156,9 @@ class AppModel extends ChangeNotifier {
     if (moveMetaList.isNotEmpty) {
       gameController!.latestMove = moveMetaList.last.move;
       if (gameController!.board.kingInCheck(turn)) {
-        gameController!.checkHintTile =
-            gameController!.board.kingForPlayer(turn)?.tile;
+        gameController!.checkHintTile = gameController!.board
+            .kingForPlayer(turn)
+            ?.tile;
       }
     }
 

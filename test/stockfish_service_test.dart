@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../lib/logic/chess_board.dart';
 import '../lib/logic/chess_piece.dart';
 import '../lib/logic/move_calculation/move_classes/move.dart';
 import '../lib/logic/move_calculation/move_classes/move_stack_object.dart';
@@ -62,6 +63,52 @@ void main() {
       'StockfishService.instance dispose does not throw when idle',
       () async {
         await expectLater(StockfishService.instance.dispose(), completes);
+      },
+    );
+
+    test(
+      'isLegalMoveSequence accepts valid promotion and rejects illegal moves',
+      () {
+        // Quick promotion line: 1. a4 b5 2. axb5 a6 3. bxa6 Nc6 4. a7 Rb8 5. axb8=N
+        expect(
+          StockfishService.isLegalMoveSequence(
+            'a2a4 b7b5 a4b5 a7a6 b5a6 b8c6 a6a7 a8b8 a7b8n',
+          ),
+          isTrue,
+        );
+        expect(StockfishService.isLegalMoveSequence('e2e4 e7e5 e1e8'), isFalse);
+        expect(StockfishService.isLegalMoveSequence('e2e4 invalid'), isFalse);
+      },
+    );
+
+    test(
+      'ChessBoard.push with explicit promotionType preserves promoted type',
+      () {
+        final board = ChessBoard();
+        // Play 1. a4 b5 2. axb5 a6 3. bxa6 Nc6 4. a7 Rb8 5. axb8=N
+        for (final (from, to) in [
+          (48, 32), // a2 -> a4
+          (9, 25), // b7 -> b5
+          (32, 25), // a4xb5
+          (8, 16), // a7 -> a6
+          (25, 16), // b5xa6
+          (1, 18), // b8 -> c6
+          (16, 8), // a6 -> a7
+          (0, 1), // a8 -> b8
+        ]) {
+          board.push(Move(from, to), getMeta: true);
+        }
+
+        final promoMove = Move(8, 1, promotionType: ChessPieceType.knight);
+        final meta = board.push(
+          promoMove,
+          getMeta: true,
+          promotionType: promoMove.promotionType,
+        );
+
+        expect(meta.promotion, isTrue);
+        expect(board.moveStack.last.movedPiece?.type, ChessPieceType.knight);
+        expect(StockfishService.msoToUCI(board.moveStack.last), 'a7b8n');
       },
     );
   });

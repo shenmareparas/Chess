@@ -52,6 +52,13 @@ void main() {
     expect(find.text('AUDIO & HAPTICS'), findsOneWidget);
     expect(find.text('BOARD & MATCH'), findsNothing);
 
+    await tester.scrollUntilVisible(
+      find.text('Restore Purchases'),
+      200.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Restore Purchases'), findsOneWidget);
+
     // Switch to Gameplay
     await tester.tap(find.text('Gameplay'));
     await tester.pumpAndSettle();
