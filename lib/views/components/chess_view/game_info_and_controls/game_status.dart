@@ -9,12 +9,12 @@ import '../../../../model/player.dart';
 /// State tuple for GameStatus — only rebuilds when these fields change.
 typedef _StatusState = ({
   bool gameOver,
+  bool userWon,
   int playerCount,
   bool isAIsTurn,
   Player turn,
   bool stalemate,
   FideDrawReason? drawReason,
-  int aiDifficulty,
   int? historyViewIndex,
   AppTheme theme,
 });
@@ -41,12 +41,12 @@ class GameStatus extends StatelessWidget {
     return Selector<AppModel, _StatusState>(
       selector: (_, m) => (
         gameOver: m.gameOver,
+        userWon: m.userWon,
         playerCount: m.playerCount,
         isAIsTurn: m.isAIsTurn,
         turn: m.turn,
         stalemate: m.stalemate,
         drawReason: m.drawReason,
-        aiDifficulty: m.aiDifficulty,
         historyViewIndex: m.historyViewIndex,
         theme: m.theme,
       ),
@@ -155,116 +155,66 @@ class GameStatus extends StatelessWidget {
     );
   }
 
-  StatusTheme _getStatusTheme(_StatusState s, dynamic theme) {
+  StatusTheme _getStatusTheme(_StatusState s, AppTheme theme) {
     if (!s.gameOver) {
-      if (s.playerCount == 1) {
-        if (s.isAIsTurn) {
-          return StatusTheme(
-            bgColor: const Color(0x28201F1F),
-            borderColor: const Color(0x14F5F5F0),
-            textColor: theme.uiPrimaryColor,
-            dotColor: theme.uiPrimaryColor,
-            showProgress: true,
-          );
-        } else {
-          return StatusTheme(
-            bgColor: const Color(0x28201F1F),
-            borderColor: const Color(0x14F5F5F0),
-            textColor: theme.uiPrimaryColor,
-            dotColor: theme.uiPrimaryColor,
-          );
-        }
-      } else {
-        return StatusTheme(
-          bgColor: const Color(0x28201F1F),
-          borderColor: const Color(0x14F5F5F0),
-          textColor: theme.uiPrimaryColor,
-          dotColor: theme.uiPrimaryColor,
-        );
-      }
-    } else {
-      if (s.stalemate) {
-        return const StatusTheme(
-          bgColor: Color(0x1F9E9E9E),
-          borderColor: Color(0x3D9E9E9E),
-          textColor: Color(0xFFB0BEC5),
-          dotColor: Color(0xFFB0BEC5),
-        );
-      } else {
-        if (s.playerCount == 1) {
-          if (s.isAIsTurn) {
-            return const StatusTheme(
-              bgColor: Color(0x1F4CAF50),
-              borderColor: Color(0x3D4CAF50),
-              textColor: Color(0xFF81C784),
-              dotColor: Color(0xFF81C784),
-            );
-          } else {
-            return const StatusTheme(
-              bgColor: Color(0x1FF44336),
-              borderColor: Color(0x3DF44336),
-              textColor: Color(0xFFE57373),
-              dotColor: Color(0xFFE57373),
-            );
-          }
-        } else {
-          return const StatusTheme(
-            bgColor: Color(0x1F4CAF50),
-            borderColor: Color(0x3D4CAF50),
-            textColor: Color(0xFF81C784),
-            dotColor: Color(0xFF81C784),
-          );
-        }
-      }
+      return StatusTheme(
+        bgColor: const Color(0x28201F1F),
+        borderColor: const Color(0x14F5F5F0),
+        textColor: theme.uiPrimaryColor,
+        dotColor: theme.uiPrimaryColor,
+        showProgress: s.playerCount == 1 && s.isAIsTurn,
+      );
     }
+    if (s.stalemate) {
+      return const StatusTheme(
+        bgColor: Color(0x1F9E9E9E),
+        borderColor: Color(0x3D9E9E9E),
+        textColor: Color(0xFFB0BEC5),
+        dotColor: Color(0xFFB0BEC5),
+      );
+    }
+    if (s.playerCount == 1 && !s.userWon) {
+      return const StatusTheme(
+        bgColor: Color(0x1FF44336),
+        borderColor: Color(0x3DF44336),
+        textColor: Color(0xFFE57373),
+        dotColor: Color(0xFFE57373),
+      );
+    }
+    return const StatusTheme(
+      bgColor: Color(0x1F4CAF50),
+      borderColor: Color(0x3D4CAF50),
+      textColor: Color(0xFF81C784),
+      dotColor: Color(0xFF81C784),
+    );
   }
 
   String _getStatus(_StatusState s) {
     if (!s.gameOver) {
       if (s.playerCount == 1) {
-        if (s.isAIsTurn) {
-          return 'AI is thinking';
-        } else {
-          return 'Your turn';
-        }
-      } else {
-        if (s.turn == Player.player1) {
-          return 'White\'s turn';
-        } else {
-          return 'Black\'s turn';
-        }
+        return s.isAIsTurn ? 'AI is thinking' : 'Your turn';
       }
-    } else {
-      if (s.stalemate) {
-        if (s.drawReason != null) {
-          switch (s.drawReason!) {
-            case FideDrawReason.stalemate:
-              return 'Stalemate';
-            case FideDrawReason.threefoldRepetition:
-              return 'Draw (Repetition)';
-            case FideDrawReason.fiftyMoveRule:
-              return 'Draw (50-Move Rule)';
-            case FideDrawReason.insufficientMaterial:
-              return 'Draw (Material)';
-          }
-        }
-        return 'Stalemate';
-      } else {
-        if (s.playerCount == 1) {
-          if (s.isAIsTurn) {
-            return 'You Win!';
-          } else {
-            return 'You Lose :(';
-          }
-        } else {
-          if (s.turn == Player.player1) {
-            return 'Black wins!';
-          } else {
-            return 'White wins!';
-          }
-        }
-      }
+      return s.turn == Player.player1 ? 'White\'s turn' : 'Black\'s turn';
     }
+    if (s.stalemate) {
+      if (s.drawReason != null) {
+        switch (s.drawReason!) {
+          case FideDrawReason.stalemate:
+            return 'Stalemate';
+          case FideDrawReason.threefoldRepetition:
+            return 'Draw (Repetition)';
+          case FideDrawReason.fiftyMoveRule:
+            return 'Draw (50-Move Rule)';
+          case FideDrawReason.insufficientMaterial:
+            return 'Draw (Material)';
+        }
+      }
+      return 'Stalemate';
+    }
+    if (s.playerCount == 1) {
+      return s.userWon ? 'You Win!' : 'You Lose :(';
+    }
+    return s.turn == Player.player1 ? 'Black wins!' : 'White wins!';
   }
 }
 

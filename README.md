@@ -21,9 +21,9 @@ An offline chess application built with **Flutter**, **chessground** (by Lichess
 - **Game Modes**:
   - **Single Player (vs. Stockfish 19)**: 6 difficulty presets (`400–2000 ELO`) plus Custom ELO (`400–3000`). Levels 1–2 include a randomized blunder pass (60% / 25% random legal moves) with `Skill Level 0`; Levels 3–6 and Custom ELO use `UCI_LimitStrength` and `UCI_Elo` with scaled think times (`300ms–2000ms`). AI moves avoid and never trigger threefold-repetition draws.
   - **Two Player**: Offline pass-and-play with 4 orientation modes (`Fixed`, `Auto-Rotate Board`, `Flip Pieces Each Turn`, `Flip Opponent Pieces`).
-- **Time Controls**: Presets (`None`, `10m`, `15m`, `20m`) or custom (`1–180m`), with optional Fischer Increment or USCF Simple Delay (`None`, `3s`, `5s`, `7s`, `10s`, or custom `1–30s`).
-- **Gameplay**: Drag-and-drop, tap-to-move, premoves, interactive move history review, PGN/FEN export, undo/redo (with optional ad-free Unlimited Undos Pack and Restore Purchases), captured pieces display, and automatic save/resume.
-- **Customization**: 9 board/UI themes, 6 piece styles with `Black & White` or `Match App Theme` piece colors, toggleable coordinates/hints/history, sound effects, and haptic feedback.
+- **Time Controls**: Presets (`None`, `5m`, `10m`, `15m`, `20m`) or custom (`1–180m`), with optional Fischer Increment or USCF Simple Delay (`None`, `3s`, `5s`, `7s`, `10s`, or custom `1–30s`).
+- **Gameplay**: Drag-and-drop, tap-to-move, premoves, interactive move history review, PGN/FEN export, undo/redo (with optional ad-free Unlimited Undos Pack and Restore Purchases), captured pieces display, interactive Piece Guide, and automatic save/resume.
+- **Customization**: 9 board/UI themes, 6 piece styles with `Black & White` or `Match App Theme` piece colors (featuring theme-tuned luxury palettes and crisp silhouette outlines), toggleable coordinates/hints/history, sound effects, and haptic feedback.
 - **Responsive Layout**: Edge-to-edge board on phones and adaptive fullscreen/dual-pane layouts on foldables and tablets.
 
 ## Tech Stack

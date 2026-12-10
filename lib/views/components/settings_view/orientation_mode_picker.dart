@@ -6,8 +6,6 @@ import '../../../model/app_themes.dart';
 import '../shared/glass_panel.dart';
 import 'toggle.dart';
 
-enum TwoPlayerOrientationMode { fixed, rotateBoard, flipPieces, flipOpponent }
-
 class OrientationModePicker extends StatelessWidget {
   final AppModel appModel;
 
@@ -25,27 +23,7 @@ class OrientationModePicker extends StatelessWidget {
   }
 
   void _selectMode(TwoPlayerOrientationMode mode) {
-    appModel.haptic.selection();
-    switch (mode) {
-      case TwoPlayerOrientationMode.fixed:
-        if (appModel.enableRotation) appModel.setEnableRotation(false);
-        if (appModel.enablePieceRotation) {
-          appModel.setEnablePieceRotation(false);
-        }
-        if (appModel.flipOpponentPieces) {
-          appModel.setFlipOpponentPieces(false);
-        }
-        break;
-      case TwoPlayerOrientationMode.rotateBoard:
-        appModel.setEnableRotation(true);
-        break;
-      case TwoPlayerOrientationMode.flipPieces:
-        appModel.setEnablePieceRotation(true);
-        break;
-      case TwoPlayerOrientationMode.flipOpponent:
-        appModel.setFlipOpponentPieces(true);
-        break;
-    }
+    appModel.setTwoPlayerOrientationMode(mode);
   }
 
   @override

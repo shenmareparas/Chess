@@ -6,8 +6,6 @@ extension AppModelDebug on AppModel {
 
   bool get isExitAdLoaded => kDebugMode && AdService.instance.isExitAdLoaded;
 
-  bool get isStockfishReady => kDebugMode && StockfishService.instance.isReady;
-
   Future<void> debugSetAdFree(bool value) async {
     if (!kDebugMode) return;
     await prefs.setIsAdFree(value);
@@ -92,12 +90,9 @@ extension AppModelDebug on AppModel {
     audio.playSoundByKey(key);
   }
 
-  static const List<
-    ({String id, String title, String subtitle, List<String> moves})
-  >
+  static const List<({String title, String subtitle, List<String> moves})>
   debugPuzzlePresets = [
     (
-      id: 'opera_game',
       title: 'Opera Game (Morphy)',
       subtitle: 'Heavy tactical battle — 11 captured pieces',
       moves: [
@@ -134,7 +129,6 @@ extension AppModelDebug on AppModel {
       ],
     ),
     (
-      id: 'immortal_game',
       title: 'Immortal Game (1851)',
       subtitle: 'Wild mutual sacrifices — 10 captured pieces',
       moves: [
@@ -185,7 +179,6 @@ extension AppModelDebug on AppModel {
       ],
     ),
     (
-      id: 'evergreen_game',
       title: 'Evergreen Game (1852)',
       subtitle: 'Open king hunt — 11 captured pieces',
       moves: [
@@ -235,7 +228,6 @@ extension AppModelDebug on AppModel {
       ],
     ),
     (
-      id: 'game_of_century',
       title: 'Game of the Century (Fischer)',
       subtitle: 'Balanced Queen vs pieces — 9 captured pieces',
       moves: [
@@ -288,7 +280,6 @@ extension AppModelDebug on AppModel {
       ],
     ),
     (
-      id: 'queens_gambit',
       title: "Queen's Gambit Middlegame",
       subtitle: 'Clean classical structure — 4 captured pieces',
       moves: [

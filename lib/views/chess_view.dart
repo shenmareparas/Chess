@@ -20,12 +20,11 @@ import 'piece_guide_view.dart';
 import 'settings_view.dart';
 
 bool _isFoldableOrLargeScreen(BuildContext context) {
-  final mediaQuery = MediaQuery.of(context);
-  final hasFoldFeature = mediaQuery.displayFeatures.any(
+  final hasFoldFeature = MediaQuery.displayFeaturesOf(context).any(
     (f) =>
         f.type == DisplayFeatureType.fold || f.type == DisplayFeatureType.hinge,
   );
-  final isLargeOrUnfolded = mediaQuery.size.shortestSide >= 600;
+  final isLargeOrUnfolded = MediaQuery.sizeOf(context).shortestSide >= 600;
   return hasFoldFeature || isLargeOrUnfolded;
 }
 
@@ -80,8 +79,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     if (!mounted) return;
 
     // ── Promotion dialog ──────────────────────────────────────────────────
-    if (appModel.promotionRequested) {
-      appModel.promotionRequested = false;
+    if (appModel.consumePromotionRequest()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _showPromotionDialog(appModel);
@@ -433,18 +431,13 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
               Positioned(
                 top: 14,
                 right: 16,
-                child: Selector<AppModel, (bool, AppTheme, bool, bool)>(
-                  selector: (_, m) => (
-                    m.isFullscreen,
-                    m.theme,
-                    m.sideCapturedPieces,
-                    m.flipSideCapturedPieces,
-                  ),
+                child: Selector<AppModel, (bool, AppTheme, bool)>(
+                  selector: (_, m) =>
+                      (m.isFullscreen, m.theme, m.sideCapturedPieces),
                   builder: (_, data, __) {
                     final isFullscreen = data.$1;
                     final theme = data.$2;
                     final sideCaptured = data.$3;
-                    final flipSideCaptured = data.$4;
                     if (!isFullscreen) return const SizedBox.shrink();
                     return SafeArea(
                       bottom: false,
@@ -456,10 +449,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                           const SizedBox(height: 10),
                           _buildSideCapturedPiecesButton(theme, sideCaptured),
                           const SizedBox(height: 10),
-                          _buildFlipSideCapturedPiecesButton(
-                            theme,
-                            flipSideCaptured,
-                          ),
+                          _buildFlipSideCapturedPiecesButton(theme),
                         ],
                       ),
                     );
@@ -587,9 +577,13 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     bool isTop = false,
     bool isBottom = false,
   }) {
-    return Selector<AppModel, (int, bool, int?, AppTheme, String, String)>(
+    return Selector<
+      AppModel,
+      (Object?, int, bool, int?, AppTheme, String, String)
+    >(
       selector: (_, m) => (
-        m.moveMetaList.length,
+        m.gameSessionKey,
+        m.capturedPiecesCount(player),
         m.isPieceRotated,
         m.historyViewIndex,
         m.theme,
@@ -597,9 +591,9 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
         m.pieceColorThemeName,
       ),
       builder: (_, data, ___) {
-        final isPieceRotated = data.$2;
-        final currentTheme = data.$4;
-        final currentPieceStyle = data.$5;
+        final isPieceRotated = data.$3;
+        final currentTheme = data.$5;
+        final currentPieceStyle = data.$6;
         final row = CapturedPiecesRow(
           appModel: appModel,
           player: player,
@@ -626,7 +620,6 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     required String tooltip,
     required IconData icon,
     required VoidCallback onPressed,
-    bool isActive = false,
   }) {
     final baseSurface = Color.alphaBlend(
       theme.darkTile.withValues(alpha: 0.28),
@@ -640,15 +633,11 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: isActive
-              ? theme.uiAccentColor.withValues(alpha: 0.22)
-              : baseSurface,
+          color: baseSurface,
           shape: BoxShape.circle,
           border: Border.all(
-            color: isActive
-                ? theme.uiAccentColor.withValues(alpha: 0.65)
-                : theme.uiPrimaryColor.withValues(alpha: 0.16),
-            width: isActive ? 1.25 : 1,
+            color: theme.uiPrimaryColor.withValues(alpha: 0.16),
+            width: 1,
           ),
           boxShadow: [
             BoxShadow(
@@ -656,11 +645,6 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
-            if (isActive)
-              BoxShadow(
-                color: theme.uiAccentColor.withValues(alpha: 0.18),
-                blurRadius: 10,
-              ),
           ],
         ),
         child: CupertinoButton(
@@ -671,9 +655,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
           },
           child: Icon(
             icon,
-            color: isActive
-                ? theme.uiAccentColor
-                : theme.uiPrimaryColor.withValues(alpha: 0.9),
+            color: theme.uiPrimaryColor.withValues(alpha: 0.9),
             size: 20,
           ),
         ),
@@ -703,7 +685,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildFlipSideCapturedPiecesButton(AppTheme theme, bool flipped) {
+  Widget _buildFlipSideCapturedPiecesButton(AppTheme theme) {
     return _buildFullscreenControlButton(
       theme: theme,
       tooltip: 'Flip left and right captured pieces',
@@ -873,11 +855,12 @@ void showExitDialog(BuildContext context) {
                               context,
                               listen: false,
                             );
-                            await appModel.saveAndExitChessView();
-                            appModel.showExitInterstitialAd(
-                              onAdDismissed: () {
-                                if (context.mounted)
+                            await appModel.handleGameExit(
+                              save: true,
+                              onNavigateBack: () {
+                                if (context.mounted) {
                                   Navigator.of(context).pop();
+                                }
                               },
                             );
                           },
@@ -927,11 +910,12 @@ void showExitDialog(BuildContext context) {
                               context,
                               listen: false,
                             );
-                            await appModel.exitChessView();
-                            appModel.showExitInterstitialAd(
-                              onAdDismissed: () {
-                                if (context.mounted)
+                            await appModel.handleGameExit(
+                              save: false,
+                              onNavigateBack: () {
+                                if (context.mounted) {
                                   Navigator.of(context).pop();
+                                }
                               },
                             );
                           },

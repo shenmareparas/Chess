@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/painting.dart';
 
 class AppTheme {
   String? name;
@@ -8,8 +8,8 @@ class AppTheme {
   Color moveHint;
   Color checkHint;
   Color latestMove;
-  Color notation;
   Color pieceWhiteColor;
+  Color pieceWhiteLineColor;
   Color pieceBlackColor;
   Color pieceBlackLineColor;
 
@@ -21,8 +21,8 @@ class AppTheme {
     this.moveHint = const Color(0xdd5c81c4),
     this.latestMove = const Color(0xccc47937),
     this.checkHint = const Color(0x88ff0000),
-    this.notation = const Color(0xFFE0E0E0),
     this.pieceWhiteColor = const Color(0xFFFFFBF2),
+    this.pieceWhiteLineColor = const Color(0xFF1A1A1E),
     this.pieceBlackColor = const Color(0xFF141414),
     this.pieceBlackLineColor = const Color(0xFFD8D8D8),
   });
@@ -32,25 +32,33 @@ class AppTheme {
   /// High-contrast primary text/icon color derived from [lightTile] against
   /// the theme background. Preserves the theme's hue while guaranteeing >= 8.5:1
   /// contrast so dimmed labels remain legible.
-  Color get uiPrimaryColor => _ensureContrast(lightTile, _bgBase, 8.5);
+  late final Color uiPrimaryColor = _ensureContrast(lightTile, _bgBase, 8.5);
 
   /// High-contrast opaque accent color derived from [moveHint] against the
   /// theme background (minimum 5.5:1 contrast).
-  Color get uiAccentColor =>
-      _ensureContrast(moveHint.withValues(alpha: 1.0), _bgBase, 5.5);
+  late final Color uiAccentColor = _ensureContrast(
+    moveHint.withValues(alpha: 1.0),
+    _bgBase,
+    5.5,
+  );
 
   /// Visible active-pill background for segmented controls and pickers,
   /// blending [darkTile] toward [uiPrimaryColor] so dark themes stay distinct
   /// from dark track backgrounds.
-  Color get uiActiveBgColor =>
-      Color.lerp(darkTile, uiPrimaryColor, 0.35)!.withValues(alpha: 0.45);
+  late final Color uiActiveBgColor = Color.lerp(
+    darkTile,
+    uiPrimaryColor,
+    0.35,
+  )!.withValues(alpha: 0.45);
 
   /// High-contrast text color derived from [darkTile] for placement on
   /// [lightTile] surfaces (minimum 5.5:1 contrast).
-  Color get onLightTileColor => _ensureContrast(darkTile, lightTile, 5.5);
+  late final Color onLightTileColor = _ensureContrast(darkTile, lightTile, 5.5);
 
   /// Vibrant, opaque confetti colors derived from this theme's palette.
-  List<Color> get confettiColors {
+  late final List<Color> confettiColors = _computeConfettiColors();
+
+  List<Color> _computeConfettiColors() {
     final candidates = <Color>[
       moveHint.withValues(alpha: 1.0),
       latestMove.withValues(alpha: 1.0),
@@ -74,12 +82,12 @@ class AppTheme {
     if (!result.contains(celebrationGold)) {
       result.add(celebrationGold);
     }
-    return result;
+    return List<Color>.unmodifiable(result);
   }
 
   /// High-contrast text color derived from [lightTile] for placement on
   /// [darkTile] surfaces (minimum 4.5:1 contrast, e.g. board notation).
-  Color get onDarkTileColor => _ensureContrast(lightTile, darkTile, 4.5);
+  late final Color onDarkTileColor = _ensureContrast(lightTile, darkTile, 4.5);
 
   /// Returns either white or black ink for [surface] (which may be translucent),
   /// compositing it over the theme background first so alpha-blended surfaces
@@ -88,8 +96,8 @@ class AppTheme {
     final composited = surface.a < 1.0
         ? Color.alphaBlend(surface, _bgBase)
         : surface;
-    const lightText = Colors.white;
-    const darkText = Colors.black;
+    const lightText = Color(0xFFFFFFFF);
+    const darkText = Color(0xFF000000);
     return _contrastRatio(lightText, composited) >=
             _contrastRatio(darkText, composited)
         ? lightText
@@ -109,10 +117,11 @@ class AppTheme {
     if (_contrastRatio(opaqueFg, bg) >= minRatio) {
       return opaqueFg;
     }
-    final target =
-        _contrastRatio(Colors.white, bg) >= _contrastRatio(Colors.black, bg)
-        ? Colors.white
-        : Colors.black;
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    final target = _contrastRatio(white, bg) >= _contrastRatio(black, bg)
+        ? white
+        : black;
     for (var step = 1; step <= 20; step++) {
       final candidate = Color.lerp(opaqueFg, target, step / 20.0)!;
       if (_contrastRatio(candidate, bg) >= minRatio) {
@@ -139,10 +148,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCC99A10),
       checkHint: const Color(0xCCFF5555),
       latestMove: const Color(0xAAFFDF7A),
-      notation: const Color(0xFFC2D9C8),
-      pieceWhiteColor: const Color(0xFFFFF3C4),
-      pieceBlackColor: const Color(0xFF0E2419),
-      pieceBlackLineColor: const Color(0xFF6EE7A8),
+      pieceWhiteColor: const Color(0xFFF0DFC2),
+      pieceWhiteLineColor: const Color(0xFF241811),
+      pieceBlackColor: const Color(0xFF3D1F16),
+      pieceBlackLineColor: const Color(0xFFDFC6A0),
     ),
     AppTheme(
       name: 'Midnight Slate',
@@ -156,10 +165,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC5B7FA6),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x8894A3B8),
-      notation: const Color(0xFFC2CBD6),
-      pieceWhiteColor: const Color(0xFFFFF5DB),
-      pieceBlackColor: const Color(0xFF0D1526),
-      pieceBlackLineColor: const Color(0xFF7BB8FF),
+      pieceWhiteColor: const Color(0xFFE6C687),
+      pieceWhiteLineColor: const Color(0xFF181A20),
+      pieceBlackColor: const Color(0xFF2E1C18),
+      pieceBlackLineColor: const Color(0xFFD6C29F),
     ),
     AppTheme(
       name: 'Amoled Carbon',
@@ -173,10 +182,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC6B7280),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x8894A3B8),
-      notation: const Color(0xFFFFFFFF),
-      pieceWhiteColor: const Color(0xFFF2F7FF),
-      pieceBlackColor: const Color(0xFF101318),
-      pieceBlackLineColor: const Color(0xFF94B8FF),
+      pieceWhiteColor: const Color(0xFFEBD08B),
+      pieceWhiteLineColor: const Color(0xFF1B1710),
+      pieceBlackColor: const Color(0xFF182234),
+      pieceBlackLineColor: const Color(0xFFC9B996),
     ),
     AppTheme(
       name: 'Royal Velvet',
@@ -190,10 +199,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCDC2626),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x88F59E0B),
-      notation: const Color(0xFFCBBBA8),
-      pieceWhiteColor: const Color(0xFFFFF2CC),
-      pieceBlackColor: const Color(0xFF29090D),
-      pieceBlackLineColor: const Color(0xFFFFBF69),
+      pieceWhiteColor: const Color(0xFFEDE5D8),
+      pieceWhiteLineColor: const Color(0xFF161419),
+      pieceBlackColor: const Color(0xFF182033),
+      pieceBlackLineColor: const Color(0xFFC7CCD6),
     ),
     AppTheme(
       name: 'Warm Walnut',
@@ -207,10 +216,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCD97706),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x88FB923C),
-      notation: const Color(0xFFE6CCA9),
-      pieceWhiteColor: const Color(0xFFFFF8EB),
-      pieceBlackColor: const Color(0xFF241007),
-      pieceBlackLineColor: const Color(0xFFFFB067),
+      pieceWhiteColor: const Color(0xFFEAEAE6),
+      pieceWhiteLineColor: const Color(0xFF171412),
+      pieceBlackColor: const Color(0xFF1A262B),
+      pieceBlackLineColor: const Color(0xFFC8CDD1),
     ),
     AppTheme(
       name: 'Jargon Jade',
@@ -224,10 +233,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC16A34A),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x882DD4BF),
-      notation: const Color(0xFFA7D7CE),
-      pieceWhiteColor: const Color(0xFFFFF3D6),
-      pieceBlackColor: const Color(0xFF072124),
-      pieceBlackLineColor: const Color(0xFF5EEAD4),
+      pieceWhiteColor: const Color(0xFFF2DEC0),
+      pieceWhiteLineColor: const Color(0xFF1D1712),
+      pieceBlackColor: const Color(0xFF362118),
+      pieceBlackLineColor: const Color(0xFFD8C3A5),
     ),
     AppTheme(
       name: 'Winter Glacier',
@@ -241,10 +250,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC0EA5E9),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x8822D3EE),
-      notation: const Color(0xFFD2E3EE),
-      pieceWhiteColor: const Color(0xFFFFF6E5),
-      pieceBlackColor: const Color(0xFF0B1B2B),
-      pieceBlackLineColor: const Color(0xFF7DD3FC),
+      pieceWhiteColor: const Color(0xFFF2E4CC),
+      pieceWhiteLineColor: const Color(0xFF181C24),
+      pieceBlackColor: const Color(0xFF2A1E1B),
+      pieceBlackLineColor: const Color(0xFFD6CFC5),
     ),
     AppTheme(
       name: 'Oceanic Breeze',
@@ -258,10 +267,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCC0D9488),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x8838BDF8),
-      notation: const Color(0xFFA8D8D4),
-      pieceWhiteColor: const Color(0xFFFFEAD2),
-      pieceBlackColor: const Color(0xFF071F26),
-      pieceBlackLineColor: const Color(0xFF67E8F9),
+      pieceWhiteColor: const Color(0xFFF2DFC4),
+      pieceWhiteLineColor: const Color(0xFF121C2B),
+      pieceBlackColor: const Color(0xFF15243D),
+      pieceBlackLineColor: const Color(0xFFCBD5E1),
     ),
     AppTheme(
       name: 'Lavender Dusk',
@@ -275,10 +284,10 @@ List<AppTheme> _buildThemeList() {
       moveHint: const Color(0xCCA855F7),
       checkHint: const Color(0xCCEF4444),
       latestMove: const Color(0x88F472B6),
-      notation: const Color(0xFFDDD4F2),
-      pieceWhiteColor: const Color(0xFFFFF4E0),
-      pieceBlackColor: const Color(0xFF160D29),
-      pieceBlackLineColor: const Color(0xFFD8B4FE),
+      pieceWhiteColor: const Color(0xFFF3E6CF),
+      pieceWhiteLineColor: const Color(0xFF1D1729),
+      pieceBlackColor: const Color(0xFF19223B),
+      pieceBlackLineColor: const Color(0xFFC8CEDE),
     ),
   ];
   list.sort((a, b) => a.name?.compareTo(b.name ?? "") ?? 0);

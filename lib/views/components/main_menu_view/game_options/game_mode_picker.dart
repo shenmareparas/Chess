@@ -55,10 +55,8 @@ class GameModePicker extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildButton(
-                  context: context,
                   label: 'One Player',
                   isSelected: playerCount == 1,
-                  theme: theme,
                   primaryColor: primaryColor,
                   activeBgColor: activeBgColor,
                   inactiveTextColor: inactiveTextColor,
@@ -67,10 +65,8 @@ class GameModePicker extends StatelessWidget {
               ),
               Expanded(
                 child: _buildButton(
-                  context: context,
                   label: 'Two Player',
                   isSelected: playerCount == 2,
-                  theme: theme,
                   primaryColor: primaryColor,
                   activeBgColor: activeBgColor,
                   inactiveTextColor: inactiveTextColor,
@@ -85,10 +81,8 @@ class GameModePicker extends StatelessWidget {
   }
 
   Widget _buildButton({
-    required BuildContext context,
     required String label,
     required bool isSelected,
-    required AppTheme theme,
     required Color primaryColor,
     required Color activeBgColor,
     required Color inactiveTextColor,

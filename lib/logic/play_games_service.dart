@@ -2,19 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:games_services/games_services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Wraps Google Play Games Services (Android).
 ///
 /// All public methods are fire-and-forget — errors are swallowed silently so
 /// a GPGS outage or unavailable service never crashes or blocks the game.
-///
-/// ── HOW TO ACTIVATE ─────────────────────────────────────────────────────────
-/// 1. Create achievements in Play Console → Play Games Services → Achievements.
-/// 2. Replace every `REPLACE_WITH_*` string below with the IDs you get there.
-/// 3. Update `android/app/src/main/res/values/games_ids.xml` with your App ID.
-/// 4. Test using a signed APK with a tester account registered in Play Console.
-/// ─────────────────────────────────────────────────────────────────────────────
 class PlayGamesService {
   PlayGamesService._();
   static final PlayGamesService instance = PlayGamesService._();
@@ -22,8 +14,6 @@ class PlayGamesService {
   bool get _isEnabled => !kIsWeb && Platform.isAndroid;
 
   // ── Achievement IDs ─────────────────────────────────────────────────────────
-  // Replace each value with the Android achievement ID from Play Console.
-  // Format: "CgkI..." (base64-like string)
   static const String firstGame = 'CgkIsqidh_MPEAIQAQ';
   static const String firstWin = 'CgkIsqidh_MPEAIQAg';
   static const String beatLevel5 = 'CgkIsqidh_MPEAIQAw';
@@ -32,8 +22,6 @@ class PlayGamesService {
   static const String putInCheck = 'CgkIsqidh_MPEAIQBg';
   static const String play10Games = 'CgkIsqidh_MPEAIQBw';
   static const String play50Games = 'CgkIsqidh_MPEAIQCA';
-
-  static const String _prefKeyGamesPlayed = 'gpgs_games_played';
 
   bool _signedIn = false;
 
@@ -80,10 +68,9 @@ class PlayGamesService {
 
   // ── Achievement helpers ─────────────────────────────────────────────────────
 
-  /// Unlocks a single achievement by Android ID. Silent no-op if not signed in
-  /// or if the ID is still a placeholder.
+  /// Unlocks a single achievement by Android ID. Silent no-op if not signed in.
   void unlock(String androidId) {
-    if (!_isEnabled || !_signedIn || androidId.startsWith('REPLACE_')) return;
+    if (!_isEnabled || !_signedIn) return;
     GamesServices.unlock(achievement: Achievement(androidID: androidId))
         .catchError((_) => null);
   }
@@ -93,7 +80,7 @@ class PlayGamesService {
   /// Call when a new game starts (from [AppModel.newGame]).
   Future<void> onGameStarted() async {
     unlock(firstGame);
-    await _incrementGamesPlayed();
+    _incrementGamesPlayed();
   }
 
   /// Call when the human player wins (from [AppModel.endGame]).
@@ -115,25 +102,13 @@ class PlayGamesService {
   // We increment by 1 each game using GamesServices.increment() rather than
   // unlock() — Play Games tracks the step count and auto-unlocks at 10 / 50.
 
-  Future<void> _incrementGamesPlayed() async {
-    if (!_isEnabled) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final count = (prefs.getInt(_prefKeyGamesPlayed) ?? 0) + 1;
-      await prefs.setInt(_prefKeyGamesPlayed, count);
-
-      // Increment the Play Games step counter for both incremental achievements.
-      // Play Games auto-unlocks them when steps reach 10 and 50 respectively.
-      if (_signedIn) {
-        GamesServices.increment(
-          achievement: Achievement(androidID: play10Games, steps: 1),
-        ).catchError((_) => null);
-        GamesServices.increment(
-          achievement: Achievement(androidID: play50Games, steps: 1),
-        ).catchError((_) => null);
-      }
-    } catch (_) {
-      /* ignore */
-    }
+  void _incrementGamesPlayed() {
+    if (!_isEnabled || !_signedIn) return;
+    GamesServices.increment(
+      achievement: Achievement(androidID: play10Games, steps: 1),
+    ).catchError((_) => null);
+    GamesServices.increment(
+      achievement: Achievement(androidID: play50Games, steps: 1),
+    ).catchError((_) => null);
   }
 }

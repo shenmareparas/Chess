@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../model/app_themes.dart';
 import 'glass_panel.dart';
 
-/// Displays a floating glassmorphic toast at the bottom of the screen.
-void showAppToast(
+/// Displays a floating glassmorphic toast at the bottom of the screen and returns
+/// the [FToast] instance so callers can cancel it on dispose if needed.
+FToast showAppToast(
   BuildContext context, {
   required AppTheme theme,
   required String message,
@@ -47,4 +48,5 @@ void showAppToast(
       ),
     ),
   );
+  return fToast;
 }

@@ -7,6 +7,7 @@ import '../logic/ad_service.dart';
 import '../logic/audio_service.dart';
 import '../logic/chess_notation_service.dart';
 import '../logic/chess_piece.dart';
+import '../logic/chessground_adapter.dart';
 import '../logic/game_controller.dart';
 import '../logic/game_state_storage.dart';
 import '../logic/haptic_service.dart';
@@ -28,6 +29,8 @@ import 'player.dart';
 import 'user_preferences.dart';
 
 part 'app_model_debug.dart';
+
+enum TwoPlayerOrientationMode { fixed, rotateBoard, flipPieces, flipOpponent }
 
 class AppModel extends ChangeNotifier {
   // ── Game Settings ──
@@ -201,10 +204,18 @@ class AppModel extends ChangeNotifier {
   List<ChessPieceType> capturedPiecesFor(Player player) =>
       gameController?.board.capturedPiecesFor(player) ?? const [];
 
+  int capturedPiecesCount(Player player) => capturedPiecesFor(player).length;
+
   int? get warningTile => gameController?.warningTile;
   int? get checkHintTile => gameController?.checkHintTile;
   int get boardMoveCount => gameController?.board.moveStack.length ?? 0;
   Object? get latestMove => gameController?.latestMove;
+
+  bool consumePromotionRequest() {
+    final requested = promotionRequested;
+    promotionRequested = false;
+    return requested;
+  }
 
   bool consumeSnapNextBoardUpdate() {
     final snap = snapNextBoardUpdate;
@@ -275,7 +286,7 @@ class AppModel extends ChangeNotifier {
     if (playingWithAI) {
       final lastMovePlayer = moveStack.last.movedPiece?.player;
       if (lastMovePlayer == playerSide) {
-        return moveStack.isNotEmpty;
+        return true;
       }
       return moveStack.length >= 2;
     }
@@ -540,14 +551,21 @@ class AppModel extends ChangeNotifier {
   void openNotificationSettings() =>
       NotificationService.instance.openNotificationSettings();
 
-  /// Handles the full exit flow: rating prompt (if applicable) then interstitial ad.
-  Future<void> handleGameExit({required VoidCallback onNavigateBack}) async {
+  /// Handles the full exit flow: optional save, rating prompt (if applicable), then interstitial ad.
+  Future<void> handleGameExit({
+    bool save = false,
+    required VoidCallback onNavigateBack,
+  }) async {
     Future<void> performExit() async {
-      await exitChessView();
+      if (save) {
+        await saveAndExitChessView();
+      } else {
+        await exitChessView();
+      }
       showExitInterstitialAd(onAdDismissed: onNavigateBack);
     }
 
-    if (userWon && !hasRatedApp) {
+    if (!save && userWon && !hasRatedApp) {
       RatingService.instance.showRatingPrompt(
         prefs: prefs,
         onComplete: performExit,
@@ -555,6 +573,53 @@ class AppModel extends ChangeNotifier {
     } else {
       await performExit();
     }
+  }
+
+  /// Initializes background SDK services (ads, Play Games, IAP, updates, notifications).
+  void initializeAppServices() {
+    unawaited(AdService.instance.initialize());
+    Future.microtask(() => PlayGamesService.instance.signInSilently());
+    Future.microtask(() => InAppPurchaseService.instance.initialize(prefs));
+    InAppUpdateService.instance.checkForUpdate();
+    Future.microtask(() async {
+      await NotificationService.instance.initialize();
+      if (_isDisposed) return;
+      if (prefs.dailyPracticeNotification) {
+        var granted = await NotificationService.instance
+            .arePermissionsGranted();
+        if (!granted) {
+          granted = await NotificationService.instance.requestPermissions();
+        }
+        if (granted) {
+          await NotificationService.instance.scheduleAdaptiveDailyReminder();
+        } else {
+          setDailyPracticeNotification(false);
+        }
+      }
+    });
+  }
+
+  /// Preloads essential piece images and native audio, then enables navigation.
+  Future<void> loadEssentialAssets() async {
+    for (final style in {prefs.pieceStyle, 'Classic'}) {
+      try {
+        await ChessgroundAdapter.preloadPieceStyle(
+          style,
+          colorTheme: pieceColorTheme,
+        );
+      } catch (_) {}
+      await Future.delayed(Duration.zero);
+    }
+    if (_isDisposed) return;
+    await audio.initialize();
+    if (_isDisposed) return;
+    imagesReady = true;
+    notifyListeners();
+  }
+
+  /// Syncs pending store entitlements when returning from background.
+  void onAppResumed() {
+    InAppPurchaseService.instance.syncOnAppResume();
   }
 
   // ── Move State Management ──
@@ -721,10 +786,8 @@ class AppModel extends ChangeNotifier {
     final int currentTurnIndex = (idx / 2).floor();
     if (idx == 1) {
       selectHistoryTurn(0);
-    } else if (currentTurnIndex > 0) {
-      selectHistoryTurn(currentTurnIndex - 1);
     } else {
-      setHistoryViewIndex(0, snap: true, playAudio: false);
+      selectHistoryTurn(currentTurnIndex - 1);
     }
   }
 
@@ -903,6 +966,28 @@ class AppModel extends ChangeNotifier {
     return null;
   }
 
+  static String getDifficultyTierLabel(int level, {int? customElo}) {
+    if (customElo != null) {
+      return 'Custom ($customElo ELO)';
+    }
+    switch (level) {
+      case 1:
+        return 'Beginner (400 ELO)';
+      case 2:
+        return 'Casual (800 ELO)';
+      case 3:
+        return 'Novice (1000 ELO)';
+      case 4:
+        return 'Intermediate (1200 ELO)';
+      case 5:
+        return 'Advanced (1600 ELO)';
+      case 6:
+        return 'Master (2000 ELO)';
+      default:
+        return 'Intermediate (1200 ELO)';
+    }
+  }
+
   static int getDifficultyElo(int level) {
     switch (level) {
       case 1:
@@ -988,6 +1073,15 @@ class AppModel extends ChangeNotifier {
   void setShowNotation(bool show) {
     haptic.light();
     prefs.setShowNotation(show);
+  }
+
+  void setTwoPlayerOrientationMode(TwoPlayerOrientationMode mode) {
+    haptic.selection();
+    prefs.setOrientationModes(
+      enableRotation: mode == TwoPlayerOrientationMode.rotateBoard,
+      enablePieceRotation: mode == TwoPlayerOrientationMode.flipPieces,
+      flipOpponentPieces: mode == TwoPlayerOrientationMode.flipOpponent,
+    );
   }
 
   void setEnableRotation(bool enable) {

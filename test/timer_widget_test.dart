@@ -1,4 +1,6 @@
+import 'package:chess/logic/timer_service.dart';
 import 'package:chess/model/app_themes.dart';
+import 'package:chess/model/player.dart';
 import 'package:chess/views/components/chess_view/game_info_and_controls/timer_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -131,6 +133,58 @@ void main() {
       expect(tester.getSize(find.byType(TimerWidget).first).height, 44.0);
       expect(find.text('10:00'), findsOneWidget);
       expect(find.text('0:15.8'), findsOneWidget);
+    });
+  });
+
+  group('TimerService display throttling', () {
+    test(
+      'notifies listeners once per second above 20s and at tenths below 20s',
+      () {
+        final service = TimerService();
+        service.configure(1); // 60s
+        int notifications = 0;
+        service.player1TimeLeft.addListener(() => notifications++);
+
+        // Stepping 9 sub-second 100ms ticks (60.0 -> 59.1) crosses whole second once (60 -> 59)
+        for (int i = 0; i < 9; i++) {
+          service.player1TimeLeft.value = Duration(
+            milliseconds: service.player1TimeLeft.value.inMilliseconds - 100,
+          );
+        }
+        expect(notifications, 1);
+        expect(service.player1TimeLeft.value.inMilliseconds, 59100);
+
+        // Jumping below 20s notifies on every 100ms tenth tick
+        notifications = 0;
+        service.player1TimeLeft.value = const Duration(
+          seconds: 19,
+          milliseconds: 500,
+        );
+        expect(notifications, 1);
+        for (int i = 0; i < 4; i++) {
+          service.player1TimeLeft.value = Duration(
+            milliseconds: service.player1TimeLeft.value.inMilliseconds - 100,
+          );
+        }
+        expect(notifications, 5);
+        expect(service.player1TimeLeft.value.inMilliseconds, 19100);
+
+        service.dispose();
+      },
+    );
+
+    test('triggers onExpired cleanly when countdown hits zero', () async {
+      final service = TimerService();
+      service.configure(1);
+      service.player1TimeLeft.value = const Duration(milliseconds: 200);
+      bool expired = false;
+      service.onExpired = () => expired = true;
+
+      service.start(() => Player.player1, () => false);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(expired, isTrue);
+      expect(service.player1TimeLeft.value, Duration.zero);
+      service.dispose();
     });
   });
 }

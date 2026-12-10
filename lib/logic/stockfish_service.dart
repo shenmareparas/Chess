@@ -19,6 +19,8 @@ class StockfishService {
   bool _isDisposed = false;
 
   static final RegExp _uciMoveRegex = RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$');
+  static String? _validatedMovesCache;
+  static dc.Position? _validatedPosCache;
 
   bool get isReady =>
       _engine != null && _engine!.state.value == StockfishState.ready;
@@ -177,10 +179,28 @@ class StockfishService {
   /// Stockfish `UCIEngine::position` never triggers `terminate_on_critical_error`.
   static bool isLegalMoveSequence(String movesString) {
     final trimmed = movesString.trim();
-    if (trimmed.isEmpty) return true;
+    if (trimmed.isEmpty) {
+      _validatedMovesCache = '';
+      _validatedPosCache = dc.Chess.initial;
+      return true;
+    }
 
-    dc.Position pos = dc.Chess.initial;
-    for (final token in trimmed.split(RegExp(r'\s+'))) {
+    dc.Position pos;
+    String suffix;
+    if (trimmed == _validatedMovesCache && _validatedPosCache != null) {
+      return true;
+    } else if (_validatedMovesCache != null &&
+        _validatedMovesCache!.isNotEmpty &&
+        _validatedPosCache != null &&
+        trimmed.startsWith('$_validatedMovesCache ')) {
+      pos = _validatedPosCache!;
+      suffix = trimmed.substring(_validatedMovesCache!.length + 1);
+    } else {
+      pos = dc.Chess.initial;
+      suffix = trimmed;
+    }
+
+    for (final token in suffix.split(RegExp(r'\s+'))) {
       if (!_uciMoveRegex.hasMatch(token)) return false;
       try {
         final parsed = dc.NormalMove.fromUci(token);
@@ -195,6 +215,8 @@ class StockfishService {
         return false;
       }
     }
+    _validatedMovesCache = trimmed;
+    _validatedPosCache = pos;
     return true;
   }
 
@@ -214,8 +236,11 @@ class StockfishService {
 
     Stockfish engine;
     try {
+      final wasAlreadyReady = isReady;
       engine = await _ensureEngine();
-      await _waitUntilReady();
+      if (wasAlreadyReady) {
+        await _waitUntilReady();
+      }
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Stockfish] Engine not ready: $e');

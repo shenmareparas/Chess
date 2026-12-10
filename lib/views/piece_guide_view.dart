@@ -16,34 +16,26 @@ import 'components/shared/glass_panel.dart';
 import 'components/shared/tinted_piece_image.dart';
 
 bool _isFoldableOrWideScreen(BuildContext context) {
-  final mediaQuery = MediaQuery.of(context);
-  final hasFoldFeature = mediaQuery.displayFeatures.any(
+  final size = MediaQuery.sizeOf(context);
+  final hasFoldFeature = MediaQuery.displayFeaturesOf(context).any(
     (f) =>
         f.type == DisplayFeatureType.fold || f.type == DisplayFeatureType.hinge,
   );
-  final isLargeOrUnfolded = mediaQuery.size.shortestSide >= 600;
-  return (hasFoldFeature || isLargeOrUnfolded) && mediaQuery.size.width >= 560;
+  final isLargeOrUnfolded = size.shortestSide >= 600;
+  return (hasFoldFeature || isLargeOrUnfolded) && size.width >= 560;
 }
 
 class PieceGuideView extends StatefulWidget {
-  final ChessPieceType initialPiece;
-
-  const PieceGuideView({super.key, this.initialPiece = ChessPieceType.king});
+  const PieceGuideView({super.key});
 
   @override
   State<PieceGuideView> createState() => _PieceGuideViewState();
 }
 
 class _PieceGuideViewState extends State<PieceGuideView> {
-  late ChessPieceType _selectedPiece;
+  ChessPieceType _selectedPiece = ChessPieceType.king;
   String _selectedColor = 'white'; // 'white' or 'black'
   bool _precached = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedPiece = widget.initialPiece;
-  }
 
   @override
   void didChangeDependencies() {
@@ -87,16 +79,16 @@ class _PieceGuideViewState extends State<PieceGuideView> {
         final isWideOrFoldable = _isFoldableOrWideScreen(context);
 
         if (isWideOrFoldable) {
-          final mediaQuery = MediaQuery.of(context);
+          final size = MediaQuery.sizeOf(context);
           DisplayFeature? horizontalFold;
           DisplayFeature? verticalFold;
 
-          for (final feature in mediaQuery.displayFeatures) {
+          for (final feature in MediaQuery.displayFeaturesOf(context)) {
             if (feature.type == DisplayFeatureType.fold ||
                 feature.type == DisplayFeatureType.hinge) {
-              if (feature.bounds.height >= mediaQuery.size.height * 0.4) {
+              if (feature.bounds.height >= size.height * 0.4) {
                 verticalFold = feature;
-              } else if (feature.bounds.width >= mediaQuery.size.width * 0.4) {
+              } else if (feature.bounds.width >= size.width * 0.4) {
                 horizontalFold = feature;
               }
             }
@@ -126,7 +118,6 @@ class _PieceGuideViewState extends State<PieceGuideView> {
         }
 
         return _buildPhoneLayout(
-          context: context,
           theme: theme,
           pieceStyle: pieceStyle,
           info: info,
@@ -134,6 +125,20 @@ class _PieceGuideViewState extends State<PieceGuideView> {
           appModel: appModel,
         );
       },
+    );
+  }
+
+  Widget _buildBackground(AppTheme theme) {
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(gradient: theme.background),
+        child: CustomPaint(
+          painter: DotGridPainter(
+            color: theme.lightTile.withValues(alpha: 0.05),
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
     );
   }
 
@@ -317,7 +322,6 @@ class _PieceGuideViewState extends State<PieceGuideView> {
   // ── Closed Mode Layout (Standard Phone / Folded Outer Screen) ──
 
   Widget _buildPhoneLayout({
-    required BuildContext context,
     required AppTheme theme,
     required String pieceStyle,
     required PieceInfo info,
@@ -327,19 +331,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     return Scaffold(
       body: Stack(
         children: [
-          // ── Background Gradient with Dot Grid ──
-          RepaintBoundary(
-            child: Container(
-              decoration: BoxDecoration(gradient: theme.background),
-              child: CustomPaint(
-                painter: DotGridPainter(
-                  color: theme.lightTile.withValues(alpha: 0.05),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-
+          _buildBackground(theme),
           SafeArea(
             child: Column(
               children: [
@@ -392,24 +384,12 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     required AppModel appModel,
     required DisplayFeature? verticalFold,
   }) {
-    final mediaQuery = MediaQuery.of(context);
+    final safePaddingLeft = MediaQuery.paddingOf(context).left;
 
     return Scaffold(
       body: Stack(
         children: [
-          // ── Background Gradient with Dot Grid ──
-          RepaintBoundary(
-            child: Container(
-              decoration: BoxDecoration(gradient: theme.background),
-              child: CustomPaint(
-                painter: DotGridPainter(
-                  color: theme.lightTile.withValues(alpha: 0.05),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-
+          _buildBackground(theme),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -419,7 +399,6 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final totalWidth = constraints.maxWidth;
-                      final safePaddingLeft = mediaQuery.padding.left;
 
                       double? leftPaneWidth;
                       double? rightPaneWidth;
@@ -518,8 +497,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     required AppModel appModel,
     required DisplayFeature horizontalFold,
   }) {
-    final mediaQuery = MediaQuery.of(context);
-    final safePaddingTop = mediaQuery.padding.top;
+    final safePaddingTop = MediaQuery.paddingOf(context).top;
     final hingeTopInView = horizontalFold.bounds.top - safePaddingTop;
     final hingeBottomInView = horizontalFold.bounds.bottom - safePaddingTop;
     final hingeHeight = math.max(
@@ -530,17 +508,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     return Scaffold(
       body: Stack(
         children: [
-          RepaintBoundary(
-            child: Container(
-              decoration: BoxDecoration(gradient: theme.background),
-              child: CustomPaint(
-                painter: DotGridPainter(
-                  color: theme.lightTile.withValues(alpha: 0.05),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
+          _buildBackground(theme),
           SafeArea(
             child: Column(
               children: [

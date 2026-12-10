@@ -111,5 +111,21 @@ void main() {
         expect(StockfishService.msoToUCI(board.moveStack.last), 'a7b8n');
       },
     );
+
+    test('isLegalMoveSequence incremental prefix cache validates extending and reset sequences', () {
+      expect(StockfishService.isLegalMoveSequence('e2e4'), isTrue);
+      expect(StockfishService.isLegalMoveSequence('e2e4 e7e5'), isTrue);
+      expect(StockfishService.isLegalMoveSequence('e2e4 e7e5 g1f3'), isTrue);
+      // Same string hits fast path
+      expect(StockfishService.isLegalMoveSequence('e2e4 e7e5 g1f3'), isTrue);
+      // Illegal extension must fail without corrupting valid prefix
+      expect(
+        StockfishService.isLegalMoveSequence('e2e4 e7e5 g1f3 e1e8'),
+        isFalse,
+      );
+      // Different opening line resets cache cleanly
+      expect(StockfishService.isLegalMoveSequence('d2d4 d7d5'), isTrue);
+      expect(StockfishService.isLegalMoveSequence(''), isTrue);
+    });
   });
 }

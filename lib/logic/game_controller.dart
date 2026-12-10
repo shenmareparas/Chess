@@ -1,3 +1,4 @@
+import 'dart:async' as async;
 import 'dart:math' as math;
 
 import 'package:async/async.dart';
@@ -23,7 +24,9 @@ class GameController {
   // Single shared Random instance — avoids seeding a new PRNG per AI move.
   static final _random = math.Random();
 
-  CancelableOperation? aiOperation;
+  CancelableOperation<Move>? aiOperation;
+  async.Timer? _aiDelayTimer;
+  async.Completer<void>? _aiDelayCompleter;
   int? checkHintTile;
   int? warningTile;
   Move? latestMove;
@@ -110,16 +113,51 @@ class GameController {
 
   // ── AI ──
 
+  Future<void> _waitCancellableDelay(int delayMs) {
+    _aiDelayTimer?.cancel();
+    if (_aiDelayCompleter != null && !_aiDelayCompleter!.isCompleted) {
+      _aiDelayCompleter!.complete();
+    }
+    final completer = async.Completer<void>();
+    _aiDelayCompleter = completer;
+    _aiDelayTimer = async.Timer(Duration(milliseconds: delayMs), () {
+      _aiDelayTimer = null;
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    });
+    return completer.future;
+  }
+
+  bool get _canProceedWithAIMove =>
+      !_isDisposed &&
+      !appModel.gameOver &&
+      appModel.isAIsTurn &&
+      appModel.historyViewIndex == null;
+
+  void _applyAIMove(Move move) {
+    final meta = board.push(
+      move,
+      getMeta: true,
+      promotionType: move.promotionType,
+    );
+    _moveCompletion(meta, changeTurn: !meta.promotion);
+    if (meta.promotion) {
+      appModel.moveMetaList.last.promotionType = move.promotionType;
+      _moveCompletion(appModel.moveMetaList.last, updateMetaList: false);
+    }
+  }
+
   void _aiMove() async {
-    if (appModel.gameOver) return;
+    if (!_canProceedWithAIMove) return;
     final int delayMs =
         !appModel.isCustomDifficulty && appModel.aiDifficulty == 1
         ? 400
         : !appModel.isCustomDifficulty && appModel.aiDifficulty == 2
         ? 450
         : 500;
-    await Future.delayed(Duration(milliseconds: delayMs));
-    if (_isDisposed || appModel.gameOver) return;
+    await _waitCancellableDelay(delayMs);
+    if (!_canProceedWithAIMove) return;
 
     final nonRepeatingUci = ChessNotationService.instance
         .nonRepeatingLegalUciMoves(board.moveStack);
@@ -159,22 +197,10 @@ class GameController {
         }
 
         final int moveTime = difficulty == 1 ? 100 : 200;
-        await Future.delayed(Duration(milliseconds: moveTime));
-        if (appModel.gameOver ||
-            !appModel.isAIsTurn ||
-            appModel.historyViewIndex != null)
-          return;
+        await _waitCancellableDelay(moveTime);
+        if (!_canProceedWithAIMove) return;
 
-        var meta = board.push(
-          randomMove,
-          getMeta: true,
-          promotionType: randomMove.promotionType,
-        );
-        _moveCompletion(meta, changeTurn: !meta.promotion);
-        if (meta.promotion) {
-          appModel.moveMetaList.last.promotionType = randomMove.promotionType;
-          _moveCompletion(appModel.moveMetaList.last, updateMetaList: false);
-        }
+        _applyAIMove(randomMove);
         return;
       }
     }
@@ -182,7 +208,7 @@ class GameController {
     final movesStr = board.moveStack
         .map((mso) => StockfishService.msoToUCI(mso))
         .join(' ');
-    aiOperation = CancelableOperation.fromFuture(
+    final op = CancelableOperation<Move>.fromFuture(
       StockfishService.instance.getBestMove(
         movesStr,
         difficulty,
@@ -190,28 +216,26 @@ class GameController {
         searchMoves: nonRepeatingUci,
       ),
     );
-    aiOperation?.value.then((move) {
-      if (move == null ||
-          (move.from == 0 && move.to == 0) ||
-          appModel.gameOver) {
+    aiOperation = op;
+    op.value.then((move) {
+      if (!_canProceedWithAIMove || op.isCanceled) return;
+      if (move.from == 0 && move.to == 0) {
         appModel.endGame();
       } else {
-        var meta = board.push(
-          move,
-          getMeta: true,
-          promotionType: move.promotionType,
-        );
-        _moveCompletion(meta, changeTurn: !meta.promotion);
-        if (meta.promotion) {
-          appModel.moveMetaList.last.promotionType = move.promotionType;
-          _moveCompletion(appModel.moveMetaList.last, updateMetaList: false);
-        }
+        _applyAIMove(move);
       }
     });
   }
 
   void cancelAIMove() {
+    _aiDelayTimer?.cancel();
+    _aiDelayTimer = null;
+    if (_aiDelayCompleter != null && !_aiDelayCompleter!.isCompleted) {
+      _aiDelayCompleter!.complete();
+    }
+    _aiDelayCompleter = null;
     aiOperation?.cancel();
+    aiOperation = null;
     StockfishService.instance.stop();
   }
 

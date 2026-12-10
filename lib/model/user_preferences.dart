@@ -99,16 +99,16 @@ class UserPreferences {
 
   Future<void> setIsAdFree(bool value) async {
     isAdFree = value;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setBool('isAdFree', value);
-    onChanged?.call();
   }
 
   Future<void> setDailyPracticeNotification(bool enabled) async {
     dailyPracticeNotification = enabled;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setBool('dailyPracticeNotification', enabled);
-    onChanged?.call();
   }
 
   Future<void> setTheme(int index) async {
@@ -134,130 +134,120 @@ class UserPreferences {
 
   Future<void> setShowMoveHistory(bool show) async {
     showMoveHistory = show;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('showMoveHistory', show);
     onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool('showMoveHistory', show);
   }
 
   Future<void> setSoundEnabled(bool enabled) async {
     soundEnabled = enabled;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('soundEnabled', enabled);
     onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool('soundEnabled', enabled);
   }
 
   Future<void> setShowHints(bool show) async {
     showHints = show;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('showHints', show);
     onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool('showHints', show);
   }
 
   Future<void> setShowNotation(bool show) async {
     showNotation = show;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('showNotation', show);
     onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool('showNotation', show);
+  }
+
+  Future<void> setOrientationModes({
+    required bool enableRotation,
+    required bool enablePieceRotation,
+    required bool flipOpponentPieces,
+  }) async {
+    this.enableRotation = enableRotation;
+    this.enablePieceRotation = enablePieceRotation;
+    this.flipOpponentPieces = flipOpponentPieces;
+    onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await Future.wait([
+      _prefs!.setBool('enableRotation', enableRotation),
+      _prefs!.setBool('enablePieceRotation', enablePieceRotation),
+      _prefs!.setBool('flipOpponentPieces', flipOpponentPieces),
+    ]);
   }
 
   Future<void> setEnableRotation(bool enable) async {
-    enableRotation = enable;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('enableRotation', enable);
-    if (enable) {
-      if (enablePieceRotation) {
-        enablePieceRotation = false;
-        _prefs!.setBool('enablePieceRotation', false);
-      }
-      if (flipOpponentPieces) {
-        flipOpponentPieces = false;
-        _prefs!.setBool('flipOpponentPieces', false);
-      }
-    }
-    onChanged?.call();
+    await setOrientationModes(
+      enableRotation: enable,
+      enablePieceRotation: enable ? false : enablePieceRotation,
+      flipOpponentPieces: enable ? false : flipOpponentPieces,
+    );
   }
 
   Future<void> setEnablePieceRotation(bool enable) async {
-    enablePieceRotation = enable;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('enablePieceRotation', enable);
-    if (enable) {
-      if (enableRotation) {
-        enableRotation = false;
-        _prefs!.setBool('enableRotation', false);
-      }
-      if (flipOpponentPieces) {
-        flipOpponentPieces = false;
-        _prefs!.setBool('flipOpponentPieces', false);
-      }
-    }
-    onChanged?.call();
+    await setOrientationModes(
+      enableRotation: enable ? false : enableRotation,
+      enablePieceRotation: enable,
+      flipOpponentPieces: enable ? false : flipOpponentPieces,
+    );
   }
 
   Future<void> setFlipOpponentPieces(bool flip) async {
-    flipOpponentPieces = flip;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('flipOpponentPieces', flip);
-    if (flip) {
-      if (enableRotation) {
-        enableRotation = false;
-        _prefs!.setBool('enableRotation', false);
-      }
-      if (enablePieceRotation) {
-        enablePieceRotation = false;
-        _prefs!.setBool('enablePieceRotation', false);
-      }
-    }
-    onChanged?.call();
+    await setOrientationModes(
+      enableRotation: flip ? false : enableRotation,
+      enablePieceRotation: flip ? false : enablePieceRotation,
+      flipOpponentPieces: flip,
+    );
   }
 
   Future<void> setEnableRotationAnimation(bool enable) async {
     enableRotationAnimation = enable;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('enableRotationAnimation', enable);
     onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool('enableRotationAnimation', enable);
   }
 
   Future<void> setAllowUndoRedo(bool allow) async {
     allowUndoRedo = allow;
-    _prefs ??= await SharedPreferences.getInstance();
-    _prefs!.setBool('allowUndoRedo', allow);
     onChanged?.call();
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setBool('allowUndoRedo', allow);
   }
 
   Future<void> setHapticEnabled(bool enabled) async {
     hapticEnabled = enabled;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setBool('hapticEnabled', enabled);
-    onChanged?.call();
   }
 
   Future<void> setShowCapturedPieces(bool show) async {
     showCapturedPieces = show;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setBool('showCapturedPieces', show);
-    onChanged?.call();
   }
 
   Future<void> setHasRatedApp(bool rated) async {
     hasRatedApp = rated;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setBool('hasRatedApp', rated);
-    onChanged?.call();
   }
 
   Future<void> setTimerIncrement(int increment) async {
     timerIncrement = increment;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setInt('timerIncrement', increment);
-    onChanged?.call();
   }
 
   Future<void> setTimerMode(String mode) async {
     timerMode = mode;
+    onChanged?.call();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.setString('timerMode', mode);
-    onChanged?.call();
   }
 
   Future<void> resetToDefaults() async {

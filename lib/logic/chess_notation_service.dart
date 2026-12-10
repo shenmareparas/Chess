@@ -17,9 +17,7 @@ class PositionOutcome {
 
   const PositionOutcome({this.isCheckmate = false, this.drawReason});
 
-  bool get isStalemate => drawReason == FideDrawReason.stalemate;
   bool get isDraw => drawReason != null;
-  bool get isGameOver => isCheckmate || isDraw;
 }
 
 /// Service that leverages dartchess for standard FEN generation,

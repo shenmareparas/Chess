@@ -19,29 +19,33 @@ class GameOptions extends StatelessWidget {
   const GameOptions(this.appModel, {Key? key, this.scrollController})
     : super(key: key);
 
+  void _scrollToBottomDelayed() {
+    Future.delayed(const Duration(milliseconds: 150), () {
+      if (scrollController != null && scrollController!.hasClients) {
+        scrollController!.animateTo(
+          scrollController!.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final safeAreaBottom = MediaQuery.of(context).padding.bottom;
+    final safeAreaBottom = MediaQuery.paddingOf(context).bottom;
 
-    return Selector<
-      AppModel,
-      (bool, int, int, int?, Player, Player, int, int, String, AppTheme)
-    >(
+    return Selector<AppModel, (bool, int, bool, bool)>(
       selector: (_, m) => (
         m.hasSavedGame,
         m.playerCount,
-        m.aiDifficulty,
-        m.customAiElo,
-        m.selectedSide,
-        m.selectedSideP1,
-        m.timeLimit,
-        m.timerIncrement,
-        m.timerMode,
-        m.theme,
+        m.timeLimit > 0,
+        m.timerIncrement > 0,
       ),
       child: const _MenuHeader(),
       builder: (context, data, header) {
-        final hasSavedGame = data.$1;
+        final (hasSavedGame, playerCount, hasTimeLimit, hasTimerIncrement) =
+            data;
         final buttonsHeight = hasSavedGame ? (54 + 12 + 54) : 54;
         final bottomPaddingVal = safeAreaBottom > 0 ? safeAreaBottom : 20.0;
         final floatingContainerHeight = buttonsHeight + bottomPaddingVal + 24.0;
@@ -56,85 +60,75 @@ class GameOptions extends StatelessWidget {
           children: [
             header!,
             GlassPanel(
-              child: GameModePicker(
-                appModel.playerCount,
-                appModel.setPlayerCount,
-              ),
+              child: GameModePicker(playerCount, appModel.setPlayerCount),
             ),
             const SizedBox(height: 16),
-            if (appModel.playerCount == 1) ...[
-              GlassPanel(
-                child: AIDifficultyPicker(
-                  appModel.aiDifficulty,
-                  appModel.setAIDifficulty,
-                  customAiElo: appModel.customAiElo,
-                  onCustomEloSelected: appModel.setCustomAIDifficulty,
+            if (playerCount == 1) ...[
+              Selector<AppModel, (int, int?)>(
+                selector: (_, m) => (m.aiDifficulty, m.customAiElo),
+                builder: (_, diffData, __) => GlassPanel(
+                  child: AIDifficultyPicker(
+                    diffData.$1,
+                    appModel.setAIDifficulty,
+                    customAiElo: diffData.$2,
+                    onCustomEloSelected: appModel.setCustomAIDifficulty,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              GlassPanel(
-                child: SidePicker(
-                  appModel.selectedSide,
-                  appModel.setPlayerSide,
+              Selector<AppModel, Player>(
+                selector: (_, m) => m.selectedSide,
+                builder: (_, side, __) =>
+                    GlassPanel(child: SidePicker(side, appModel.setPlayerSide)),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (playerCount == 2) ...[
+              Selector<AppModel, Player>(
+                selector: (_, m) => m.selectedSideP1,
+                builder: (_, sideP1, __) => GlassPanel(
+                  child: SidePicker(
+                    sideP1,
+                    appModel.setPlayerSideP1,
+                    label: 'PLAYER 1 SIDE',
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
             ],
-            if (appModel.playerCount == 2) ...[
-              GlassPanel(
-                child: SidePicker(
-                  appModel.selectedSideP1,
-                  appModel.setPlayerSideP1,
-                  label: 'PLAYER 1 SIDE',
+            Selector<AppModel, (int, AppTheme)>(
+              selector: (_, m) => (m.timeLimit, m.theme),
+              builder: (_, timeData, __) => GlassPanel(
+                child: TimeLimitPicker(
+                  selectedTime: timeData.$1,
+                  setTime: (val) {
+                    appModel.setTimeLimit(val);
+                    if (val != null && val > 0) {
+                      _scrollToBottomDelayed();
+                    }
+                  },
                 ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            GlassPanel(
-              child: TimeLimitPicker(
-                selectedTime: appModel.timeLimit,
-                setTime: (val) {
-                  appModel.setTimeLimit(val);
-                  if (val != null && val > 0) {
-                    Future.delayed(const Duration(milliseconds: 150), () {
-                      if (scrollController != null &&
-                          scrollController!.hasClients) {
-                        scrollController!.animateTo(
-                          scrollController!.position.maxScrollExtent,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                      }
-                    });
-                  }
-                },
               ),
             ),
-            if (appModel.timeLimit > 0) ...[
+            if (hasTimeLimit) ...[
               const SizedBox(height: 16),
-              GlassPanel(
-                child: TimerIncrementPicker(appModel.timerIncrement, (val) {
-                  appModel.setTimerIncrement(val);
-                  if (val > 0) {
-                    Future.delayed(const Duration(milliseconds: 150), () {
-                      if (scrollController != null &&
-                          scrollController!.hasClients) {
-                        scrollController!.animateTo(
-                          scrollController!.position.maxScrollExtent,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                      }
-                    });
-                  }
-                }),
+              Selector<AppModel, int>(
+                selector: (_, m) => m.timerIncrement,
+                builder: (_, increment, __) => GlassPanel(
+                  child: TimerIncrementPicker(increment, (val) {
+                    appModel.setTimerIncrement(val);
+                    if (val > 0) {
+                      _scrollToBottomDelayed();
+                    }
+                  }),
+                ),
               ),
-              if (appModel.timerIncrement > 0) ...[
+              if (hasTimerIncrement) ...[
                 const SizedBox(height: 16),
-                GlassPanel(
-                  child: TimerModePicker(
-                    appModel.timerMode,
-                    appModel.setTimerMode,
+                Selector<AppModel, String>(
+                  selector: (_, m) => m.timerMode,
+                  builder: (_, mode, __) => GlassPanel(
+                    child: TimerModePicker(mode, appModel.setTimerMode),
                   ),
                 ),
               ],

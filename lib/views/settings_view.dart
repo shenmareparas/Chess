@@ -232,17 +232,10 @@ class _SettingsViewState extends State<SettingsView> {
           scrollController: _scrollControllers[1],
         );
       case 2:
-        if (kDebugMode) {
-          return DevTab(
-            appModel,
-            key: const ValueKey(2),
-            scrollController: _scrollControllers[2],
-          );
-        }
-        return GameplayTab(
+        return DevTab(
           appModel,
-          key: const ValueKey(1),
-          scrollController: _scrollControllers[1],
+          key: const ValueKey(2),
+          scrollController: _scrollControllers[2],
         );
       default:
         return GeneralTab(
@@ -276,21 +269,20 @@ class _SettingsViewState extends State<SettingsView> {
 
                 // 2. Glowing Blur Backgrounds
                 Positioned(
-                  top: 150,
-                  right: -50,
+                  top: 90,
+                  right: -110,
                   child: RepaintBoundary(
                     child: Container(
-                      width: 280,
-                      height: 280,
+                      width: 400,
+                      height: 400,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.lightTile.withValues(alpha: 0.05),
-                            blurRadius: 120,
-                            spreadRadius: 30,
-                          ),
-                        ],
+                        gradient: RadialGradient(
+                          colors: [
+                            theme.lightTile.withValues(alpha: 0.07),
+                            theme.lightTile.withValues(alpha: 0.0),
+                          ],
+                        ),
                       ),
                     ),
                   ),

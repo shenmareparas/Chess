@@ -46,7 +46,6 @@ class _PromotionOptionState extends State<PromotionOption> {
           appModel.haptic.light();
           if (!widget.isPreview) {
             appModel.promote(promotionType);
-            appModel.update();
           }
           Navigator.pop(context);
         },

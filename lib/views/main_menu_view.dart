@@ -62,23 +62,20 @@ class _MainMenuViewState extends State<MainMenuView> {
 
                 // 2. Glowing Blur Background
                 Positioned(
-                  top: 100,
-                  left: MediaQuery.of(context).size.width * 0.2,
+                  top: 60,
+                  left: MediaQuery.sizeOf(context).width * 0.2 - 60,
                   child: RepaintBoundary(
                     child: Container(
-                      width: 250,
-                      height: 250,
+                      width: 370,
+                      height: 370,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.lightTile.withValues(
-                              alpha: 0.06,
-                            ), // Very soft theme-colored glow
-                            blurRadius: 100,
-                            spreadRadius: 20,
-                          ),
-                        ],
+                        gradient: RadialGradient(
+                          colors: [
+                            theme.lightTile.withValues(alpha: 0.08),
+                            theme.lightTile.withValues(alpha: 0.0),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -114,14 +111,14 @@ class _MainMenuViewState extends State<MainMenuView> {
 
                 // Floating Unlimited Undos / Remove Ads Button (Top Left)
                 Positioned(
-                  top: MediaQuery.of(context).padding.top + 10,
+                  top: MediaQuery.paddingOf(context).top + 10,
                   left: 20,
                   child: RemoveAdsButton(appModel),
                 ),
 
                 // Floating Settings Button
                 Positioned(
-                  top: MediaQuery.of(context).padding.top + 10,
+                  top: MediaQuery.paddingOf(context).top + 10,
                   right: 20,
                   child: Tooltip(
                     message: 'Settings',

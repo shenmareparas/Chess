@@ -8,14 +8,12 @@ import '../../../../model/player.dart';
 class SidePicker extends StatelessWidget {
   final Player playerSide;
   final Function(Player?) setFunc;
-  final bool showRandom;
   final String label;
 
   const SidePicker(
     this.playerSide,
     this.setFunc, {
     Key? key,
-    this.showRandom = true,
     this.label = 'CHOOSE SIDE',
   }) : super(key: key);
 
@@ -81,17 +79,16 @@ class SidePicker extends StatelessWidget {
                   onTap: () => setFunc(Player.player2),
                 ),
               ),
-              if (showRandom)
-                Expanded(
-                  child: _buildSideSegment(
-                    label: 'Random',
-                    isSelected: playerSide == Player.random,
-                    primaryColor: primaryColor,
-                    activeBgColor: activeBgColor,
-                    inactiveTextColor: inactiveTextColor,
-                    onTap: () => setFunc(Player.random),
-                  ),
+              Expanded(
+                child: _buildSideSegment(
+                  label: 'Random',
+                  isSelected: playerSide == Player.random,
+                  primaryColor: primaryColor,
+                  activeBgColor: activeBgColor,
+                  inactiveTextColor: inactiveTextColor,
+                  onTap: () => setFunc(Player.random),
                 ),
+              ),
             ],
           ),
         ),

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../../../logic/move_calculation/move_classes/move_meta.dart';
 import '../../../../../model/app_model.dart';
 import '../../../../../model/app_themes.dart';
+import '../../../shared/app_toast.dart';
 import '../../../shared/glass_panel.dart';
 
 class MoveList extends StatefulWidget {
@@ -22,8 +23,8 @@ class MoveList extends StatefulWidget {
 class _MoveListState extends State<MoveList> {
   final ScrollController scrollController = ScrollController();
   Timer? _holdTimer;
+  FToast? _activeToast;
   bool _isFirstScroll = true;
-  late FToast _fToast;
   // Track last-seen state to avoid registering _scrollToSelected after every
   // rebuild (timer ticks, AI thinking, etc.) — only fire when relevant state changes.
   int _lastMoveCount = -1;
@@ -33,17 +34,10 @@ class _MoveListState extends State<MoveList> {
   AppModel get appModel => widget.appModel;
 
   @override
-  void initState() {
-    super.initState();
-    _fToast = FToast();
-    _fToast.init(context);
-  }
-
-  @override
   void dispose() {
     _holdTimer?.cancel();
+    _activeToast?.removeCustomToast();
     scrollController.dispose();
-    _fToast.removeCustomToast();
     super.dispose();
   }
 
@@ -55,41 +49,10 @@ class _MoveListState extends State<MoveList> {
     if (pgn.isEmpty) return;
     Clipboard.setData(ClipboardData(text: pgn));
     appModel.haptic.medium();
-    _showCopiedOverlay(context);
-  }
-
-  void _showCopiedOverlay(BuildContext context) {
-    _fToast.removeCustomToast();
-    _fToast.showToast(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xCC201F1F),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: CupertinoColors.white.withValues(alpha: 0.12),
-            width: 1,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x40000000),
-              blurRadius: 8,
-              offset: Offset(0, 3),
-            ),
-          ],
-        ),
-        child: const Text(
-          'PGN copied to clipboard',
-          style: TextStyle(
-            color: Color(0xFFE5E2E1),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ),
-      gravity: ToastGravity.BOTTOM,
-      toastDuration: const Duration(seconds: 4),
+    _activeToast = showAppToast(
+      context,
+      theme: appModel.theme,
+      message: 'PGN copied to clipboard',
     );
   }
 
@@ -133,89 +96,88 @@ class _MoveListState extends State<MoveList> {
                       blackMoveIndex == totalMoves - 1));
 
           final isBlockActive = isWhiteSelected || isBlackSelected;
+          final double inactiveAlpha = isBlockActive ? 1.0 : 0.5;
 
-          return Opacity(
-            opacity: isBlockActive ? 1.0 : 0.5,
-            child: GestureDetector(
-              onTap: () {
-                appModel.haptic.light();
-                appModel.selectHistoryTurn(i);
-              },
-              child: Container(
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x662A2A2A),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border(
-                    left: BorderSide(
-                      color: isBlockActive
-                          ? theme.uiAccentColor
-                          : CupertinoColors.transparent,
-                      width: 4,
-                    ),
+          return GestureDetector(
+            onTap: () {
+              appModel.haptic.light();
+              appModel.selectHistoryTurn(i);
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Color.fromRGBO(42, 42, 42, 0.4 * inactiveAlpha),
+                borderRadius: BorderRadius.circular(12),
+                border: Border(
+                  left: BorderSide(
+                    color: isBlockActive
+                        ? theme.uiAccentColor
+                        : CupertinoColors.transparent,
+                    width: 4,
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$turnNum.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: isBlockActive
-                            ? theme.uiAccentColor
-                            : const Color(0xFF8D928C),
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      appModel.formatMove(whiteMove),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isWhiteSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
-                        color: isWhiteSelected
-                            ? theme.uiAccentColor
-                            : const Color(0xFFE5E2E1),
-                        fontFamily: 'monospace',
-                        decoration: isWhiteSelected
-                            ? TextDecoration.underline
-                            : TextDecoration.none,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      blackMove != null
-                          ? appModel.formatMove(blackMove)
-                          : '___',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isBlackSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
-                        color: blackMove != null
-                            ? (isBlackSelected
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$turnNum.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color:
+                          (isBlockActive
                                   ? theme.uiAccentColor
-                                  : const Color(0xFFC3C8C2))
-                            : const Color(0xFF8D928C),
-                        fontStyle: blackMove != null
-                            ? FontStyle.normal
-                            : FontStyle.italic,
-                        fontFamily: 'monospace',
-                        decoration: isBlackSelected
-                            ? TextDecoration.underline
-                            : TextDecoration.none,
-                      ),
+                                  : const Color(0xFF8D928C))
+                              .withValues(alpha: inactiveAlpha),
+                      fontFamily: 'monospace',
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    appModel.formatMove(whiteMove),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: isWhiteSelected
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color:
+                          (isWhiteSelected
+                                  ? theme.uiAccentColor
+                                  : const Color(0xFFE5E2E1))
+                              .withValues(alpha: inactiveAlpha),
+                      fontFamily: 'monospace',
+                      decoration: isWhiteSelected
+                          ? TextDecoration.underline
+                          : TextDecoration.none,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    blackMove != null ? appModel.formatMove(blackMove) : '___',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: isBlackSelected
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color:
+                          (blackMove != null
+                                  ? (isBlackSelected
+                                        ? theme.uiAccentColor
+                                        : const Color(0xFFC3C8C2))
+                                  : const Color(0xFF8D928C))
+                              .withValues(alpha: inactiveAlpha),
+                      fontStyle: blackMove != null
+                          ? FontStyle.normal
+                          : FontStyle.italic,
+                      fontFamily: 'monospace',
+                      decoration: isBlackSelected
+                          ? TextDecoration.underline
+                          : TextDecoration.none,
+                    ),
+                  ),
+                ],
               ),
             ),
           );
@@ -252,16 +214,18 @@ class _MoveListState extends State<MoveList> {
                         ),
                       ),
                     )
-                  : ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      controller: scrollController,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                  : RepaintBoundary(
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        controller: scrollController,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: turnCount,
+                        itemBuilder: (context, index) => buildTurnTile(index),
                       ),
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: turnCount,
-                      itemBuilder: (context, index) => buildTurnTile(index),
                     ),
             ),
           ),

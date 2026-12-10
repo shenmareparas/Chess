@@ -20,28 +20,6 @@ class AIDifficultyPicker extends StatelessWidget {
     Key? key,
   }) : super(key: key);
 
-  String _getDifficultyTier(int level, int? customElo) {
-    if (customElo != null) {
-      return 'Custom ($customElo ELO)';
-    }
-    switch (level) {
-      case 1:
-        return 'Beginner (400 ELO)';
-      case 2:
-        return 'Casual (800 ELO)';
-      case 3:
-        return 'Novice (1000 ELO)';
-      case 4:
-        return 'Intermediate (1200 ELO)';
-      case 5:
-        return 'Advanced (1600 ELO)';
-      case 6:
-        return 'Master (2000 ELO)';
-      default:
-        return 'Intermediate (1200 ELO)';
-    }
-  }
-
   void _showCustomEloDialog(BuildContext context) {
     final appModel = Provider.of<AppModel>(context, listen: false);
     showCustomNumericOptionDialog(
@@ -83,7 +61,10 @@ class AIDifficultyPicker extends StatelessWidget {
         : const Color(0x99313030);
 
     final bool isCustomSelected = customAiElo != null;
-    final String tierLabel = _getDifficultyTier(aiDifficulty, customAiElo);
+    final String tierLabel = AppModel.getDifficultyTierLabel(
+      aiDifficulty,
+      customElo: customAiElo,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

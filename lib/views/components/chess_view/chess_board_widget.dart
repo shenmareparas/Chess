@@ -489,11 +489,27 @@ class _NotationOverlayState extends State<_NotationOverlay> {
   late bool _visibleRotated;
   double _opacity = 1.0;
   Timer? _fadeTimer;
+  Color? _cachedLightShadowColor;
+  Color? _cachedDarkShadowColor;
+  late List<Shadow> _cachedLightShadows;
+  late List<Shadow> _cachedDarkShadows;
 
   @override
   void initState() {
     super.initState();
     _visibleRotated = widget.isRotated;
+    _refreshShadowCache();
+  }
+
+  void _refreshShadowCache() {
+    if (_cachedLightShadowColor != widget.lightTileColor) {
+      _cachedLightShadowColor = widget.lightTileColor;
+      _cachedLightShadows = _outlineShadows(widget.lightTileColor);
+    }
+    if (_cachedDarkShadowColor != widget.darkTileColor) {
+      _cachedDarkShadowColor = widget.darkTileColor;
+      _cachedDarkShadows = _outlineShadows(widget.darkTileColor);
+    }
   }
 
   @override
@@ -505,6 +521,7 @@ class _NotationOverlayState extends State<_NotationOverlay> {
   @override
   void didUpdateWidget(_NotationOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _refreshShadowCache();
     if (oldWidget.isRotated != widget.isRotated) {
       // Cancel any in-flight fade timer before starting a new one.
       // Without this, rapid board rotations within the 600 ms window
@@ -527,8 +544,8 @@ class _NotationOverlayState extends State<_NotationOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final lightShadows = _outlineShadows(widget.lightTileColor);
-    final darkShadows = _outlineShadows(widget.darkTileColor);
+    final lightShadows = _cachedLightShadows;
+    final darkShadows = _cachedDarkShadows;
     return IgnorePointer(
       child: AnimatedOpacity(
         duration: Duration(milliseconds: _opacity == 0.0 ? 100 : 300),

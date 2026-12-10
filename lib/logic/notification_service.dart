@@ -23,7 +23,7 @@ class NotificationService {
   bool _initialized = false;
   static const int _dailyNotificationId = 888;
   static const String _playHistoryKey = 'player_game_hour_history';
-  static const String _defaultReminderHourKey = 'daily_reminder_hour';
+  static const String _scheduledHourKey = 'scheduled_daily_reminder_hour';
 
   static const _dailyNotificationDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -191,7 +191,14 @@ class NotificationService {
       // Check if notifications are enabled before re-scheduling
       final enabled = prefs.getBool('dailyPracticeNotification') ?? true;
       if (enabled) {
-        await scheduleAdaptiveDailyReminder();
+        final recommendedHour = _computeRecommendedHour(history);
+        final lastScheduledHour = prefs.getInt(_scheduledHourKey);
+        if (lastScheduledHour != recommendedHour) {
+          await scheduleAdaptiveDailyReminder(
+            precomputedHour: recommendedHour,
+            prefs: prefs,
+          );
+        }
       }
     } catch (e) {
       if (kDebugMode) {
@@ -200,31 +207,32 @@ class NotificationService {
     }
   }
 
+  int _computeRecommendedHour(List<String> history) {
+    if (history.length >= 3) {
+      final counts = <int, int>{};
+      for (final item in history) {
+        final h = int.tryParse(item);
+        if (h != null) {
+          counts[h] = (counts[h] ?? 0) + 1;
+        }
+      }
+
+      if (counts.isNotEmpty) {
+        final sorted = counts.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        return sorted.first.key;
+      }
+    }
+    return 20; // 8:00 PM default
+  }
+
   /// Calculates the best daily practice hour based on recorded gameplay timings.
   /// If insufficient data exists, defaults to 20:00 (8:00 PM).
   Future<int> getRecommendedReminderHour() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final history = prefs.getStringList(_playHistoryKey) ?? [];
-
-      if (history.length >= 3) {
-        final counts = <int, int>{};
-        for (final item in history) {
-          final h = int.tryParse(item);
-          if (h != null) {
-            counts[h] = (counts[h] ?? 0) + 1;
-          }
-        }
-
-        if (counts.isNotEmpty) {
-          // Sort by frequency descending
-          final sorted = counts.entries.toList()
-            ..sort((a, b) => b.value.compareTo(a.value));
-          return sorted.first.key;
-        }
-      }
-
-      return prefs.getInt(_defaultReminderHourKey) ?? 20; // 8:00 PM default
+      return _computeRecommendedHour(history);
     } catch (e) {
       return 20;
     }
@@ -232,14 +240,19 @@ class NotificationService {
 
   /// Schedules the recurring daily chess practice notification.
   Future<void> scheduleAdaptiveDailyReminder({
-    int? customHour,
-    int? customMinute,
+    int? precomputedHour,
+    SharedPreferences? prefs,
   }) async {
     if (!_initialized) await initialize();
 
     try {
-      final hour = customHour ?? await getRecommendedReminderHour();
-      final minute = customMinute ?? 0;
+      final resolvedPrefs = prefs ?? await SharedPreferences.getInstance();
+      final hour =
+          precomputedHour ??
+          _computeRecommendedHour(
+            resolvedPrefs.getStringList(_playHistoryKey) ?? [],
+          );
+      const int minute = 0;
 
       await _notificationsPlugin.cancel(id: _dailyNotificationId);
 
@@ -280,6 +293,7 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
       );
+      await resolvedPrefs.setInt(_scheduledHourKey, hour);
 
       if (kDebugMode) {
         debugPrint(

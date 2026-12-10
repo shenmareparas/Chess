@@ -8,6 +8,7 @@ import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
 import '../../../model/player.dart';
 import '../chess_view/promotion_dialog.dart';
+import '../shared/app_toast.dart';
 import '../shared/bottom_padding.dart';
 import '../shared/glass_panel.dart';
 import 'dev_tab_widgets.dart';
@@ -26,13 +27,12 @@ class DevTab extends StatefulWidget {
 }
 
 class _DevTabState extends State<DevTab> {
-  late final FToast _fToast;
   late final ConfettiController _confettiController;
+  FToast? _activeToast;
 
   @override
   void initState() {
     super.initState();
-    _fToast = FToast();
     _confettiController = ConfettiController(
       duration: const Duration(seconds: 2),
     );
@@ -41,7 +41,7 @@ class _DevTabState extends State<DevTab> {
   @override
   void dispose() {
     _confettiController.dispose();
-    _fToast.removeCustomToast();
+    _activeToast?.removeCustomToast();
     super.dispose();
   }
 
@@ -93,41 +93,11 @@ class _DevTabState extends State<DevTab> {
 
   void _setStatus(String message) {
     if (!mounted) return;
-    final theme = widget.appModel.theme;
-    _fToast.init(context);
-    _fToast.removeCustomToast();
-    _fToast.showToast(
-      gravity: ToastGravity.BOTTOM,
-      toastDuration: const Duration(milliseconds: 2200),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 320),
-        child: GlassPanel(
-          borderRadius: 16,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          color: const Color(0x90201F1F),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.terminal_rounded,
-                size: 16,
-                color: theme.uiPrimaryColor,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFFE5E2E1),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    _activeToast = showAppToast(
+      context,
+      theme: widget.appModel.theme,
+      message: message,
+      icon: Icons.terminal_rounded,
     );
   }
 
@@ -339,16 +309,9 @@ class _DevTabState extends State<DevTab> {
         bool inGame,
         bool gameOver,
         Player turn,
-        int moveCount,
         int availableUndos,
         bool hasSavedGame,
         bool isAdFree,
-        bool isBoardInverted,
-        bool isPieceRotated,
-        bool isFullscreen,
-        bool playingWithAI,
-        String aiLabel,
-        int aiElo,
         bool soundEnabled,
         bool hapticEnabled,
         AppTheme theme,
@@ -358,16 +321,9 @@ class _DevTabState extends State<DevTab> {
         inGame: m.hasActiveGame,
         gameOver: m.gameOver,
         turn: m.turn,
-        moveCount: m.moveMetaList.length,
         availableUndos: m.availableUndos,
         hasSavedGame: m.hasSavedGame,
         isAdFree: m.isAdFree,
-        isBoardInverted: m.isBoardInverted,
-        isPieceRotated: m.isPieceRotated,
-        isFullscreen: m.isFullscreen,
-        playingWithAI: m.playingWithAI,
-        aiLabel: m.aiDifficultyLabel,
-        aiElo: m.effectiveAiElo,
         soundEnabled: m.soundEnabled,
         hapticEnabled: m.hapticEnabled,
         theme: m.theme,
@@ -666,13 +622,11 @@ class _DevTabState extends State<DevTab> {
                                     onTap: () {
                                       appModel.requestRewardedUndo(
                                         onRewardEarned: () {
-                                          appModel.grantUndoFromAd();
                                           _setStatus(
                                             'Rewarded undo earned (+1 undo)',
                                           );
                                         },
                                         onAdNotAvailable: () {
-                                          appModel.grantUndoFromAd();
                                           _setStatus(
                                             'Ad unavailable (fallback +1 undo)',
                                           );

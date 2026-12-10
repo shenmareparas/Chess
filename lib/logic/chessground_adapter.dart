@@ -19,7 +19,8 @@ class ChessgroundAdapter {
   ChessgroundAdapter._();
 
   static final Map<String, PieceAssets> _pieceAssetsCache = {};
-  static final Map<String, String> _loadedColorThemeByPieceStyle = {};
+  static final List<String> _loadedSetKeys = [];
+  static const int _maxCachedPieceSets = 2;
 
   /// Preloads all 12 piece images for [pieceStyleName] into [ChessgroundImages]
   /// with a 10% transparent margin on each side to match the app's piece sizing.
@@ -30,8 +31,13 @@ class ChessgroundAdapter {
     final activeColorTheme = colorTheme ?? PieceColorTheme.classic;
     final formatted = formatPieceStyle(pieceStyleName);
     final colorName = activeColorTheme.name;
-    if (_loadedColorThemeByPieceStyle[formatted] == colorName) return;
-    _loadedColorThemeByPieceStyle[formatted] = colorName;
+    final cacheKey = '${formatted}_$colorName';
+    if (_loadedSetKeys.contains(cacheKey)) {
+      _loadedSetKeys.remove(cacheKey);
+      _loadedSetKeys.add(cacheKey);
+      return;
+    }
+    _loadedSetKeys.add(cacheKey);
 
     final assets = buildPieceAssets(
       pieceStyleName,
@@ -45,22 +51,42 @@ class ChessgroundAdapter {
           entry.value,
           sourceAssetName: entry.value.assetName,
           colorFilter: activeColorTheme.colorFilterForSide(isWhite),
+          outlineColor: activeColorTheme.outlineColorForSide(
+            isWhite,
+            pieceStyleName,
+          ),
         );
       }),
     );
+
+    while (_loadedSetKeys.length > _maxCachedPieceSets) {
+      final evictedKey = _loadedSetKeys.removeAt(0);
+      final evictedAssets = _pieceAssetsCache.remove(evictedKey);
+      if (evictedAssets != null) {
+        for (final asset in evictedAssets.values) {
+          ChessgroundImages.instance.evict(asset);
+        }
+      }
+    }
   }
 
   static Future<void> _loadPaddedAsset(
     AssetImage targetAsset, {
     required String sourceAssetName,
     ui.ColorFilter? colorFilter,
+    ui.Color? outlineColor,
   }) async {
     try {
       final byteData = await rootBundle.load(sourceAssetName);
       final codec = await ui.instantiateImageCodec(
         byteData.buffer.asUint8List(),
       );
-      final frame = await codec.getNextFrame();
+      final ui.FrameInfo frame;
+      try {
+        frame = await codec.getNextFrame();
+      } finally {
+        codec.dispose();
+      }
       final src = frame.image;
 
       final int w = src.width;
@@ -68,19 +94,30 @@ class ChessgroundAdapter {
       const double inset = 0.10;
       final double padX = w * inset;
       final double padY = h * inset;
+      final srcRect = ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+      final dstRect = ui.Rect.fromLTWH(padX, padY, w - padX * 2, h - padY * 2);
 
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
+      if (outlineColor != null) {
+        final double strokePx = w * 0.018;
+        final outlinePaint = ui.Paint()
+          ..filterQuality = ui.FilterQuality.high
+          ..colorFilter = ui.ColorFilter.mode(outlineColor, ui.BlendMode.srcIn);
+        for (final (ox, oy) in PieceColorTheme.outlineDirections) {
+          canvas.drawImageRect(
+            src,
+            srcRect,
+            dstRect.shift(ui.Offset(ox * strokePx, oy * strokePx)),
+            outlinePaint,
+          );
+        }
+      }
       final paint = ui.Paint()..filterQuality = ui.FilterQuality.high;
       if (colorFilter != null) {
         paint.colorFilter = colorFilter;
       }
-      canvas.drawImageRect(
-        src,
-        ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
-        ui.Rect.fromLTWH(padX, padY, w - padX * 2, h - padY * 2),
-        paint,
-      );
+      canvas.drawImageRect(src, srcRect, dstRect, paint);
       final picture = recorder.endRecording();
       final padded = await picture.toImage(w, h);
       src.dispose();

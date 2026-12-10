@@ -131,14 +131,17 @@ class DotGridPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..style = PaintingStyle.fill;
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round;
 
     const double spacing = 40.0;
+    final points = <Offset>[];
     for (double x = 20.0; x < size.width; x += spacing) {
       for (double y = 20.0; y < size.height; y += spacing) {
-        canvas.drawCircle(Offset(x, y), 1.5, paint);
+        points.add(Offset(x, y));
       }
     }
+    canvas.drawPoints(PointMode.points, points, paint);
   }
 
   @override

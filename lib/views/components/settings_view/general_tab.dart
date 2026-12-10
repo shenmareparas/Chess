@@ -13,12 +13,33 @@ import 'piece_style_picker.dart';
 import 'settings_tile.dart';
 import 'toggle.dart';
 
-class GeneralTab extends StatelessWidget {
+class GeneralTab extends StatefulWidget {
   final AppModel appModel;
   final ScrollController? scrollController;
 
   const GeneralTab(this.appModel, {Key? key, this.scrollController})
     : super(key: key);
+
+  @override
+  State<GeneralTab> createState() => _GeneralTabState();
+}
+
+class _GeneralTabState extends State<GeneralTab> {
+  late Future<bool> _privacyOptionsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _privacyOptionsFuture = widget.appModel.isPrivacyOptionsRequired();
+  }
+
+  @override
+  void didUpdateWidget(GeneralTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.appModel != widget.appModel) {
+      _privacyOptionsFuture = widget.appModel.isPrivacyOptionsRequired();
+    }
+  }
 
   void _showToast(
     BuildContext context,
@@ -111,7 +132,7 @@ class GeneralTab extends StatelessWidget {
                             padding: EdgeInsets.zero,
                             onPressed: () {
                               Navigator.pop(dialogContext);
-                              appModel.openNotificationSettings();
+                              widget.appModel.openNotificationSettings();
                             },
                             child: Container(
                               height: 46,
@@ -147,6 +168,7 @@ class GeneralTab extends StatelessWidget {
   Widget build(BuildContext context) {
     const dividerColor = Color(0x1A424843);
     final platform = Theme.of(context).platform;
+    final appModel = widget.appModel;
 
     return Selector<AppModel, (bool, bool, bool, bool, bool, AppTheme)>(
       selector: (_, m) => (
@@ -208,7 +230,7 @@ class GeneralTab extends StatelessWidget {
         }
 
         return ListView(
-          controller: scrollController,
+          controller: widget.scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           physics: const BouncingScrollPhysics(),
           children: [
@@ -326,7 +348,7 @@ class GeneralTab extends StatelessWidget {
                             },
                     ),
                     FutureBuilder<bool>(
-                      future: appModel.isPrivacyOptionsRequired(),
+                      future: _privacyOptionsFuture,
                       builder: (context, snapshot) {
                         if (snapshot.data == true) {
                           return Column(

@@ -12,12 +12,45 @@ class TimerModes {
   static const String delay = 'delay';
 }
 
+/// [ValueNotifier] for remaining clock [Duration] that keeps exact millisecond
+/// state in [value] while only emitting listener notifications when the
+/// displayed clock format changes (1 Hz for `>= 20s`, 10 Hz tenths below 20s,
+/// or immediately on expiry / larger resets).
+class _DisplayThrottledDurationNotifier extends ValueNotifier<Duration> {
+  _DisplayThrottledDurationNotifier(super.value) : _currentValue = value;
+
+  Duration _currentValue;
+
+  @override
+  Duration get value => _currentValue;
+
+  @override
+  set value(Duration newValue) {
+    if (_currentValue == newValue) return;
+    final previous = _currentValue;
+    _currentValue = newValue;
+    if (_shouldNotify(previous, newValue)) {
+      notifyListeners();
+    }
+  }
+
+  static bool _shouldNotify(Duration prev, Duration next) {
+    if (next <= Duration.zero || prev <= Duration.zero) return true;
+    if (next.inSeconds < 20 || prev.inSeconds < 20) {
+      return (prev.inMilliseconds ~/ 100) != (next.inMilliseconds ~/ 100);
+    }
+    return prev.inSeconds != next.inSeconds;
+  }
+}
+
 /// Isolated timer management for chess game clocks.
 /// Extracted from AppModel to follow single-responsibility principle.
 class TimerService {
   async.Timer? _timer;
-  ValueNotifier<Duration> player1TimeLeft = ValueNotifier(Duration.zero);
-  ValueNotifier<Duration> player2TimeLeft = ValueNotifier(Duration.zero);
+  final _DisplayThrottledDurationNotifier player1TimeLeft =
+      _DisplayThrottledDurationNotifier(Duration.zero);
+  final _DisplayThrottledDurationNotifier player2TimeLeft =
+      _DisplayThrottledDurationNotifier(Duration.zero);
   ValueNotifier<int> player1DelayLeft = ValueNotifier(0);
   ValueNotifier<int> player2DelayLeft = ValueNotifier(0);
   int _timeLimit = 0;
@@ -83,9 +116,9 @@ class TimerService {
           }
         }
         if (turn == Player.player1) {
-          _decrementPlayer1();
+          _decrementPlayer(player1TimeLeft, player1DelayLeft);
         } else {
-          _decrementPlayer2();
+          _decrementPlayer(player2TimeLeft, player2DelayLeft);
         }
         if (player1TimeLeft.value == Duration.zero ||
             player2TimeLeft.value == Duration.zero) {
@@ -117,30 +150,19 @@ class TimerService {
     _lastTurn = null;
   }
 
-  void _decrementPlayer1() {
-    if (timerMode == TimerModes.delay && player1DelayLeft.value > 0) {
-      player1DelayLeft.value = (player1DelayLeft.value - timerAccuracyMs)
+  void _decrementPlayer(
+    _DisplayThrottledDurationNotifier timeLeft,
+    ValueNotifier<int> delayLeft,
+  ) {
+    if (timerMode == TimerModes.delay && delayLeft.value > 0) {
+      delayLeft.value = (delayLeft.value - timerAccuracyMs)
           .clamp(0, 999999)
           .toInt();
       return;
     }
-    if (player1TimeLeft.value.inMilliseconds > 0) {
-      player1TimeLeft.value = Duration(
-        milliseconds: player1TimeLeft.value.inMilliseconds - timerAccuracyMs,
-      );
-    }
-  }
-
-  void _decrementPlayer2() {
-    if (timerMode == TimerModes.delay && player2DelayLeft.value > 0) {
-      player2DelayLeft.value = (player2DelayLeft.value - timerAccuracyMs)
-          .clamp(0, 999999)
-          .toInt();
-      return;
-    }
-    if (player2TimeLeft.value.inMilliseconds > 0) {
-      player2TimeLeft.value = Duration(
-        milliseconds: player2TimeLeft.value.inMilliseconds - timerAccuracyMs,
+    if (timeLeft.value.inMilliseconds > 0) {
+      timeLeft.value = Duration(
+        milliseconds: timeLeft.value.inMilliseconds - timerAccuracyMs,
       );
     }
   }
@@ -163,5 +185,3 @@ class TimerService {
     player2DelayLeft.dispose();
   }
 }
-
-typedef VoidCallback = void Function();

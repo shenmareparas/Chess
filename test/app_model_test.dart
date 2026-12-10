@@ -589,5 +589,60 @@ void main() {
       }
       expect(seenSides, containsAll([Player.player1, Player.player2]));
     });
+
+    test(
+      'AppModel.setTwoPlayerOrientationMode updates all three flags atomically',
+      () async {
+        final prefs = UserPreferences();
+        await prefs.load();
+        final appModel = AppModel(prefs: prefs);
+
+        appModel.setTwoPlayerOrientationMode(
+          TwoPlayerOrientationMode.rotateBoard,
+        );
+        expect(appModel.enableRotation, isTrue);
+        expect(appModel.enablePieceRotation, isFalse);
+        expect(appModel.flipOpponentPieces, isFalse);
+
+        appModel.setTwoPlayerOrientationMode(
+          TwoPlayerOrientationMode.flipPieces,
+        );
+        expect(appModel.enableRotation, isFalse);
+        expect(appModel.enablePieceRotation, isTrue);
+        expect(appModel.flipOpponentPieces, isFalse);
+
+        appModel.setTwoPlayerOrientationMode(TwoPlayerOrientationMode.fixed);
+        expect(appModel.enableRotation, isFalse);
+        expect(appModel.enablePieceRotation, isFalse);
+        expect(appModel.flipOpponentPieces, isFalse);
+      },
+    );
+
+    test('consumePromotionRequest resets promotionRequested and cancelAIMove aborts pre-search delay', () async {
+      final prefs = UserPreferences();
+      await prefs.load();
+      final appModel = AppModel(prefs: prefs);
+      appModel.setPlayerCount(1);
+      appModel.setPlayerSide(Player.player1);
+      appModel.newGame(notify: false);
+
+      appModel.requestPromotion();
+      expect(appModel.consumePromotionRequest(), isTrue);
+      expect(appModel.consumePromotionRequest(), isFalse);
+
+      // Human plays 1. e4 (52 -> 36), which schedules AI pre-search delay
+      appModel.executeBoardMove(52, 36);
+      expect(appModel.boardMoveCount, 1);
+
+      // Immediately enter history review at -1 (before move 0), cancelling AI pre-search delay
+      appModel.setHistoryViewIndex(-1);
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+
+      // Board must remain at 1 move — AI must not execute while in history review
+      expect(appModel.historyViewIndex, -1);
+      appModel.setHistoryViewIndex(null);
+      expect(appModel.boardMoveCount, 1);
+      appModel.dispose();
+    });
   });
 }

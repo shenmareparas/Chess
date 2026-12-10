@@ -3,7 +3,9 @@
   "appName": "Chess",
   "themeId": "forest-mint",
   "connectedCanvas": true,
-  "locales": ["en"],
+  "locales": [
+    "en"
+  ],
   "locale": "en",
   "device": "android",
   "orientation": "portrait",
@@ -151,7 +153,7 @@
         "headline": {
           "en": "Customizable Settings"
         },
-        "screenshot": "/screenshots/uploaded/8b3c607b88929178.png",
+        "screenshot": "/screenshots/uploaded/7a2cbf9cb8b63efc.png",
         "transforms": {
           "device": {
             "x": 200.70778097982748,
@@ -212,7 +214,7 @@
         },
         "screenshot": "/screenshots/uploaded/d527486c3cb03f52.png",
         "screenshotSecondary": "/screenshots/uploaded/997ae001b5629801.png",
-        "screenshotTertiary": "/screenshots/uploaded/bed42c41ac514826.png"
+        "screenshotTertiary": "/screenshots/uploaded/3d1efa7b43f281ff.png"
       }
     ]
   },

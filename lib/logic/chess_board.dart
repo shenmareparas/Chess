@@ -54,7 +54,6 @@ class ChessBoard {
   ChessPiece? player1King;
   ChessPiece? player2King;
   ChessPiece? enPassantPiece;
-  int moveCount = 0;
 
   // Cached captured pieces (invalidated on push/pop)
   List<ChessPieceType>? _capturedP1Cache;
@@ -233,8 +232,11 @@ class ChessBoard {
     Move move, {
     bool getMeta = false,
     ChessPieceType promotionType = ChessPieceType.promotion,
+    bool invalidateCapturedCache = true,
   }) {
-    _invalidateCapturedCache();
+    if (invalidateCapturedCache) {
+      _invalidateCapturedCache();
+    }
     var mso = MoveStackObject(
       move,
       tiles[move.from],
@@ -267,7 +269,6 @@ class ChessBoard {
       meta.rowIsAmbiguous = true;
     }
     moveStack.add(mso);
-    moveCount++;
     return meta;
   }
 
@@ -278,8 +279,10 @@ class ChessBoard {
     );
   }
 
-  MoveStackObject pop() {
-    _invalidateCapturedCache();
+  MoveStackObject pop({bool invalidateCapturedCache = true}) {
+    if (invalidateCapturedCache) {
+      _invalidateCapturedCache();
+    }
     var mso = moveStack.removeLast();
     enPassantPiece = mso.enPassantPiece;
     if (mso.castled) {
@@ -294,7 +297,6 @@ class ChessBoard {
         _setTile(mso.enPassantPiece?.tile, mso.enPassantPiece);
       }
     }
-    moveCount--;
     return mso;
   }
 
@@ -302,7 +304,7 @@ class ChessBoard {
   // Move Calculation
   // ──────────────────────────────────────────────
 
-  List<int> movesForPiece(ChessPiece piece, {bool legal = true}) {
+  List<int> movesForPiece(ChessPiece piece) {
     List<int> moves;
     switch (piece.type) {
       case ChessPieceType.pawn:
@@ -315,20 +317,18 @@ class ChessBoard {
         moves = _bishopMoves(piece);
         break;
       case ChessPieceType.rook:
-        moves = _rookMoves(piece, legal);
+        moves = _rookMoves(piece);
         break;
       case ChessPieceType.queen:
         moves = _queenMoves(piece);
         break;
       case ChessPieceType.king:
-        moves = _kingMoves(piece, legal);
+        moves = _kingMoves(piece);
         break;
       default:
         moves = [];
     }
-    if (legal) {
-      moves.removeWhere((move) => _movePutsKingInCheck(piece, move));
-    }
+    moves.removeWhere((move) => _movePutsKingInCheck(piece, move));
     return moves;
   }
 
@@ -559,9 +559,9 @@ class ChessBoard {
     return _movesFromDirections(bishop, _bishopMovesList, true);
   }
 
-  List<int> _rookMoves(ChessPiece rook, bool legal) {
+  List<int> _rookMoves(ChessPiece rook) {
     var moves = _movesFromDirections(rook, _rookMovesList, true);
-    moves.addAll(_rookCastleMove(rook, legal));
+    moves.addAll(_rookCastleMove(rook));
     return moves;
   }
 
@@ -569,27 +569,27 @@ class ChessBoard {
     return _movesFromDirections(queen, _kingQueenMovesList, true);
   }
 
-  List<int> _kingMoves(ChessPiece king, bool legal) {
+  List<int> _kingMoves(ChessPiece king) {
     var moves = _movesFromDirections(king, _kingQueenMovesList, false);
-    moves.addAll(_kingCastleMoves(king, legal));
+    moves.addAll(_kingCastleMoves(king));
     return moves;
   }
 
-  List<int> _rookCastleMove(ChessPiece rook, bool legal) {
-    if (!legal || !kingInCheck(rook.player)) {
+  List<int> _rookCastleMove(ChessPiece rook) {
+    if (!kingInCheck(rook.player)) {
       var king = kingForPlayer(rook.player);
-      if (_canCastle(king, rook, legal)) {
+      if (_canCastle(king, rook)) {
         return [king?.tile ?? 0];
       }
     }
     return [];
   }
 
-  List<int> _kingCastleMoves(ChessPiece king, bool legal) {
+  List<int> _kingCastleMoves(ChessPiece king) {
     List<int> moves = [];
-    if (!legal || !kingInCheck(king.player)) {
+    if (!kingInCheck(king.player)) {
       for (var rook in rooksForPlayer(king.player)) {
-        if (_canCastle(king, rook, legal)) {
+        if (_canCastle(king, rook)) {
           moves.add(rook.tile);
         }
       }
@@ -597,15 +597,14 @@ class ChessBoard {
     return moves;
   }
 
-  bool _canCastle(ChessPiece? king, ChessPiece rook, bool legal) {
+  bool _canCastle(ChessPiece? king, ChessPiece rook) {
     if (rook.moveCount == 0 && king?.moveCount == 0) {
       var offset = (king?.tile ?? 0) - rook.tile > 0 ? 1 : -1;
       var tile = rook.tile;
       while (tile != king?.tile) {
         tile += offset;
         if ((tiles[tile] != null && tile != king?.tile) ||
-            (legal &&
-                _kingInCheckAtTile(tile, king?.player ?? Player.player1))) {
+            _kingInCheckAtTile(tile, king?.player ?? Player.player1)) {
           return false;
         }
       }
@@ -646,9 +645,9 @@ class ChessBoard {
   }
 
   bool _movePutsKingInCheck(ChessPiece piece, int move) {
-    push(Move(piece.tile, move));
+    push(Move(piece.tile, move), invalidateCapturedCache: false);
     var check = kingInCheck(piece.player);
-    pop();
+    pop(invalidateCapturedCache: false);
     return check;
   }
 

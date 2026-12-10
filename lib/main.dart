@@ -4,12 +4,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import 'logic/ad_service.dart';
-import 'logic/chessground_adapter.dart';
-import 'logic/in_app_purchase_service.dart';
-import 'logic/in_app_update_service.dart';
-import 'logic/notification_service.dart';
-import 'logic/play_games_service.dart';
 import 'model/app_model.dart';
 import 'model/user_preferences.dart';
 import 'views/main_menu_view.dart';
@@ -23,51 +17,16 @@ void main() async {
   final prefs = UserPreferences();
   await prefs.load();
 
-  // Initialize AdMob SDK in the background, don't await to block startup
-  unawaited(AdService.instance.initialize());
-
   final appModel = AppModel(prefs: prefs);
 
   // Launch the UI immediately — the logo appears on the very first frame.
-  // Images are decoded *after* runApp() so the main thread is never blocked
-  // before the first render.
+  // Images and SDK services initialize *after* runApp() so the main thread is
+  // never blocked before the first render.
   runApp(ChangeNotifierProvider.value(value: appModel, child: Chess()));
 
-  // Preload only the logo synchronously (single tiny image for splash).
-  // Piece images load asynchronously; appModel.imagesReady gates navigation.
   await _preloadLogoImage();
-
-  // Load essential piece images and audio in the background.
-  // When done, notify listeners so the play buttons re-enable.
-  _loadAssetsAsync(prefs.pieceStyle, appModel);
-
-  // Sign in to Play Games Services silently on startup in a microtask after render
-  Future.microtask(() => PlayGamesService.instance.signInSilently());
-
-  // Initialize In-App Purchase service to listen for purchases and cache product details
-  Future.microtask(() => InAppPurchaseService.instance.initialize(prefs));
-
-  // Check for in-app updates (Google Play on Android / App Store on iOS)
-  InAppUpdateService.instance.checkForUpdate();
-
-  // Initialize notifications and schedule daily practice reminder in the background.
-  // If the OS denies permission, turn the setting OFF so the UI stays consistent.
-  // The user can re-enable via the Settings toggle, which shows a guidance dialog.
-  Future.microtask(() async {
-    await NotificationService.instance.initialize();
-    if (prefs.dailyPracticeNotification) {
-      var granted = await NotificationService.instance.arePermissionsGranted();
-      if (!granted) {
-        granted = await NotificationService.instance.requestPermissions();
-      }
-      if (granted) {
-        await NotificationService.instance.scheduleAdaptiveDailyReminder();
-      } else {
-        // Permission denied — reflect that in the setting.
-        appModel.setDailyPracticeNotification(false);
-      }
-    }
-  });
+  unawaited(appModel.loadEssentialAssets());
+  appModel.initializeAppServices();
 }
 
 /// Preloads logo.png into Flutter's image cache (single small image — fast).
@@ -86,27 +45,6 @@ Future<void> _preloadLogoImage() async {
   logoStream.addListener(listener);
   await completer.future;
   logoStream.removeListener(listener);
-}
-
-/// Decodes essential piece images into ChessgroundImages cache and audio,
-/// then signals [appModel.imagesReady].
-Future<void> _loadAssetsAsync(String activeStyle, AppModel appModel) async {
-  for (var style in {activeStyle, 'Classic'}) {
-    try {
-      await ChessgroundAdapter.preloadPieceStyle(
-        style,
-        colorTheme: appModel.pieceColorTheme,
-      );
-    } catch (_) {}
-    await Future.delayed(Duration.zero);
-  }
-
-  // Preload audio assets into low-latency native sound pool
-  await appModel.audio.initialize();
-
-  // Signal that navigation to ChessView is now safe.
-  appModel.imagesReady = true;
-  appModel.update();
 }
 
 class Chess extends StatefulWidget {
@@ -132,7 +70,7 @@ class _ChessState extends State<Chess> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
-      InAppPurchaseService.instance.syncOnAppResume();
+      Provider.of<AppModel>(context, listen: false).onAppResumed();
     }
   }
 
