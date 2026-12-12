@@ -43,6 +43,7 @@ class AppModel extends ChangeNotifier {
   /// The side Player 1 chooses to start on in a 2-player game.
   Player selectedSideP1 = Player.player1;
   bool _isDisposed = false;
+  Timer? _deferredServicesTimer;
 
   // ── Services ──
   final UserPreferences prefs;
@@ -576,11 +577,13 @@ class AppModel extends ChangeNotifier {
   }
 
   /// Initializes background SDK services (ads, Play Games, IAP, updates, notifications).
+  ///
+  /// Heavy SDKs that trigger Android WebView/Chromium startup (UMP consent) or
+  /// synchronous Binder IPC are deferred briefly after cold start so they do
+  /// not contend with first-frame rendering and asset decoding on low-end devices.
   void initializeAppServices() {
-    unawaited(AdService.instance.initialize());
-    Future.microtask(() => PlayGamesService.instance.signInSilently());
+    AdService.instance.setAdFree(prefs.isAdFree);
     Future.microtask(() => InAppPurchaseService.instance.initialize(prefs));
-    InAppUpdateService.instance.checkForUpdate();
     Future.microtask(() async {
       await NotificationService.instance.initialize();
       if (_isDisposed) return;
@@ -596,6 +599,14 @@ class AppModel extends ChangeNotifier {
           setDailyPracticeNotification(false);
         }
       }
+    });
+
+    _deferredServicesTimer?.cancel();
+    _deferredServicesTimer = Timer(const Duration(seconds: 2), () {
+      if (_isDisposed) return;
+      unawaited(AdService.instance.initialize());
+      PlayGamesService.instance.signInSilently();
+      InAppUpdateService.instance.checkForUpdate();
     });
   }
 
@@ -1282,6 +1293,7 @@ class AppModel extends ChangeNotifier {
     );
     _saveDebounceTimer?.cancel();
     _historyAnimationTimer?.cancel();
+    _deferredServicesTimer?.cancel();
     timerService.dispose();
     audio.dispose();
     gameController?.dispose();

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart'
+    show ColorScheme, Theme, ThemeData;
 import 'package:provider/provider.dart';
 
 import 'model/app_model.dart';
@@ -97,6 +99,13 @@ class _ChessState extends State<Chess> with WidgetsBindingObserver {
     }
   }
 
+  static final ThemeData _materialTheme = ThemeData(
+    brightness: Brightness.dark,
+    colorScheme: const ColorScheme.dark(),
+    fontFamily: 'Inter',
+    useMaterial3: true,
+  );
+
   @override
   Widget build(BuildContext context) {
     return CupertinoApp(
@@ -109,6 +118,11 @@ class _ChessState extends State<Chess> with WidgetsBindingObserver {
           pickerTextStyle: TextStyle(fontFamily: 'Inter'),
         ),
       ),
+      // Provide a single cached Material Theme so Material widgets (e.g. Tooltip)
+      // never synthesize CupertinoBasedMaterialThemeData / ColorScheme.fromSeed
+      // via HctSolver on every Theme.of(context) lookup.
+      builder: (context, child) =>
+          Theme(data: _materialTheme, child: child ?? const SizedBox.shrink()),
       home: MainMenuView(),
     );
   }

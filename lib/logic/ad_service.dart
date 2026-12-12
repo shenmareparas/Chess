@@ -112,6 +112,7 @@ class AdService {
   }
 
   Future<void> _initMobileAdsIfPermitted() async {
+    if (_isAdFree) return;
     try {
       final canRequest = await ConsentInformation.instance.canRequestAds();
       if (canRequest && !_isInitialized) {
