@@ -16,7 +16,7 @@ class PlayGamesService {
   // ── Achievement IDs ─────────────────────────────────────────────────────────
   static const String firstGame = 'CgkIsqidh_MPEAIQAQ';
   static const String firstWin = 'CgkIsqidh_MPEAIQAg';
-  static const String beatLevel5 = 'CgkIsqidh_MPEAIQAw';
+  static const String beatLevel6 = 'CgkIsqidh_MPEAIQAw';
   static const String timedWin = 'CgkIsqidh_MPEAIQBA';
   static const String pawnPromotion = 'CgkIsqidh_MPEAIQBQ';
   static const String putInCheck = 'CgkIsqidh_MPEAIQBg';
@@ -87,7 +87,7 @@ class PlayGamesService {
   /// Passes [aiElo] and [timeLimit] to decide extra achievements.
   void onPlayerWon({required int aiElo, required int timeLimit}) {
     unlock(firstWin);
-    if (aiElo >= 2000) unlock(beatLevel5);
+    if (aiElo >= 2000) unlock(beatLevel6);
     if (timeLimit > 0) unlock(timedWin);
   }
 
