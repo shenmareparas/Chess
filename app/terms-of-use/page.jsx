@@ -1,7 +1,7 @@
 import { SitePage } from '../SitePage';
 
 export const metadata = {
-  title: 'Terms of Use · Chess Offline',
+  title: 'Terms of Use · Chess Offline: Play 2 Player',
   description: 'Terms and conditions for Chess Offline: Play 2 Player by Paras Shenmare.',
 };
 

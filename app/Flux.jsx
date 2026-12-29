@@ -16,7 +16,7 @@ function Panel({ sections }) {
           <span>{String(i+1).padStart(2,'0')}</span>{title}
         </a>)}
     </div>
-    <button aria-label="Toggle color theme" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+    <button className="theme-toggle" aria-label="Toggle color theme" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
       <Moon size={18} className="dark:hidden"/><Sun size={18} className="hidden dark:block"/>
     </button>
     <a href="#top" aria-label="Back to top"><ArrowUp size={19}/></a>

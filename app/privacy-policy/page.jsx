@@ -1,7 +1,7 @@
 import { SitePage } from '../SitePage';
 
 export const metadata = {
-  title: 'Privacy Policy · Chess Offline',
+  title: 'Privacy Policy · Chess Offline: Play 2 Player',
   description: 'Information collection, data retention and your rights in Chess Offline: Play 2 Player.',
 };
 

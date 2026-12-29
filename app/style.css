@@ -58,14 +58,14 @@ h2 span { display:grid; place-items:center; width:34px; height:34px; background:
 #nd-page section li::marker { color:var(--link) }
 #nd-page section strong { color:var(--ink) }
 #nd-page section a { color:var(--link); text-decoration:underline; text-underline-offset:3px }
-.dock,#contents { position:fixed; inset:auto auto 24px 50%; transform:translateX(-50%); z-index:30; background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:0 6px 30px var(--shadow); border-radius:32px; padding:5px; gap:2px }
+.dock,#contents { position:fixed; inset:auto auto max(16px,env(safe-area-inset-bottom)) 50%; transform:translateX(-50%); z-index:30; background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:0 6px 30px var(--shadow); border-radius:32px; padding:5px; gap:2px }
 .dock button,.dock a { cursor:pointer; border-radius:24px; min-width:46px; min-height:46px; justify-content:center; font-weight:600 }
 .dock button:first-child { padding:0 18px; background:var(--move); color:var(--deep) }
-#contents { margin:0; bottom:90px; width:min(310px,92vw); max-height:min(70dvh, calc(100dvh - 105px)); overflow:auto; border-radius:20px; padding:8px }
+#contents { margin:0; bottom:calc(max(16px,env(safe-area-inset-bottom)) + 66px); width:min(310px,92vw); max-height:min(70dvh, calc(100dvh - 105px)); overflow:auto; border-radius:20px; padding:8px }
 #contents a { justify-content:start; padding:9px 14px; line-height:1.35 }
 #contents span { color:var(--muted); font-size:13px }
 #contents a:is(:hover,:focus-visible) span { color:inherit }
-.dock :is(button,a):is(:hover,:focus-visible) { background:var(--highlight); color:var(--deep) }
+.dock :is(button,a):not(.theme-toggle):focus-visible { background:var(--highlight); color:var(--deep) }
 @media(max-width:600px) {
   #nd-page { padding:24px 20px }
   .hero { margin:40px 0 22px }
@@ -80,7 +80,7 @@ footer a { color:var(--link); text-decoration:underline; text-underline-offset:3
 #contents hr { margin:6px 12px; border-color:var(--line) }
 #nd-page section p + p { margin-top:14px }
 #nd-page .hero h1 { text-wrap:balance }
-.dark body { background:linear-gradient(var(--forest),var(--deep)) fixed }
+
 #nd-page h2 { line-height:1.25 }
 h2 span { flex:none }
 #nd-page .intro a { color:var(--link); text-decoration:underline }
@@ -101,7 +101,7 @@ h2 span { flex:none }
 .help:hover { text-decoration:underline }
 .landing { display:grid; grid-template-columns:1.2fr 1fr; gap:6%; margin:64px 0 }
 .landing .eyebrow { font-size:12px; text-transform:uppercase; letter-spacing:.14em; font-weight:750; margin:0 0 14px }
-#nd-page .landing h1 { letter-spacing:-.055em; font-size:clamp(40px,6vw,66px) }
+#nd-page .landing h1 { letter-spacing:-.055em; font-size:clamp(40px,5.2vw,58px) }
 .landing .lead { font-size:clamp(17px,2vw,20px); line-height:1.55; max-width:38ch }
 .download { display:inline-flex; align-items:center; gap:14px; background:var(--highlight); color:var(--deep); font-weight:700; padding:16px 22px; border-radius:16px; margin-top:26px; box-shadow:0 4px 0 var(--move) }
 .demo { background:var(--surface); border:1px solid var(--line); padding:10px; border-radius:24px; box-shadow:0 16px 46px var(--shadow); min-width:0 }
@@ -109,7 +109,8 @@ h2 span { flex:none }
 .squares div { position:relative }
 .black-square { background:var(--dark-square) }
 .squares span { position:absolute; inset:0; background:#ffda4899 }
-.squares img { position:absolute; width:100%; height:100%; z-index:1 }
+/* Match the Flutter adapter's 10% inset while translating by full squares. */
+.squares img { position:absolute; inset:0; box-sizing:border-box; padding:10%; width:100%; height:100%; z-index:1 }
 .demo figcaption { display:flex; align-items:center; padding:10px 0 0 6px; font-weight:700; font-size:15px }
 .demo figcaption div { margin-right:auto }
 .demo small { display:block; font-size:12px; font-weight:500; color:var(--muted) }
@@ -121,11 +122,16 @@ h2 span { flex:none }
   .landing { grid-template-columns:100%; gap:36px; margin:36px 0; text-align:center }
   .landing .lead { margin-inline:auto }
   .demo { width:min(100%,380px); margin:auto; text-align:left }
-  #nd-page .landing h1 { font-size:clamp(40px,12vw,60px) }
+  #nd-page .landing h1 { font-size:clamp(32px,9vw,52px) }
 }
 @media(prefers-reduced-motion:no-preference) {
   html { scroll-behavior:smooth }
-  .squares img { transition:transform .42s cubic-bezier(.22,.8,.3,1) }
+  body, .brand, .hero p, #nd-page :is(h1,h2,section,section a), h2 span,
+  .demo, .demo small, .dock, #contents, footer, footer a, .help {
+    transition:background-color .32s ease, color .32s ease, border-color .32s ease, box-shadow .32s ease;
+  }
+  .theme-toggle svg { animation:theme-icon .28s ease-out }
+  .squares img { transition:transform .2s cubic-bezier(.22,.8,.3,1) }
   .landing > div, .demo, #contents:popover-open { animation:arrive .45s ease-out both }
   .demo { animation-delay:.1s }
   #contents:popover-open { animation-duration:.18s }
@@ -134,11 +140,19 @@ h2 span { flex:none }
   .download:active,button:enabled:active { translate:0 2px }
 }
 @keyframes arrive { from { opacity:0; translate:0 12px } to { opacity:1; translate:0 0 } }
-
-/* Keep navigation clear of the opening controls on narrow screens. */
+@keyframes theme-icon { from { opacity:0; transform:rotate(-45deg) scale(.7) } }
+html { scroll-padding-bottom:105px }
+.theme-toggle:active { background:var(--highlight); color:var(--deep) }
+@media(hover:hover) and (pointer:fine) {
+  .dock :is(button,a):not(.theme-toggle):hover { background:var(--highlight); color:var(--deep) }
+  .theme-toggle:hover svg { stroke-width:2.6 }
+}
+@media(max-width:600px) {
+  .brand { font-size:clamp(14px,3.8vw,19px); gap:7px; flex:1 }
+  .brand img { flex:none; width:30px; height:30px }
+  .help { padding-inline:4px; font-size:14px }
+}
 @media(max-width:760px) {
-  body:has(.landing) .dock { top:10px; bottom:auto }
-  body:has(.landing) #contents { top:76px; bottom:auto }
-  body:has(.landing) #top { padding-top:60px; scroll-margin-top:90px }
-  #nd-page:has(.landing) section { scroll-margin-top:88px }
+  .demo { display:flex; flex-direction:column-reverse }
+  .demo figcaption { padding:0 0 10px 6px }
 }

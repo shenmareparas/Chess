@@ -10,7 +10,7 @@ export const metadata = {
 export default function Layout({ children }) {
   return <html lang="en" suppressHydrationWarning>
     <body>
-      <RootProvider search={{ enabled: false }}>
+      <RootProvider theme={{ disableTransitionOnChange: false }} search={{ enabled: false }}>
         {children}
       </RootProvider>
     </body>
