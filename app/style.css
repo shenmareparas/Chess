@@ -156,3 +156,4 @@ html { scroll-padding-bottom:105px }
   .demo { display:flex; flex-direction:column-reverse }
   .demo figcaption { padding:0 0 10px 6px }
 }
+.masthead .brand[aria-label="Home"] { flex:none; width:44px; height:44px; justify-content:center }

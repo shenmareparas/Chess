@@ -9,7 +9,10 @@ export function SitePage({ home, title, subtitle, intro, sections }) {
   <DocsPage full breadcrumb={{ enabled: false }} footer={{ enabled: false }}>
     <header id="top">
       <div className="masthead">
-        <a href="/Chess/" className="brand"><img src="/Chess/icon.png" width="38" height="38" alt=""/>Chess Offline: Play 2 Player</a>
+        <a href="/Chess/" className="brand" aria-label={home ? "Home" : undefined}>
+          <img src="/Chess/icon.png" width="38" height="38" alt=""/>
+          {!home && 'Chess Offline: Play 2 Player'}
+        </a>
         {home ? <a className="help" href="#support">Support</a> : <a className="store-link" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Google Play<ArrowUpRightIcon aria-hidden="true" size="1.1em" weight="bold" /></a>}
       </div>
       <div className={home ? "hero landing" : "hero"}>
