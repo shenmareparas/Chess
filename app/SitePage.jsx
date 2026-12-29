@@ -4,22 +4,26 @@ import { Board } from './Board';
 import { Flux } from './Flux';
 import { SiteLinks } from './SiteLinks';
 
-export function SitePage({ title, subtitle, intro, sections }) {
+export function SitePage({ home, title, subtitle, intro, sections }) {
   return <Flux sections={sections.map(({id,title}) => ({id,title}))}>
   <DocsPage full breadcrumb={{ enabled: false }} footer={{ enabled: false }}>
     <header id="top">
       <div className="masthead">
         <a href="/Chess/" className="brand"><img src="/Chess/icon.png" width="38" height="38" alt=""/>Chess Offline</a>
-        <a className="store-link" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Google Play<ArrowUpRightIcon aria-hidden="true" size="1.1em" weight="bold" /></a>
+        {home ? <a className="help" href="#support">Support</a> : <a className="store-link" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Google Play<ArrowUpRightIcon aria-hidden="true" size="1.1em" weight="bold" /></a>}
       </div>
-      <div className="hero">
+      <div className={home ? "hero landing" : "hero"}>
         <div>
+          {home && <p className="eyebrow">{subtitle}</p>}
           <DocsTitle>{title}</DocsTitle>
-          <p>{subtitle}</p>
+          {home ? <>
+            <p className="lead">{intro}</p>
+            <a className="download" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Get it on Google Play <ArrowUpRightIcon weight="bold"/></a>
+          </> : <p>{subtitle}</p>}
         </div>
-        <Board/>
+        {home && <Board/>}
       </div>
-      <p className="intro">{intro}</p>
+      {!home && <p className="intro">{intro}</p>}
     </header>
     <DocsBody>
       {sections.map(({id,title,body}, i) => <section key={id} id={id}>
