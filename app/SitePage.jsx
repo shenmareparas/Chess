@@ -18,9 +18,9 @@ export function SitePage({ home, title, subtitle, intro, sections }) {
       <div className={home ? "hero landing" : "hero"}>
         <div>
           {home && <img className="app-logo" src="/Chess/icon.png" width="120" height="120" alt=""/>}
-          {home && <p className="eyebrow">{subtitle}</p>}
           <DocsTitle>{title}</DocsTitle>
           {home ? <>
+            <p className="modes">{subtitle}</p>
             <p className="lead">{intro}</p>
             <a className="download" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Get it on Google Play <ArrowUpRightIcon weight="bold"/></a>
           </> : <p>{subtitle}</p>}

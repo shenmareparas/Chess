@@ -100,7 +100,7 @@ h2 span { flex:none }
 .help { padding:12px; font-weight:600; color:var(--link) }
 .help:hover { text-decoration:underline }
 .landing { display:grid; grid-template-columns:1.2fr 1fr; gap:6%; margin:64px 0 }
-.landing .eyebrow { font-size:12px; text-transform:uppercase; letter-spacing:.14em; font-weight:750; margin:0 0 14px }
+.landing .modes { font-size:16px; font-weight:700; color:var(--link); margin-top:16px }
 #nd-page .landing h1 { letter-spacing:-.055em; font-size:clamp(40px,5.2vw,58px) }
 .landing .lead { font-size:clamp(17px,2vw,20px); line-height:1.55; max-width:38ch }
 .download { display:inline-flex; align-items:center; gap:14px; background:var(--highlight); color:var(--deep); font-weight:700; padding:16px 22px; border-radius:16px; margin-top:26px; box-shadow:0 4px 0 var(--move) }

@@ -1,8 +1,8 @@
 import { SitePage } from './SitePage';
 
 export default function Home() {
-  return <SitePage home title="Chess Offline: Play 2 Player" subtitle="Android · 1 or 2 players"
-    intro="Share a board with a friend or take on Stockfish 19. Both modes work offline, so you can finish a game even when your connection drops."
+  return <SitePage home title="Chess Offline: Play 2 Player" subtitle="Vs. Stockfish 19 · Local PvP"
+    intro="Play offline on one phone. Your game saves automatically, so you can pick up where you left off."
     sections={[
       { id:'play', title:'Start a game', body:<>
         <p>Pass the phone between moves for a two-player match. Playing solo? Pick a difficulty level and let Stockfish play the other side.</p>
