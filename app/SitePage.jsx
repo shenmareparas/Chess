@@ -1,3 +1,4 @@
+import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 import { DocsPage, DocsTitle, DocsBody } from 'fumadocs-ui/layouts/flux/page';
 import { Board } from './Board';
 import { Flux } from './Flux';
@@ -9,7 +10,7 @@ export function SitePage({ title, subtitle, intro, sections }) {
     <header id="top">
       <div className="masthead">
         <a href="/Chess/" className="brand"><img src="/Chess/icon.png" width="38" height="38" alt=""/>Chess Offline</a>
-        <a className="store-link" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Google Play <span aria-hidden="true">↗</span></a>
+        <a className="store-link" href="https://play.google.com/store/apps/details?id=com.shenmareparas.chess">Google Play<ArrowUpRightIcon aria-hidden="true" size="1.1em" weight="bold" /></a>
       </div>
       <div className="hero">
         <div>
