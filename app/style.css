@@ -156,4 +156,14 @@ html { scroll-padding-bottom:105px }
   .demo { display:flex; flex-direction:column-reverse }
   .demo figcaption { padding:0 0 10px 6px }
 }
-.masthead .brand[aria-label="Home"] { flex:none; width:44px; height:44px; justify-content:center }
+.app-logo {
+  display:block;
+  width:clamp(96px,12vw,120px);
+  height:auto;
+  border-radius:24%;
+  box-shadow:0 8px 22px var(--shadow);
+  margin-bottom:22px;
+}
+@media(max-width:760px) {
+  .app-logo { margin-inline:auto }
+}
