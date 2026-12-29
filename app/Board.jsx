@@ -8,7 +8,7 @@ export function Board() {
       {ranks.flatMap((rank, y) => [...rank].map((piece, x) => {
         const type = pieces[piece.toLowerCase()];
         return <g key={y*8+x} transform={`translate(${100*x} ${100*y})`}>
-          <rect width="100.5" height="100.5" fill={(x+y)%2 ? '#43614e' : '#c2d9c8'}/>
+          <rect width="100.5" height="100.5" fill={(x+y)%2 ? 'var(--dark-square)' : 'var(--light-square)'}/>
           {type && <image href={`/Chess/${type}.webp`} width="100" height="100"
             style={{filter:piece === piece.toLowerCase() ? 'invert(1) contrast(.8)' : undefined}}/>}
         </g>;
