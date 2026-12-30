@@ -9,13 +9,18 @@ const email = <a href="mailto:shenmareparas@gmail.com">shenmareparas@gmail.com</
 
 const sections = [
   { id:'collection', title:'Information Collection and Use', body:<>
-    <p>The Application collects information when you download and use it. This information may include information such as</p>
-    <ul>
-      <li>Your device's Internet Protocol address</li>
-      <li>The pages of the Application that you visit, the time and date of your visit, the time spent on those pages</li>
-      <li>The time spent on the Application</li>
-      <li>your mobile operating system you use</li>
-    </ul>
+    <p>Chess Offline runs the chess engine and calculates hints on your device. You can play without signing in or connecting to the internet. Saved positions, move history, settings, reward balances and trial expiry are stored locally. Our custom analytics events do not include your moves or board positions.</p>
+    <p>Online features use Google services. Requests can include IP addresses, app and device information, timestamps and identifiers. Some records relate to individual installations or events, even when reports show totals.</p>
+  </> },
+  { id:'analytics', title:'Usage analytics and experiments', body:<>
+    <p>When enabled, Google Analytics for Firebase processes app instance identifiers, device and app details, approximate location derived from IP, sessions, app interactions and purchase events. We measure game starts and finishes, undo and hint requests, reward outcomes, ad impressions, errors, estimated ad revenue and Pro offers and unlocks. We compare undo ad formats to understand how changes affect play and revenue.</p>
+    <p>In Android build 19 and later with analytics support, usage analytics is off by default. Turn it on or off under Settings → General → Usage Analytics. Turning it off stops future app analytics collection and does not erase earlier records. Android beta build 18 with analytics enabled starts collection automatically and lacks that switch. Update to a version with the switch when available or stop using that build to avoid further use. Contact {email} for help.</p>
+    <p>Firebase Remote Config can run independently of usage analytics. It uses installation identifiers, app version, device and language information to deliver settings such as ad timing and experiment percentages. The app stores a random group number on the device to keep the undo format consistent.</p>
+  </> },
+  { id:'services', title:'Ads, purchases and achievements', body:<>
+    <p>Google AdMob may collect and share IP addresses, approximate location, advertising and device identifiers, ad interactions and diagnostics such as crash and performance data for ad delivery, measurement, analytics and fraud prevention. Personalisation depends on your choices and applicable restrictions. Use Settings → General → Ad Privacy Settings where available. The Usage Analytics switch does not control AdMob.</p>
+    <p>Google Play handles payment and may process purchase history. The app checks product IDs, purchase status and transaction records to unlock or restore Pro and recognise refunds. We do not receive your card details. Pro removes in-game ads. It does not change your analytics preference.</p>
+    <p>On Android, Google Play Games may sign you in automatically according to your Play Games settings. Google uses your player identifier and achievement activity to sync achievements. Manage sign-in in Google Play Games.</p>
   </> },
   { id:'cookies', title:'Cookies and tracking technologies', body:
     <p>The Application or its third-party SDKs may use cookies, SDKs, pixels, and similar technologies to support functionality, analytics, or service delivery. Where required by applicable law, the Service Provider will obtain consent before using non-essential tracking technologies.</p>
@@ -25,11 +30,8 @@ const sections = [
   },
   { id:'california', title:'Your California privacy rights (CCPA/CPRA)', body:<>
     <p>If you are a California resident, you have the right to know what personal information is collected, the right to delete personal information, the right to opt out of the sale or sharing of personal information, and the right to non-discrimination for exercising these rights. To exercise your CCPA/CPRA rights, contact the Service Provider at {email}.</p>
-    <p>The Service Provider may use the information you provide to send important information, required notices, and, where permitted by law, marketing communications.</p>
-    <p>For a better experience while using the Application, the Service Provider may require you to provide certain personally identifiable information, including but not limited to Google Play Game Services. The information the Service Provider requests will be retained and used as described in this privacy policy.</p>
   </> },
-  { id:'third-party-access', title:'Third Party Access', body:
-    <p>Only aggregated, anonymized data is periodically transmitted to external services to aid the Service Provider in improving the Application and their service. The Service Provider may share your information with third parties in the ways that are described in this privacy statement.</p>
+  { id:'third-party-access', title:'Third Party Access', body: <p>Google processes data for the services described above. Records may relate to individual devices, installations or signed-in accounts. See <a href="https://firebase.google.com/support/privacy">Firebase privacy and security</a> and <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a>.</p>
   },
   { id:'transfers', title:'International Data Transfers', body:<>
     <p>The Service Provider or its third-party service providers may transfer personal data to countries outside your country of residence, including outside the European Economic Area (EEA). Where applicable law requires safeguards for international transfers, the Service Provider will use appropriate mechanisms.</p>
@@ -56,7 +58,7 @@ const sections = [
     <p>To request deletion of your personal data, to withdraw consent, or to exercise any of your rights, contact the Service Provider at {email}.</p>
   </> },
   { id:'retention', title:'Data Retention Policy', body:<>
-    <p>The Service Provider retains personal data based on its necessity for the stated purposes:</p>
+    <p>Local records remain until replaced, cleared or removed with the app. Google services have their own retention settings and policies. For example, see <a href="https://support.google.com/analytics/answer/7667196">Analytics retention</a>. The following periods apply to records held directly by the Service Provider:</p>
     <ul>
       <li>User Provided Data: Retained for the duration of your use of the Application plus 12 months thereafter, unless longer retention is required by law</li>
       <li>Automatically Collected Data: Retained for up to 24 months from collection, unless longer retention is required for legal compliance</li>
@@ -78,7 +80,7 @@ const sections = [
   { id:'changes', title:'Changes', body:<>
     <p>The Service Provider may update this Privacy Policy from time to time. The Service Provider will notify you of material changes by posting the updated Privacy Policy with an effective date. Where required by law, the Service Provider will seek your consent to material changes before they take effect.</p>
     <p>Previous versions of this Privacy Policy will be maintained and made available upon request by contacting the Service Provider at {email}.</p>
-    <p>This privacy policy is effective as of 2026-07-18</p>
+    <p>This privacy policy is effective as of 2026-12-31</p>
   </> },
   { id:'consent', title:'Your Consent', body:
     <p>Where processing is based on consent, you provide that consent by affirmatively opting in to the relevant feature or action. You may withdraw consent at any time without affecting processing carried out before withdrawal. Processing based on other lawful bases is carried out as described above.</p>
@@ -90,7 +92,7 @@ const sections = [
 ];
 
 export default function Privacy() {
-  return <SitePage title="Privacy Policy" subtitle={<time dateTime="2026-07-18">Effective July 18, 2026</time>}
+  return <SitePage title="Privacy Policy" subtitle={<time dateTime="2026-12-31">Effective December 31, 2026</time>}
     intro={'This privacy policy applies to the Chess Offline: Play 2 Player app for mobile devices, together with any related services operated by Paras Shenmare (collectively, the "Application"). Paras Shenmare is hereby referred to as the "Service Provider".'}
     sections={sections}/>;
 }

@@ -65,4 +65,4 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory ..
 
 ## Credits
 
-The icon and Classic pieces come from the [Flutter app](https://github.com/shenmareparas/Chess/tree/dedc516). Inter is distributed under the [SIL Open Font License](OFL.txt). The legal pages use the documents dated July 18, 2026 and contain no ads.
+The icon and Classic pieces come from the [Flutter app](https://github.com/shenmareparas/Chess/tree/dedc516). Inter is distributed under the [SIL Open Font License](OFL.txt). The legal pages use the documents dated December 31, 2026 and contain no ads.

@@ -6,9 +6,22 @@ export const metadata = {
 };
 
 export default function Terms() {
-  return <SitePage title="Terms of Use" subtitle={<time dateTime="2026-07-18">Effective July 18, 2026</time>}
+  return <SitePage title="Terms of Use" subtitle={<time dateTime="2026-12-31">Effective December 31, 2026</time>}
     intro={<>These terms and conditions apply to the Chess Offline: Play 2 Player app for mobile devices, together with any related services operated by Paras Shenmare (collectively, the "Application"). Paras Shenmare is hereby referred to as the "Service Provider". By downloading or using the Application, you agree to these Terms and Conditions. You should read them carefully before using the Application.</>}
     sections={[
+      { id:'pro', title:'Chess Offline Pro and purchases', body:<>
+        <p>Chess Offline Pro is a one-time purchase with no recurring subscription. It removes in-game ads and includes unlimited undos, unlimited computer-game hints and permanent access to Imperial Amber and Moonstone. Earlier Unlimited Undos Pack purchases qualify without another payment.</p>
+        <p>Check the local price in the store before confirming. Access starts when the store confirms payment. Use Restore Purchases with the original store account if you reinstall. A connection may be needed to buy, verify or restore access. Purchases do not automatically transfer between stores.</p>
+        <p>For Google Play purchases, see <a href="https://support.google.com/googleplay/answer/2479637">Google Play refunds</a>. A refund or revoked purchase can end paid access. Your statutory consumer rights remain unchanged.</p>
+      </> },
+      { id:'rewards', title:'Offline play and optional rewards', body:<>
+        <p>Local matches work offline. The free version may show ads between games or when leaving a match. Rewarded ads are optional and depend on connectivity and availability. The offer describes the reward before you watch.</p>
+        <p>One completed undo ad adds one credit for the current match. Tap Undo to spend it. If an undo ad is unavailable the app may grant a courtesy credit. A hint reward shows a suggestion for the current position. The collection reward unlocks both palettes for 24 hours without a subscription or automatic charge. Skipping an ad earns no reward. Local rewards have no cash value and may be lost if app data is cleared.</p>
+      </> },
+      { id:'software', title:'Open-source software', body:<>
+        <p>Chess Offline and Stockfish are distributed under the GNU GPL v3. See the <a href="https://github.com/shenmareparas/Chess">app repository</a>, <a href="https://stockfishchess.org/">Stockfish</a> and the <a href="https://www.gnu.org/licenses/gpl-3.0.html">licence</a>. The applicable open-source licences take precedence over any conflicting restrictions in these terms, including those on copying, modification and distribution.</p>
+        <p>See our <a href="/Chess/privacy-policy.html">Privacy Policy</a> for information about Firebase, AdMob and Google Play.</p>
+      </> },
       { id:'license-to-use-the-application', title:'License to use the Application', body:<>
         <p>Subject to your compliance with these Terms, the Service Provider grants you a limited, non-exclusive, non-transferable, revocable license to install and use the Application on a mobile device for personal or internal business purposes. You may not reproduce, distribute, modify, create derivative works from, reverse engineer, decompile, or disassemble the Application, except as and only to the extent that such activity is expressly permitted by applicable law.</p>
       </> },
@@ -98,7 +111,7 @@ export default function Terms() {
       { id:'changes-to-these-terms-and-conditions', title:'Changes to These Terms and Conditions', body:<>
         <p>The Service Provider may periodically update their Terms and Conditions. Therefore, you are advised to review this page regularly for any changes. The Service Provider will notify you of any changes by posting the new Terms and Conditions on this page.</p>
         <p>Previous versions of these Terms and Conditions will be maintained and made available upon request by contacting the Service Provider at <a href="mailto:shenmareparas@gmail.com">shenmareparas@gmail.com</a>.</p>
-        <p>These terms and conditions are effective as of 2026-07-18</p>
+        <p>These terms and conditions are effective as of 2026-12-31</p>
       </> },
       { id:'contact-us', title:'Contact Us', body:<>
         <p>If you have any questions or suggestions about the Terms and Conditions, please do not hesitate to contact the Service Provider at <a href="mailto:shenmareparas@gmail.com">shenmareparas@gmail.com</a>.</p>
