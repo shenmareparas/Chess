@@ -4,8 +4,8 @@ import '../model/game_state.dart';
 import '../model/player.dart';
 import 'chess_piece.dart';
 import 'move_calculation/move_classes/move_meta.dart';
-import 'move_calculation/move_classes/move_stack_object.dart';
-import 'shared_functions.dart';
+import 'move_calculation/move_classes/move_record.dart';
+import 'square_coordinates.dart';
 import 'stockfish_service.dart';
 
 export '../model/game_state.dart' show FideDrawReason;
@@ -27,20 +27,21 @@ class ChessNotationService {
 
   static final ChessNotationService instance = ChessNotationService._();
 
-  final List<({int key, dc.Position pos, int zobrist})> _prefixCache = [];
+  final List<({(int, int, ChessPieceType?) key, dc.Position pos, int zobrist})>
+  _prefixCache = [];
 
-  int _msoKey(MoveStackObject mso) =>
-      Object.hash(mso.move.from, mso.move.to, mso.promotionType);
+  (int, int, ChessPieceType?) _moveKey(MoveRecord record) =>
+      (record.move.from, record.move.to, record.promotionType);
 
   /// Updates [_prefixCache] to match [moveStack] from the first diverging index
   /// and returns the resulting [dc.Position].
-  dc.Position _syncCache(List<MoveStackObject> moveStack) {
+  dc.Position _syncCache(List<MoveRecord> moveStack) {
     int matchLen = 0;
     final minLen = moveStack.length < _prefixCache.length
         ? moveStack.length
         : _prefixCache.length;
     while (matchLen < minLen &&
-        _prefixCache[matchLen].key == _msoKey(moveStack[matchLen])) {
+        _prefixCache[matchLen].key == _moveKey(moveStack[matchLen])) {
       matchLen++;
     }
 
@@ -53,14 +54,14 @@ class ChessNotationService {
         : _prefixCache[matchLen - 1].pos;
 
     for (int i = matchLen; i < moveStack.length; i++) {
-      final mso = moveStack[i];
-      final uci = StockfishService.msoToUCI(mso);
+      final record = moveStack[i];
+      final uci = StockfishService.moveRecordToUci(record);
       final move = parseUciMove(position, uci);
       if (move != null) {
         position = position.play(move);
       }
       _prefixCache.add((
-        key: _msoKey(mso),
+        key: _moveKey(record),
         pos: position,
         zobrist: position.zobristHash(),
       ));
@@ -82,15 +83,15 @@ class ChessNotationService {
     return null;
   }
 
-  /// Replays a list of [MoveStackObject]s from the standard starting position
+  /// Replays a list of [MoveRecord]s from the standard starting position
   /// and returns the resulting immutable [dc.Position].
-  dc.Position replayMoves(List<MoveStackObject> moveStack) {
+  dc.Position replayMoves(List<MoveRecord> moveStack) {
     return _syncCache(moveStack);
   }
 
   /// Evaluates checkmate and FIDE draw conditions across the entire move history.
   PositionOutcome evaluateOutcome(
-    List<MoveStackObject> moveStack, {
+    List<MoveRecord> moveStack, {
     bool allowThreefoldRepetition = true,
   }) {
     final dc.Position position = _syncCache(moveStack);
@@ -136,7 +137,7 @@ class ChessNotationService {
   /// Returns standard UCI strings for all legal moves that do not cause a
   /// threefold repetition, or `null` if no legal move can repeat or if all
   /// legal moves repeat.
-  List<String>? nonRepeatingLegalUciMoves(List<MoveStackObject> moveStack) {
+  List<String>? nonRepeatingLegalUciMoves(List<MoveRecord> moveStack) {
     final dc.Position position = _syncCache(moveStack);
     final Map<int, int> counts = {dc.Chess.initial.zobristHash(): 1};
     bool anyTwice = false;
@@ -204,18 +205,18 @@ class ChessNotationService {
   }
 
   /// Checks if the current board state represents a checkmate.
-  bool isCheckmate(List<MoveStackObject> moveStack) {
+  bool isCheckmate(List<MoveRecord> moveStack) {
     return evaluateOutcome(moveStack).isCheckmate;
   }
 
   /// Exports the current board position as standard FEN notation.
-  String exportFen(List<MoveStackObject> moveStack) {
+  String exportFen(List<MoveRecord> moveStack) {
     return replayMoves(moveStack).fen;
   }
 
   /// Generates a complete, standard PGN string from the game move history.
   String generatePgn({
-    required List<MoveStackObject> moveStack,
+    required List<MoveRecord> moveStack,
     String whiteName = 'White',
     String blackName = 'Black',
     String? result, // "1-0", "0-1", "1/2-1/2", or "*"
@@ -241,8 +242,8 @@ class ChessNotationService {
     int moveNumber = 1;
 
     for (int i = 0; i < moveStack.length; i++) {
-      final mso = moveStack[i];
-      final uci = StockfishService.msoToUCI(mso);
+      final record = moveStack[i];
+      final uci = StockfishService.moveRecordToUci(record);
       final move = parseUciMove(position, uci);
 
       if (move != null) {

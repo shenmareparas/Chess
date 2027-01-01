@@ -11,9 +11,13 @@ import '../model/app_themes.dart';
 import '../model/player.dart';
 import 'components/chess_view/captured_pieces_row.dart';
 import 'components/chess_view/chess_board_widget.dart';
+import 'components/chess_view/exit_dialog.dart';
 import 'components/chess_view/game_info_and_controls.dart';
 import 'components/chess_view/game_info_and_controls/game_status.dart';
+import 'components/chess_view/hint_button.dart';
+import 'components/chess_view/match_result.dart';
 import 'components/chess_view/promotion_dialog.dart';
+import 'components/shared/app_toast.dart';
 import 'components/shared/bottom_padding.dart';
 import 'components/shared/glass_panel.dart';
 import 'piece_guide_view.dart';
@@ -42,7 +46,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
   AppModel appModel;
   late ConfettiController _confettiController;
   bool _hasPlayedConfetti = false;
-  bool _fullscreenGameOverDismissed = false;
+  bool _resultDismissed = false;
 
   _ChessViewState(this.appModel);
 
@@ -78,6 +82,26 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
   void _onAppModelChanged() {
     if (!mounted) return;
 
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      final error = appModel.consumePurchaseError();
+      final message =
+          error ??
+          (appModel.consumePurchaseSuccess()
+              ? 'Chess Offline Pro unlocked. Ads removed.'
+              : appModel.consumePurchaseInfo());
+      if (message != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted)
+            showAppToast(
+              context,
+              theme: appModel.theme,
+              message: message,
+              isError: error != null,
+            );
+        });
+      }
+    }
+
     // ── Promotion dialog ──────────────────────────────────────────────────
     if (appModel.consumePromotionRequest()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -100,6 +124,7 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
       }
       if (!appModel.gameOver) {
         _hasPlayedConfetti = false;
+        _resultDismissed = false;
       }
     }
   }
@@ -117,12 +142,14 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
     if (appModel.isExiting) return;
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
+      appModel.matchTime.stop();
       if (!appModel.gameOver) {
-        appModel.saveGameStateImmediate();
         appModel.pauseTimer();
+        appModel.flushBackgroundSave();
       }
     } else if (state == AppLifecycleState.resumed) {
-      if (!appModel.gameOver) {
+      if (!appModel.gameOver && ModalRoute.of(context)?.isCurrent == true) {
+        appModel.matchTime.start();
         appModel.resumeTimer();
       }
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -363,70 +390,6 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                 ),
               ),
 
-              // ── Fullscreen game-over overlay ───────────────────────────
-              Positioned.fill(
-                child: Selector<AppModel, (bool, bool)>(
-                  selector: (_, m) => (m.isFullscreen, m.gameOver),
-                  builder: (_, data, __) {
-                    final isFullscreen = data.$1;
-                    final isGameOver = data.$2;
-                    if (!isFullscreen || !isGameOver) {
-                      _fullscreenGameOverDismissed = false;
-                      return const SizedBox.shrink();
-                    }
-                    if (_fullscreenGameOverDismissed) {
-                      return const SizedBox.shrink();
-                    }
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        appModel.haptic.light();
-                        setState(() {
-                          _fullscreenGameOverDismissed = true;
-                        });
-                      },
-                      child: Container(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        alignment: Alignment.center,
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0.88, end: 1.0),
-                          duration: const Duration(milliseconds: 240),
-                          curve: Curves.easeOutBack,
-                          builder: (context, scale, child) {
-                            return Transform.scale(scale: scale, child: child);
-                          },
-                          child: GlassPanel(
-                            borderRadius: 24,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 20,
-                            ),
-                            color: const Color(0xCC201F1F),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: GameStatus(),
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'Tap anywhere to dismiss',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFC3C8C2),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
               // ── Floating Action Buttons on Right Side (Fullscreen) ─────
               Positioned(
                 top: 14,
@@ -452,6 +415,19 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                           _buildFlipSideCapturedPiecesButton(theme),
                         ],
                       ),
+                    );
+                  },
+                ),
+              ),
+              Positioned.fill(
+                child: Selector<AppModel, bool>(
+                  selector: (_, m) => m.gameOver,
+                  builder: (_, over, child) {
+                    if (!over || _resultDismissed)
+                      return const SizedBox.shrink();
+                    return MatchResult(
+                      appModel,
+                      review: () => setState(() => _resultDismissed = true),
                     );
                   },
                 ),
@@ -540,6 +516,18 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
                   ),
                   minimumSize: const Size(36, 36),
                 ),
+              ),
+              Selector<AppModel, bool>(
+                selector: (_, m) =>
+                    m.playingWithAI &&
+                    !m.gameOver &&
+                    m.historyViewIndex == null,
+                builder: (context, visible, _) => visible
+                    ? const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: HintButton(),
+                      )
+                    : const SizedBox.shrink(),
               ),
               const SizedBox(width: 8),
               Tooltip(
@@ -703,12 +691,12 @@ class _ChessViewState extends State<ChessView> with WidgetsBindingObserver {
   void _showPromotionDialog(AppModel appModel) {
     showGeneralDialog(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: false,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (dialogContext, anim1, anim2) {
-        return PromotionDialog(appModel, animation: anim1);
+        return PromotionDialog(appModel);
       },
       transitionBuilder: (context, anim1, anim2, child) {
         final fade = anim1.drive(CurveTween(curve: Curves.easeOut));
@@ -796,194 +784,4 @@ class _ChessBackground extends StatelessWidget {
       ),
     );
   }
-}
-
-void showExitDialog(BuildContext context) {
-  final appModel = Provider.of<AppModel>(context, listen: false);
-  appModel.pauseTimer();
-  showGeneralDialog(
-    context: context,
-    barrierColor: Colors.black.withValues(alpha: 0.6),
-    barrierDismissible: true,
-    barrierLabel: '',
-    transitionDuration: const Duration(milliseconds: 240),
-    pageBuilder: (dialogContext, anim1, anim2) {
-      return Selector<AppModel, AppTheme>(
-        selector: (_, m) => m.theme,
-        builder: (dialogContext, theme, child) => Center(
-          child: Material(
-            color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Leave Game',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFE5E2E1),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Would you like to save your progress\nbefore exiting? You can resume\nfrom this exact position later',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFFC3C8C2),
-                        height: 1.4,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                    // Actions Column
-                    Column(
-                      children: [
-                        // Save & Exit (Solid Premium Button)
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: () async {
-                            Navigator.pop(dialogContext);
-                            final appModel = Provider.of<AppModel>(
-                              context,
-                              listen: false,
-                            );
-                            await appModel.handleGameExit(
-                              save: true,
-                              onNavigateBack: () {
-                                if (context.mounted) {
-                                  Navigator.of(context).pop();
-                                }
-                              },
-                            );
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            height: 46,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF5F5F0),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x20000000),
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.save_rounded,
-                                  color: const Color(0xFF131313),
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  'Save & Exit',
-                                  style: TextStyle(
-                                    color: Color(0xFF131313),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        // Exit Without Saving (Glass / Outline Button)
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: () async {
-                            Navigator.pop(dialogContext);
-                            final appModel = Provider.of<AppModel>(
-                              context,
-                              listen: false,
-                            );
-                            await appModel.handleGameExit(
-                              save: false,
-                              onNavigateBack: () {
-                                if (context.mounted) {
-                                  Navigator.of(context).pop();
-                                }
-                              },
-                            );
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            height: 46,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0x30F5F5F0),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.close_rounded,
-                                  color: const Color(0xFFE5E2E1),
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 8),
-                                const Text(
-                                  'Exit Without Saving',
-                                  style: TextStyle(
-                                    color: Color(0xFFE5E2E1),
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        // Cancel (Clean Text Button)
-                        CupertinoButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(
-                              color: Color(0xFF8D928C),
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-    transitionBuilder: (context, anim1, anim2, child) {
-      return FadeTransition(
-        opacity: anim1.drive(CurveTween(curve: Curves.easeOut)),
-        child: child,
-      );
-    },
-  ).then((_) {
-    if (!appModel.gameOver && !appModel.isExiting) {
-      appModel.resumeTimer();
-    }
-  });
 }

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../model/player.dart';
 
-const timerAccuracyMs = 100;
+const _tickInterval = Duration(milliseconds: 100);
 
 /// Standard timer mode identifiers.
 class TimerModes {
@@ -46,6 +46,13 @@ class _DisplayThrottledDurationNotifier extends ValueNotifier<Duration> {
 /// Isolated timer management for chess game clocks.
 /// Extracted from AppModel to follow single-responsibility principle.
 class TimerService {
+  TimerService({int Function()? elapsedMilliseconds}) {
+    final stopwatch = Stopwatch()..start();
+    _now = elapsedMilliseconds ?? () => stopwatch.elapsedMilliseconds;
+  }
+
+  late final int Function() _now;
+  int _baseline = 0;
   async.Timer? _timer;
   final _DisplayThrottledDurationNotifier player1TimeLeft =
       _DisplayThrottledDurationNotifier(Duration.zero);
@@ -62,6 +69,7 @@ class TimerService {
   VoidCallback? onExpired;
 
   int get timeLimit => _timeLimit;
+  int get incrementSeconds => _incrementSeconds;
 
   void configure(
     int timeLimitMinutes, {
@@ -97,38 +105,55 @@ class TimerService {
 
   void _startPeriodicTimer() {
     _timer?.cancel();
-    _timer = async.Timer.periodic(
-      const Duration(milliseconds: timerAccuracyMs),
-      (_) {
-        if (_isGameOver?.call() ?? true) {
-          stop();
-          return;
-        }
-        var turn = _getCurrentTurn?.call() ?? Player.player1;
-        if (_lastTurn != turn) {
-          _lastTurn = turn;
-          if (timerMode == TimerModes.delay) {
-            if (turn == Player.player1) {
-              player1DelayLeft.value = _incrementSeconds * 1000;
-            } else {
-              player2DelayLeft.value = _incrementSeconds * 1000;
-            }
-          }
-        }
-        if (turn == Player.player1) {
-          _decrementPlayer(player1TimeLeft, player1DelayLeft);
-        } else {
-          _decrementPlayer(player2TimeLeft, player2DelayLeft);
-        }
-        if (player1TimeLeft.value == Duration.zero ||
-            player2TimeLeft.value == Duration.zero) {
-          onExpired?.call();
-        }
-      },
-    );
+    _baseline = _now();
+    _lastTurn = _getCurrentTurn!();
+    _timer = async.Timer.periodic(_tickInterval, (_) => settle());
+  }
+
+  /// The periodic callback is only a display refresh. Charge elapsed time,
+  /// including late callbacks and any fraction left after a delay runs out.
+  bool settle() {
+    if (_timer == null) return true;
+    if (_isGameOver!()) {
+      stop();
+      return false;
+    }
+    final now = _now();
+    var elapsed = now - _baseline;
+    _baseline = now;
+    final white = _lastTurn == Player.player1;
+    final time = white ? player1TimeLeft : player2TimeLeft;
+    final delay = white ? player1DelayLeft : player2DelayLeft;
+    if (timerMode == TimerModes.delay && delay.value > 0) {
+      final consumed = elapsed.clamp(0, delay.value);
+      delay.value -= consumed;
+      elapsed -= consumed;
+    }
+    final remaining = time.value.inMilliseconds - elapsed;
+    time.value = remaining <= 0
+        ? Duration.zero
+        : Duration(milliseconds: remaining);
+    if (remaining <= 0) {
+      stop();
+      onExpired?.call();
+      return false;
+    }
+    return true;
+  }
+
+  void beginTurn(Player next) {
+    _lastTurn = next;
+    _baseline = _now();
+    if (timerMode == TimerModes.delay) {
+      final delay = next == Player.player1
+          ? player1DelayLeft
+          : player2DelayLeft;
+      delay.value = _incrementSeconds * 1000;
+    }
   }
 
   void pause() {
+    settle();
     _timer?.cancel();
     _timer = null;
   }
@@ -148,23 +173,6 @@ class TimerService {
     _getCurrentTurn = null;
     _isGameOver = null;
     _lastTurn = null;
-  }
-
-  void _decrementPlayer(
-    _DisplayThrottledDurationNotifier timeLeft,
-    ValueNotifier<int> delayLeft,
-  ) {
-    if (timerMode == TimerModes.delay && delayLeft.value > 0) {
-      delayLeft.value = (delayLeft.value - timerAccuracyMs)
-          .clamp(0, 999999)
-          .toInt();
-      return;
-    }
-    if (timeLeft.value.inMilliseconds > 0) {
-      timeLeft.value = Duration(
-        milliseconds: timeLeft.value.inMilliseconds - timerAccuracyMs,
-      );
-    }
   }
 
   void addIncrement(Player player, int incrementSeconds) {

@@ -13,26 +13,29 @@ import '../logic/game_state_storage.dart';
 import '../logic/haptic_service.dart';
 import '../logic/in_app_purchase_service.dart';
 import '../logic/in_app_update_service.dart';
+import '../logic/monetization.dart';
 import '../logic/move_calculation/move_classes/move.dart';
 import '../logic/move_calculation/move_classes/move_meta.dart';
-import '../logic/move_calculation/move_classes/move_stack_object.dart';
+import '../logic/move_calculation/move_classes/move_record.dart';
 import '../logic/notification_service.dart';
 import '../logic/play_games_service.dart';
 import '../logic/rating_service.dart';
-import '../logic/shared_functions.dart';
 import '../logic/stockfish_service.dart';
 import '../logic/timer_service.dart';
+import '../view_models/match_history_view_model.dart';
+import '../view_models/settings_view_model.dart';
 import 'app_themes.dart';
 import 'game_state.dart';
+import 'match_snapshot.dart';
 import 'piece_color_themes.dart';
 import 'player.dart';
 import 'user_preferences.dart';
 
+export '../view_models/settings_view_model.dart' show TwoPlayerOrientationMode;
+
 part 'app_model_debug.dart';
 
-enum TwoPlayerOrientationMode { fixed, rotateBoard, flipPieces, flipOpponent }
-
-class AppModel extends ChangeNotifier {
+class AppModel extends ChangeNotifier implements MatchHost, BoardPresentation {
   // ── Game Settings ──
   int playerCount = 1;
   int aiDifficulty = 1;
@@ -47,6 +50,7 @@ class AppModel extends ChangeNotifier {
 
   // ── Services ──
   final UserPreferences prefs;
+  late final SettingsViewModel settings;
   final AudioService audio = AudioService();
   final TimerService timerService = TimerService();
   final HapticService haptic = HapticService();
@@ -79,7 +83,7 @@ class AppModel extends ChangeNotifier {
   bool get matchAppThemePieceColor => prefs.matchAppThemePieceColor;
   PieceColorTheme get pieceColorTheme => prefs.pieceColorTheme;
   String get pieceColorThemeName => pieceColorTheme.name;
-  String get themeName => prefs.themeName;
+  String get themeName => theme.name ?? prefs.themeName;
   bool get showMoveHistory => prefs.showMoveHistory;
   bool get allowUndoRedo => prefs.allowUndoRedo;
   bool get soundEnabled => prefs.soundEnabled;
@@ -132,9 +136,11 @@ class AppModel extends ChangeNotifier {
   GameController? gameController;
   bool promotionRequested = false;
   bool snapNextBoardUpdate = false;
-  int? historyViewIndex;
-  final List<MoveStackObject> historyRedoStack = [];
-  Timer? _historyAnimationTimer;
+  late final history = MatchHistoryViewModel(() => gameController, (snap) {
+    snapNextBoardUpdate = snap;
+    notifyListeners();
+  });
+  int? get historyViewIndex => history.index;
 
   /// Set to true once the essential piece-image assets have finished decoding
   /// after runApp(). Until then, navigation to ChessView is disabled.
@@ -210,7 +216,8 @@ class AppModel extends ChangeNotifier {
   int? get warningTile => gameController?.warningTile;
   int? get checkHintTile => gameController?.checkHintTile;
   int get boardMoveCount => gameController?.board.moveStack.length ?? 0;
-  Object? get latestMove => gameController?.latestMove;
+  List<MoveRecord>? get displayedMoves => gameController?.board.moveStack;
+  Move? get latestMove => gameController?.latestMove;
 
   bool consumePromotionRequest() {
     final requested = promotionRequested;
@@ -247,6 +254,7 @@ class AppModel extends ChangeNotifier {
 
     if (_availableUndos > 0) {
       _availableUndos--;
+      Monetization.instance.event('undo_used');
       // Preload rewarded ad lazily as soon as the user exhausts their free undo,
       // so it is prepared ahead of time if they request an extra undo later.
       if (_availableUndos == 0) {
@@ -302,6 +310,7 @@ class AppModel extends ChangeNotifier {
 
   /// Performs the correct undo (1 move in 2P, 2 moves in AI mode).
   void undo() {
+    if (!canUndo) return;
     final controller = gameController;
     if (controller == null) return;
     controller.cancelAIMove();
@@ -324,6 +333,7 @@ class AppModel extends ChangeNotifier {
 
   /// Redoes 1 move in 2P, 2 moves in AI mode (when two redos are queued).
   void redo() {
+    if (!canRedo) return;
     final controller = gameController;
     if (controller == null) return;
     final redoStack = controller.board.redoStack;
@@ -366,15 +376,20 @@ class AppModel extends ChangeNotifier {
 
   Future<void> refreshHasSavedGame() async {
     final has = await GameStateStorage.hasSavedGame();
-    if (_hasSavedGame != has) {
+    if (!_isDisposed && _hasSavedGame != has) {
       _hasSavedGame = has;
       notifyListeners();
     }
   }
 
-  AppModel({UserPreferences? prefs}) : prefs = prefs ?? UserPreferences() {
+  final NotificationService _notifications;
+
+  AppModel({UserPreferences? prefs, NotificationService? notifications})
+    : _notifications = notifications ?? NotificationService.instance,
+      prefs = prefs ?? UserPreferences() {
     // Wire up service callbacks
-    this.prefs.onChanged = () => notifyListeners();
+    settings = SettingsViewModel(this.prefs, audio, haptic, _notifications)
+      ..addListener(notifyListeners);
     timerService.onExpired = () => endGame();
     audio.enabled = this.prefs.soundEnabled;
     audio.initialize();
@@ -393,7 +408,126 @@ class AppModel extends ChangeNotifier {
 
   // ── Game Lifecycle ──
 
+  Move? _suggestion;
+  bool _hidden = false;
+  Move? get suggestedMove => _hidden ? null : _suggestion;
+  Move? get unlockedHint => _suggestion;
+  void toggleHint() {
+    _hidden = !_hidden;
+    notifyListeners();
+  }
+
+  set suggestedMove(Move? move) {
+    _suggestion = move;
+    _hidden = false;
+  }
+
+  bool hintBusy = false;
+  bool get canSuggest =>
+      playingWithAI &&
+      !isAIsTurn &&
+      !isExiting &&
+      !gameOver &&
+      !promotionRequested &&
+      historyViewIndex == null &&
+      gameController != null;
+  String get hintPosition =>
+      gameController?.board.moveStack
+          .map(StockfishService.moveRecordToUci)
+          .join(' ') ??
+      '';
+  static String square(int tile) =>
+      '${String.fromCharCode(97 + tile % 8)}${8 - tile ~/ 8}';
+  static String hintUci(Move move) {
+    final promotion = switch (move.promotionType) {
+      ChessPieceType.queen => 'q',
+      ChessPieceType.rook => 'r',
+      ChessPieceType.bishop => 'b',
+      ChessPieceType.knight => 'n',
+      _ => '',
+    };
+    return '${square(move.from)}${square(move.to)}$promotion';
+  }
+
+  bool get canWatchHintAd => AdService.instance.supportsBonus(Bonus.hint);
+  void preloadHintAd() => AdService.instance.preloadBonus(Bonus.hint);
+  Future<BonusResult> showHintAd() => AdService.instance.showBonus(Bonus.hint);
+
+  Future<Move?> calculateHint() async {
+    if (!canSuggest) return null;
+    final session = gameSessionKey;
+    final position = hintPosition;
+    try {
+      final move = await StockfishService.instance.getBestMove(
+        position,
+        6,
+        customElo: 3000,
+        rawDestination: true,
+      );
+      if (_isDisposed ||
+          session != gameSessionKey ||
+          !canSuggest ||
+          hintPosition != position)
+        return null;
+      final notation = ChessNotationService.instance;
+      final board = notation.replayMoves(gameController!.board.moveStack);
+      return notation.parseUciMove(board, hintUci(move)) == null ? null : move;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void revealHint(Move move) {
+    suggestedMove = move;
+    Monetization.instance.event('hint_revealed');
+    notifyListeners();
+  }
+
+  bool get eligibleForAd =>
+      !isAdFree &&
+      Monetization.instance.eligible(
+        first: firstMatch,
+        moves: moveMetaList.length,
+        elapsed: matchTime.elapsed,
+      );
+  bool _transitioning = false;
+  void playAgain() {
+    if (!gameOver || _transitioning || isExiting) return;
+    _transitioning = true;
+    void next() {
+      if (!_isDisposed && !isExiting && gameOver) newGame();
+    }
+
+    if (eligibleForAd) {
+      AdService.instance.showCompleted(next);
+    } else {
+      next();
+    }
+  }
+
+  bool firstMatch = true;
+  final matchTime = Stopwatch();
+
+  void preloadMatchAds() {
+    if (isAdFree) return;
+    if (moveMetaList.length >= 2 || _availableUndos == 0) {
+      AdService.instance.preloadRewardedAd();
+    }
+    if (playingWithAI && moveMetaList.length >= 2) {
+      AdService.instance.preloadBonus(Bonus.hint);
+    }
+    if (!firstMatch && moveMetaList.length >= 2) {
+      AdService.instance.preloadExitInterstitialAd();
+    }
+  }
+
   void newGame({bool notify = true}) {
+    _transitioning = false;
+    suggestedMove = null;
+    firstMatch = Monetization.instance.beginGame();
+    matchTime
+      ..reset()
+      ..start();
     isExiting = false;
     _saveDebounceTimer?.cancel();
     _saveDebounceTimer = null;
@@ -404,9 +538,7 @@ class AppModel extends ChangeNotifier {
     _gameOverInvertedState = null;
     _gameState.reset(); // reset all pure-model game state in one call
     promotionRequested = false;
-    historyViewIndex = null;
-    historyRedoStack.clear();
-    _historyAnimationTimer?.cancel();
+    history.reset();
     timerService.configure(
       timeLimit,
       incrementSeconds: timerIncrement,
@@ -437,7 +569,7 @@ class AppModel extends ChangeNotifier {
     PlayGamesService.instance.onGameStarted();
 
     // Record user play time to adapt daily practice reminder timing
-    NotificationService.instance.recordGamePlayTime();
+    _notifications.recordGamePlayTime();
 
     // Disable animation on load, then enable it after the board is rendered.
     animateBoardRotation = false;
@@ -463,25 +595,29 @@ class AppModel extends ChangeNotifier {
     timerService.stop();
     await GameStateStorage.clearGameState();
     await refreshHasSavedGame();
-    historyViewIndex = null;
+    history.reset();
     notifyListeners();
   }
 
   Future<void> saveAndExitChessView() async {
-    if (historyViewIndex != null) {
-      setHistoryViewIndex(null, snap: true, playAudio: false);
-    }
-    _saveDebounceTimer?.cancel();
-    _saveDebounceTimer = null;
-    if (!gameOver && moveMetaList.isNotEmpty) {
-      await GameStateStorage.saveGameState(this);
-    }
-    await refreshHasSavedGame();
+    history.cancelPlayback();
+    gameController?.cancelAIMove();
+    timerService.pause();
+    final write = saveGameStateImmediate();
     isExiting = true;
+    try {
+      await write;
+      await refreshHasSavedGame();
+    } catch (_) {
+      isExiting = false;
+      _transitioning = false;
+      timerService.resume();
+      if (isAIsTurn) gameController?.triggerAIMove();
+      rethrow;
+    }
     _isFullscreen = false;
     _sideCapturedPieces = false;
     _flipSideCapturedPieces = false;
-    gameController?.cancelAIMove();
     timerService.stop();
     notifyListeners();
   }
@@ -544,26 +680,41 @@ class AppModel extends ChangeNotifier {
   // ── Notification Permissions Delegation ──
 
   Future<bool> areNotificationPermissionsGranted() =>
-      NotificationService.instance.arePermissionsGranted();
+      _notifications.arePermissionsGranted();
 
   Future<bool> requestNotificationPermissions() =>
-      NotificationService.instance.requestPermissions();
+      _notifications.requestPermissions();
 
-  void openNotificationSettings() =>
-      NotificationService.instance.openNotificationSettings();
+  void openNotificationSettings() => _notifications.openNotificationSettings();
 
   /// Handles the full exit flow: optional save, rating prompt (if applicable), then interstitial ad.
   Future<void> handleGameExit({
     bool save = false,
     required VoidCallback onNavigateBack,
   }) async {
+    if (_transitioning || isExiting) return;
+    _transitioning = true;
     Future<void> performExit() async {
       if (save) {
         await saveAndExitChessView();
       } else {
         await exitChessView();
       }
-      showExitInterstitialAd(onAdDismissed: onNavigateBack);
+      Monetization.instance.event('match_exit', {
+        'moves': moveMetaList.length,
+        'outcome': gameOver
+            ? 'completed'
+            : save
+            ? 'saved'
+            : 'abandoned',
+      });
+      if (eligibleForAd && gameOver) {
+        AdService.instance.showCompleted(onNavigateBack);
+      } else if (eligibleForAd) {
+        showExitInterstitialAd(onAdDismissed: onNavigateBack);
+      } else {
+        onNavigateBack();
+      }
     }
 
     if (!save && userWon && !hasRatedApp) {
@@ -585,18 +736,17 @@ class AppModel extends ChangeNotifier {
     AdService.instance.setAdFree(prefs.isAdFree);
     Future.microtask(() => InAppPurchaseService.instance.initialize(prefs));
     Future.microtask(() async {
-      await NotificationService.instance.initialize();
+      await _notifications.initialize();
       if (_isDisposed) return;
       if (prefs.dailyPracticeNotification) {
-        var granted = await NotificationService.instance
-            .arePermissionsGranted();
+        var granted = await _notifications.arePermissionsGranted();
         if (!granted) {
-          granted = await NotificationService.instance.requestPermissions();
+          granted = await _notifications.requestPermissions();
         }
         if (granted) {
-          await NotificationService.instance.scheduleAdaptiveDailyReminder();
+          await _notifications.scheduleAdaptiveDailyReminder();
         } else {
-          setDailyPracticeNotification(false);
+          settings.setDailyPracticeNotification(false);
         }
       }
     });
@@ -631,190 +781,29 @@ class AppModel extends ChangeNotifier {
   /// Syncs pending store entitlements when returning from background.
   void onAppResumed() {
     InAppPurchaseService.instance.syncOnAppResume();
+    notifyListeners();
   }
 
   // ── Move State Management ──
 
   void pushMoveMeta(MoveMeta meta, {bool silent = false}) {
+    suggestedMove = null;
     moveMetaList.add(meta);
     if (!silent) notifyListeners();
     saveGameState();
   }
 
   void popMoveMeta({bool silent = false}) {
+    suggestedMove = null;
     moveMetaList.removeLast();
     if (!silent) notifyListeners();
     saveGameState();
   }
 
-  void setHistoryViewIndex(
-    int? index, {
-    int? visualIndex,
-    bool snap = true,
-    bool playAudio = false,
-    bool showLatestMoveHighlight = true,
-  }) {
-    if (gameController == null) return;
-    _historyAnimationTimer?.cancel();
-
-    // Clear any hints on history navigation.
-    gameController!.warningTile = null;
-
-    // If returning to current live state (latest move or null)
-    if (index == null || index == moveMetaList.length - 1) {
-      while (historyRedoStack.isNotEmpty) {
-        gameController!.board.pushMSO(historyRedoStack.removeLast());
-      }
-      historyViewIndex = null;
-      if (moveMetaList.isNotEmpty) {
-        gameController!.latestMove = moveMetaList.last.move;
-        if (gameController!.board.kingInCheck(turn)) {
-          gameController!.checkHintTile = gameController!.board
-              .kingForPlayer(turn)
-              ?.tile;
-        } else {
-          gameController!.checkHintTile = null;
-        }
-      } else {
-        gameController!.latestMove = null;
-        gameController!.checkHintTile = null;
-      }
-      if (!gameOver) {
-        timerService.resume();
-        if (isAIsTurn) {
-          gameController!.triggerAIMove();
-        }
-      }
-      if (playAudio) {
-        audio.playMoveSound(
-          meta: moveMetaList.isNotEmpty ? moveMetaList.last : null,
-        );
-      }
-      snapNextBoardUpdate = snap;
-      notifyListeners();
-      return;
-    }
-
-    // Do not pause game during review
-    gameController?.cancelAIMove();
-
-    int targetLength = index + 1;
-    if (gameController!.board.moveStack.length > targetLength) {
-      while (gameController!.board.moveStack.length > targetLength) {
-        historyRedoStack.add(gameController!.board.pop());
-      }
-    } else if (gameController!.board.moveStack.length < targetLength) {
-      while (gameController!.board.moveStack.length < targetLength &&
-          historyRedoStack.isNotEmpty) {
-        gameController!.board.pushMSO(historyRedoStack.removeLast());
-      }
-    }
-
-    historyViewIndex = visualIndex ?? index;
-    if (index >= 0 && index < moveMetaList.length) {
-      if (showLatestMoveHighlight) {
-        gameController!.latestMove = moveMetaList[index].move;
-      } else {
-        gameController!.latestMove = null;
-      }
-      final mover = moveMetaList[index].player;
-      if (mover != null) {
-        final checkedPlayer = oppositePlayer(mover);
-        if (gameController!.board.kingInCheck(checkedPlayer)) {
-          gameController!.checkHintTile = gameController!.board
-              .kingForPlayer(checkedPlayer)
-              ?.tile;
-        } else {
-          gameController!.checkHintTile = null;
-        }
-      } else {
-        gameController!.checkHintTile = null;
-      }
-    } else {
-      gameController!.latestMove = null;
-      gameController!.checkHintTile = null;
-    }
-    if (playAudio) {
-      final MoveMeta? meta = (index >= 0 && index < moveMetaList.length)
-          ? moveMetaList[index]
-          : null;
-      audio.playMoveSound(meta: meta);
-    }
-    snapNextBoardUpdate = snap;
-    notifyListeners();
-  }
-
-  void selectHistoryTurn(int turnIndex) {
-    _historyAnimationTimer?.cancel();
-
-    final int whiteMoveIndex = turnIndex * 2;
-    final int? blackMoveIndex = (turnIndex * 2 + 1 < moveMetaList.length)
-        ? (turnIndex * 2 + 1)
-        : null;
-
-    // 1. Instantly snap to the position before White's move (index - 1, or -1 for the very start)
-    // Pass visualIndex: whiteMoveIndex so that the UI immediately highlights the selected turn tile.
-    // Set showLatestMoveHighlight: false so the board does not show the previous turn's highlight squares.
-    final int beforeWhiteIndex = whiteMoveIndex > 0 ? (whiteMoveIndex - 1) : -1;
-    setHistoryViewIndex(
-      beforeWhiteIndex,
-      visualIndex: whiteMoveIndex,
-      snap: true,
-      playAudio: false,
-      showLatestMoveHighlight: false,
-    );
-
-    // 2. Schedule White's move to play with animation (snap = false) after a brief frame delay
-    _historyAnimationTimer = Timer(const Duration(milliseconds: 250), () {
-      setHistoryViewIndex(
-        whiteMoveIndex,
-        visualIndex: whiteMoveIndex,
-        snap: false,
-        playAudio: true,
-      );
-
-      // 3. Schedule Black's move to play after the White move finishes sliding
-      if (blackMoveIndex != null) {
-        _historyAnimationTimer = Timer(const Duration(milliseconds: 600), () {
-          setHistoryViewIndex(
-            blackMoveIndex,
-            visualIndex: blackMoveIndex,
-            snap: false,
-            playAudio: true,
-          );
-        });
-      }
-    });
-  }
-
-  // ── Move History Navigation (ViewModel Commands) ──
-
-  /// Steps one half-move backward in the history viewer.
-  void stepHistoryBackward() {
-    final idx = historyViewIndex;
-    if (idx == null || idx <= 0) return;
-    haptic.light();
-    final int currentTurnIndex = (idx / 2).floor();
-    if (idx == 1) {
-      selectHistoryTurn(0);
-    } else {
-      selectHistoryTurn(currentTurnIndex - 1);
-    }
-  }
-
-  /// Steps one half-move forward in the history viewer, or exits history mode.
-  void stepHistoryForward() {
-    final idx = historyViewIndex;
-    if (idx == null) return;
-    haptic.light();
-    final int currentTurnIndex = idx < 0 ? -1 : (idx / 2).floor();
-    final int totalTurns = (moveMetaList.length / 2).ceil();
-    if (currentTurnIndex < totalTurns - 1) {
-      selectHistoryTurn(currentTurnIndex + 1);
-    } else {
-      setHistoryViewIndex(null);
-    }
-  }
+  void setHistoryViewIndex(int? index) => history.seek(index);
+  void selectHistoryTurn(int turnIndex) => history.selectTurn(turnIndex);
+  void stepHistoryBackward() => history.previousTurn();
+  void stepHistoryForward() => history.nextTurn();
 
   void endGame({
     bool silent = false,
@@ -824,7 +813,13 @@ class AppModel extends ChangeNotifier {
   }) {
     if (gameOver) return;
     _gameOverInvertedState = isBoardInverted;
+    suggestedMove = null;
     gameOver = true;
+    matchTime.stop();
+    if (eligibleForAd) AdService.instance.preloadCompleted();
+    Monetization.instance.event('game_completed', {
+      'moves': moveMetaList.length,
+    });
     if (stalemate || drawReason != null) {
       this.stalemate = true;
       this.drawReason = drawReason ?? FideDrawReason.stalemate;
@@ -868,6 +863,7 @@ class AppModel extends ChangeNotifier {
 
   void undoEndGame({bool silent = false}) {
     gameOver = false;
+    matchTime.start();
     stalemate = false;
     drawReason = null;
     userWon = false;
@@ -927,6 +923,7 @@ class AppModel extends ChangeNotifier {
 
   void changeTurn({bool silent = false}) {
     turn = oppositePlayer(turn);
+    timerService.beginTurn(turn);
     if (!silent) notifyListeners();
   }
 
@@ -1048,118 +1045,7 @@ class AppModel extends ChangeNotifier {
     }
   }
 
-  // ── Preference Delegation ──
-
-  void setTheme(int index) {
-    haptic.light();
-    prefs.setTheme(index);
-  }
-
-  void setPieceStyle(int index) {
-    haptic.light();
-    prefs.setPieceStyle(index);
-  }
-
-  void setMatchAppThemePieceColor(bool value) {
-    haptic.light();
-    prefs.setMatchAppThemePieceColor(value);
-  }
-
-  void setShowMoveHistory(bool show) {
-    haptic.light();
-    prefs.setShowMoveHistory(show);
-  }
-
-  void setSoundEnabled(bool enabled) {
-    haptic.light();
-    prefs.setSoundEnabled(enabled);
-    audio.enabled = enabled;
-  }
-
-  void setShowHints(bool show) {
-    haptic.light();
-    prefs.setShowHints(show);
-  }
-
-  void setShowNotation(bool show) {
-    haptic.light();
-    prefs.setShowNotation(show);
-  }
-
-  void setTwoPlayerOrientationMode(TwoPlayerOrientationMode mode) {
-    haptic.selection();
-    prefs.setOrientationModes(
-      enableRotation: mode == TwoPlayerOrientationMode.rotateBoard,
-      enablePieceRotation: mode == TwoPlayerOrientationMode.flipPieces,
-      flipOpponentPieces: mode == TwoPlayerOrientationMode.flipOpponent,
-    );
-  }
-
-  void setEnableRotation(bool enable) {
-    haptic.light();
-    prefs.setEnableRotation(enable);
-  }
-
-  void setEnablePieceRotation(bool enable) {
-    haptic.light();
-    prefs.setEnablePieceRotation(enable);
-  }
-
-  void setFlipOpponentPieces(bool flip) {
-    haptic.light();
-    prefs.setFlipOpponentPieces(flip);
-  }
-
-  void setEnableRotationAnimation(bool enable) {
-    haptic.light();
-    prefs.setEnableRotationAnimation(enable);
-  }
-
-  void setShowCapturedPieces(bool show) {
-    haptic.light();
-    prefs.setShowCapturedPieces(show);
-  }
-
-  void setDailyPracticeNotification(bool enabled) {
-    haptic.light();
-    prefs.setDailyPracticeNotification(enabled);
-    if (enabled) {
-      NotificationService.instance.scheduleAdaptiveDailyReminder();
-    } else {
-      NotificationService.instance.cancelDailyReminder();
-    }
-  }
-
-  void setAllowUndoRedo(bool allow) {
-    haptic.light();
-    prefs.setAllowUndoRedo(allow);
-  }
-
-  void setHapticEnabled(bool enabled) {
-    prefs.setHapticEnabled(enabled);
-    haptic.enabled = enabled;
-    haptic.light();
-  }
-
-  void setTimerIncrement(int increment) {
-    haptic.light();
-    prefs.setTimerIncrement(increment);
-  }
-
-  void setTimerMode(String mode) {
-    haptic.light();
-    prefs.setTimerMode(mode);
-  }
-
   void showAchievements() => PlayGamesService.instance.showAchievements();
-
-  Future<void> resetSettingsToDefaults() async {
-    await prefs.resetToDefaults();
-    audio.enabled = prefs.soundEnabled;
-    haptic.enabled = prefs.hapticEnabled;
-    NotificationService.instance.scheduleAdaptiveDailyReminder();
-    notifyListeners();
-  }
 
   // ── Utilities ──
 
@@ -1171,27 +1057,72 @@ class AppModel extends ChangeNotifier {
   /// Rapid undo/redo or move bursts collapse into a single write,
   /// preventing SharedPreferences I/O on every single event.
   void saveGameState() {
-    if (gameOver || isExiting || moveMetaList.isEmpty) return;
     _saveDebounceTimer?.cancel();
+    if (gameOver || isExiting) return;
+    if (moveMetaList.isEmpty) {
+      unawaited(flushBackgroundSave());
+      return;
+    }
     _saveDebounceTimer = Timer(
       const Duration(milliseconds: 400),
-      () => GameStateStorage.saveGameState(this),
+      flushBackgroundSave,
     );
   }
 
-  /// Immediately flushes the game state to disk, bypassing the debounce.
-  /// Use this in lifecycle events (app pause, explicit exit) to ensure
-  /// no data is lost.
-  void saveGameStateImmediate() {
-    if (gameOver || isExiting || moveMetaList.isEmpty) return;
+  Future<void> flushBackgroundSave() async {
+    try {
+      await saveGameStateImmediate();
+    } catch (error) {
+      debugPrint('Background match save failed: $error');
+    }
+  }
+
+  Future<void> saveGameStateImmediate() {
     _saveDebounceTimer?.cancel();
     _saveDebounceTimer = null;
-    GameStateStorage.saveGameState(this);
+    final controller = gameController;
+    if (gameOver ||
+        isExiting ||
+        controller == null ||
+        promotionRequested ||
+        !timerService.settle())
+      return Future.value();
+    if (moveMetaList.isEmpty) return GameStateStorage.clearGameState();
+    // The dialog consumes promotionRequested before a piece is chosen.
+    // Keep the previous valid save until promote() completes the move.
+    final last = controller.liveBoard.moveStack.lastOrNull;
+    if (last == null ||
+        (last.promotion &&
+            (last.promotionType == null ||
+                last.promotionType == ChessPieceType.promotion)))
+      return Future.value();
+    final snapshot = MatchSnapshot(
+      playerCount: playerCount,
+      aiDifficulty: aiDifficulty,
+      customAiElo: customAiElo,
+      playerSide: playerSide.index,
+      selectedSide: selectedSide.index,
+      selectedSideP1: selectedSideP1.index,
+      timeLimit: timeLimit,
+      player1TimeLeftMs: player1TimeLeft.value.inMilliseconds,
+      player2TimeLeftMs: player2TimeLeft.value.inMilliseconds,
+      availableUndos: availableUndos,
+      timerIncrement: timerService.incrementSeconds,
+      timerMode: timerService.timerMode,
+      firstMatch: firstMatch,
+      player1DelayMs: timerService.player1DelayLeft.value,
+      player2DelayMs: timerService.player2DelayLeft.value,
+
+      moves: controller.liveBoard.moveStack.map(MatchSnapshot.encodeMove),
+    );
+    return GameStateStorage.saveGameState(snapshot);
   }
 
   Future<void> restoreGameState() async {
+    final previousSession = gameSessionKey;
     final state = await GameStateStorage.loadGameState();
-    if (state == null) return;
+    if (_isDisposed || state == null || previousSession != gameSessionKey)
+      return;
 
     isExiting = false;
     _saveDebounceTimer?.cancel();
@@ -1199,25 +1130,21 @@ class AppModel extends ChangeNotifier {
     gameController?.cancelAIMove();
     timerService.stop();
 
-    playerCount = state['playerCount'] as int;
-    aiDifficulty = state['aiDifficulty'] as int;
-    customAiElo = state['customAiElo'] as int?;
-    playerSide = Player.values[state['playerSide'] as int];
-    selectedSide = Player.values[state['selectedSide'] as int];
-    selectedSideP1 = Player
-        .values[(state['selectedSideP1'] as int?) ?? Player.player1.index];
-    // timerService will be fully configured below once increment + mode are
-    // read from state. gameOver/stalemate are restored after move replay.
-    turn = Player.player1;
-    moveMetaList = [];
-    historyViewIndex = null;
-    historyRedoStack.clear();
-    _historyAnimationTimer?.cancel();
+    playerCount = state.playerCount;
+    aiDifficulty = state.aiDifficulty;
+    customAiElo = state.customAiElo;
+    playerSide = Player.values[state.playerSide];
+    selectedSide = Player.values[state.selectedSide];
+    selectedSideP1 = Player.values[state.selectedSideP1];
+    _gameState.reset();
+    promotionRequested = false;
+    _gameOverInvertedState = null;
+    history.reset();
 
     // Create a fresh game and replay all moves
     gameController?.dispose();
     gameController = GameController(this);
-    final moves = GameStateStorage.parseMoves(state);
+    final moves = state.validatedMoves;
     for (var move in moves) {
       var meta = gameController!.board.push(
         move,
@@ -1228,34 +1155,31 @@ class AppModel extends ChangeNotifier {
       turn = oppositePlayer(turn);
     }
 
-    // Restore timer durations
-    player1TimeLeft.value = Duration(
-      milliseconds: state['player1TimeLeftMs'] as int,
-    );
-    player2TimeLeft.value = Duration(
-      milliseconds: state['player2TimeLeftMs'] as int,
-    );
-
-    // Restore timer increment and mode
-    // Assign fields directly — using the setters would trigger a SharedPrefs
-    // write and an extra notifyListeners() call for each, both of which are
-    // undesirable mid-restore. The values were just read from SharedPrefs.
-    final savedIncrement = (state['timerIncrement'] as int?) ?? 0;
-    prefs.timerIncrement = savedIncrement;
-    final savedMode = (state['timerMode'] as String?) ?? 'increment';
-    prefs.timerMode = savedMode;
     timerService.configure(
-      state['timeLimit'] as int,
-      incrementSeconds: savedIncrement,
-      mode: savedMode,
+      state.timeLimit,
+      incrementSeconds: state.timerIncrement,
+      mode: state.timerMode,
     );
+    // Restore timer durations
+    player1TimeLeft.value = Duration(milliseconds: state.player1TimeLeftMs);
+    player2TimeLeft.value = Duration(milliseconds: state.player2TimeLeftMs);
 
-    // Restore game over / stalemate state
-    gameOver = state['gameOver'] as bool;
-    stalemate = state['stalemate'] as bool;
+    timerService.beginTurn(turn);
+    if (state.player1DelayMs case final delay?) {
+      timerService.player1DelayLeft.value = delay;
+    }
+    if (state.player2DelayMs case final delay?) {
+      timerService.player2DelayLeft.value = delay;
+    }
 
-    // Restore undo bank (falls back to 1 for saves predating this feature).
-    _availableUndos = (state['availableUndos'] as int?) ?? 1;
+    _availableUndos = state.availableUndos;
+    _transitioning = false;
+    suggestedMove = null;
+    firstMatch = state.firstMatch;
+    matchTime
+      ..reset()
+      ..start();
+    preloadMatchAds();
 
     // Update visual state from last move
     if (moveMetaList.isNotEmpty) {
@@ -1292,8 +1216,9 @@ class AppModel extends ChangeNotifier {
       _onPurchaseStateChanged,
     );
     _saveDebounceTimer?.cancel();
-    _historyAnimationTimer?.cancel();
+    history.reset();
     _deferredServicesTimer?.cancel();
+    settings.dispose();
     timerService.dispose();
     audio.dispose();
     gameController?.dispose();

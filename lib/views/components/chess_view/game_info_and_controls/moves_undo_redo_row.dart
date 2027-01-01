@@ -21,51 +21,47 @@ class MovesUndoRedoRow extends StatelessWidget {
         final showResumeButton = historyViewIndex != null;
         final showUndoRedo = allowUndoRedo && !showResumeButton;
 
-        return ExcludeSemantics(
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  showMoveHistory
-                      ? Expanded(child: MoveList(appModel))
-                      : const SizedBox.shrink(),
-                  if (showMoveHistory && (showUndoRedo || showResumeButton))
-                    const SizedBox(width: 10),
-                  if (showResumeButton)
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 1,
-                            child: RoundedIconButton(
-                              CupertinoIcons.chevron_left,
-                              onPressed: (historyViewIndex > 0)
-                                  ? appModel.stepHistoryBackward
-                                  : null,
-                            ),
+        return Column(
+          children: [
+            Row(
+              children: [
+                if (showMoveHistory) Expanded(child: MoveList(appModel)),
+                if (showMoveHistory && (showUndoRedo || showResumeButton))
+                  const SizedBox(width: 10),
+                if (showResumeButton)
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 1,
+                          child: RoundedIconButton(
+                            CupertinoIcons.chevron_left,
+                            onPressed: (historyViewIndex > 0)
+                                ? appModel.stepHistoryBackward
+                                : null,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 1,
-                            child: RoundedIconButton(
-                              CupertinoIcons.chevron_right,
-                              onPressed: appModel.stepHistoryForward,
-                            ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 1,
+                          child: RoundedIconButton(
+                            CupertinoIcons.chevron_right,
+                            onPressed: appModel.stepHistoryForward,
                           ),
-                        ],
-                      ),
-                    )
-                  else if (allowUndoRedo)
-                    Expanded(child: UndoRedoButtons(appModel))
-                  else
-                    const SizedBox.shrink(),
-                ],
-              ),
-              showMoveHistory || allowUndoRedo || showResumeButton
-                  ? const SizedBox(height: 10)
-                  : const SizedBox.shrink(),
-            ],
-          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (allowUndoRedo)
+                  Expanded(child: UndoRedoButtons(appModel))
+                else
+                  const SizedBox.shrink(),
+              ],
+            ),
+            showMoveHistory || allowUndoRedo || showResumeButton
+                ? const SizedBox(height: 10)
+                : const SizedBox.shrink(),
+          ],
         );
       },
     );

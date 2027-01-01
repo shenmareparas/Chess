@@ -35,6 +35,7 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
   late final AnimationController _rotationController;
   late final Animation<double> _rotationTurns;
   late bool _lastInverted;
+  Object? _lastSuggestion;
   String? _loadedPieceStyle;
   String? _loadedPieceColorTheme;
   (Object?, int, int, Object?, Object, int?, bool, bool, bool, Object)?
@@ -151,7 +152,12 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
       widget.appModel.addListener(_onAppModelChanged);
     }
     _checkBoardRotation();
-    _syncController(animate: false);
+    final signature = _boardSignature(widget.appModel);
+    if (oldWidget.appModel != widget.appModel ||
+        signature != _lastBoardSignature) {
+      _lastBoardSignature = signature;
+      _syncController(animate: false);
+    }
   }
 
   @override
@@ -172,7 +178,8 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
     _checkBoardRotation();
     final sig = _boardSignature(widget.appModel);
     final visualSig = _visualSignature(widget.appModel);
-    bool needsRebuild = false;
+    bool needsRebuild = _lastSuggestion != widget.appModel.suggestedMove;
+    _lastSuggestion = widget.appModel.suggestedMove;
     if (sig != _lastBoardSignature) {
       _lastBoardSignature = sig;
       _syncController(animate: shouldAnimate);
@@ -312,6 +319,19 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
                                 boardSize,
                                 appModel.isBoardInverted,
                                 appModel.theme.checkHint,
+                              ),
+                            if (appModel.suggestedMove case final move?
+                                when appModel.canSuggest)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: _SuggestionArrow(
+                                      move.from,
+                                      move.to,
+                                      appModel.isBoardInverted,
+                                    ),
+                                  ),
+                                ),
                               ),
                             if (warningTile != null)
                               _buildWarningOverlay(
@@ -630,4 +650,55 @@ class _NotationOverlayState extends State<_NotationOverlay> {
       ),
     );
   }
+}
+
+class _SuggestionArrow extends CustomPainter {
+  const _SuggestionArrow(this.from, this.to, this.inverted);
+  final int from, to;
+  final bool inverted;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = size.width / 8;
+    Offset center(int tile) {
+      final index = inverted ? 63 - tile : tile;
+      return Offset((index % 8 + 0.5) * unit, (index ~/ 8 + 0.5) * unit);
+    }
+
+    final source = center(from), target = center(to);
+    final delta = target - source;
+    if (delta.distance == 0) return;
+    final along = delta / delta.distance;
+    final across = Offset(-along.dy, along.dx);
+    final tip = target - along * unit * 0.12;
+    final base = tip - along * unit * 0.33;
+    final start = source + along * unit * 0.32;
+    final path = Path()
+      ..moveTo(start.dx, start.dy)
+      ..lineTo(base.dx, base.dy);
+    final head = Path()
+      ..addPolygon([
+        tip,
+        base + across * unit * 0.21,
+        base - across * unit * 0.21,
+      ], true);
+    for (final outline in [true, false]) {
+      final paint = Paint()
+        ..color = outline ? const Color(0xDD103C37) : const Color(0xFF77FFD2)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      paint.strokeWidth = unit * (outline ? 0.085 : 0.045);
+      canvas.drawCircle(source, unit * 0.42, paint);
+      paint.strokeWidth = unit * (outline ? 0.17 : 0.11);
+      canvas.drawPath(path, paint);
+      paint.strokeWidth = unit * (outline ? 0.08 : 0.025);
+      canvas.drawPath(head, paint);
+      canvas.drawPath(head, paint..style = PaintingStyle.fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SuggestionArrow old) =>
+      old.from != from || old.to != to || old.inverted != inverted;
 }

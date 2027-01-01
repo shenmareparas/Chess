@@ -317,9 +317,7 @@ extension AppModelDebug on AppModel {
     stalemate = false;
     turn = Player.player1;
     moveMetaList = [];
-    historyViewIndex = null;
-    historyRedoStack.clear();
-    _historyAnimationTimer?.cancel();
+    history.reset();
 
     gameController?.dispose();
     gameController = GameController(this);

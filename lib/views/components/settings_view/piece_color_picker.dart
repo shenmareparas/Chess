@@ -46,7 +46,7 @@ class PieceColorPicker extends StatelessWidget {
                       theme: theme,
                       onTap: () {
                         if (matchAppTheme) {
-                          appModel.setMatchAppThemePieceColor(false);
+                          appModel.settings.setMatchAppThemePieceColor(false);
                         }
                       },
                     ),
@@ -62,7 +62,7 @@ class PieceColorPicker extends StatelessWidget {
                       theme: theme,
                       onTap: () {
                         if (!matchAppTheme) {
-                          appModel.setMatchAppThemePieceColor(true);
+                          appModel.settings.setMatchAppThemePieceColor(true);
                         }
                       },
                     ),

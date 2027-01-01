@@ -8,13 +8,11 @@ import 'promotion_option.dart';
 
 class PromotionDialog extends StatelessWidget {
   final AppModel appModel;
-  final Animation<double>? animation;
   final bool canPop;
   final Player? previewTurn;
 
   const PromotionDialog(
     this.appModel, {
-    this.animation,
     this.canPop = false,
     this.previewTurn,
     super.key,
@@ -34,11 +32,8 @@ class PromotionDialog extends StatelessWidget {
             color: Colors.transparent,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GlassPanel(
-                borderRadius: 24,
+              child: DialogPanel(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                color: const Color(0x80201F1F),
-                animation: animation,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 340),
                   child: Column(

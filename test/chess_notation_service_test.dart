@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../lib/logic/chess_notation_service.dart';
 import '../lib/logic/chess_piece.dart';
 import '../lib/logic/move_calculation/move_classes/move.dart';
-import '../lib/logic/move_calculation/move_classes/move_stack_object.dart';
+import '../lib/logic/move_calculation/move_classes/move_record.dart';
 import '../lib/model/app_model.dart';
 import '../lib/model/user_preferences.dart';
 
@@ -25,10 +25,10 @@ void main() {
     test('Standard opening replay and FEN export', () {
       // 1. e4 (52->36) e5 (12->28) 2. Nf3 (62->45) Nc6 (1->18)
       final moves = [
-        MoveStackObject(Move(52, 36), null, null, null),
-        MoveStackObject(Move(12, 28), null, null, null),
-        MoveStackObject(Move(62, 45), null, null, null),
-        MoveStackObject(Move(1, 18), null, null, null),
+        MoveRecord(Move(52, 36), null, null, null),
+        MoveRecord(Move(12, 28), null, null, null),
+        MoveRecord(Move(62, 45), null, null, null),
+        MoveRecord(Move(1, 18), null, null, null),
       ];
 
       final service = ChessNotationService.instance;
@@ -42,14 +42,14 @@ void main() {
     test('Castling generates valid SAN and FEN', () {
       // 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O
       final moves = [
-        MoveStackObject(Move(52, 36), null, null, null),
-        MoveStackObject(Move(12, 28), null, null, null),
-        MoveStackObject(Move(62, 45), null, null, null),
-        MoveStackObject(Move(1, 18), null, null, null),
-        MoveStackObject(Move(61, 34), null, null, null),
-        MoveStackObject(Move(5, 26), null, null, null),
+        MoveRecord(Move(52, 36), null, null, null),
+        MoveRecord(Move(12, 28), null, null, null),
+        MoveRecord(Move(62, 45), null, null, null),
+        MoveRecord(Move(1, 18), null, null, null),
+        MoveRecord(Move(61, 34), null, null, null),
+        MoveRecord(Move(5, 26), null, null, null),
         // White O-O
-        MoveStackObject(Move(60, 63), null, null, null)..castled = true,
+        MoveRecord(Move(60, 63), null, null, null)..castled = true,
       ];
 
       final service = ChessNotationService.instance;
@@ -60,18 +60,18 @@ void main() {
     test('Pawn promotion to Queen outputs SAN with Q', () {
       // Setup a game leading to promotion
       final moves = [
-        MoveStackObject(Move(52, 36), null, null, null), // e4
-        MoveStackObject(Move(11, 27), null, null, null), // d5
-        MoveStackObject(Move(36, 27), null, null, null), // exd5
-        MoveStackObject(Move(10, 18), null, null, null), // c6
-        MoveStackObject(Move(27, 18), null, null, null), // dxc6
-        MoveStackObject(Move(2, 20), null, null, null), // Bc5
-        MoveStackObject(Move(18, 9), null, null, null), // cxb7
-        MoveStackObject(Move(20, 53), null, null, null), // Bxf2+
-        MoveStackObject(Move(60, 53), null, null, null), // Kxf2
-        MoveStackObject(Move(3, 11), null, null, null), // Qd6
+        MoveRecord(Move(52, 36), null, null, null), // e4
+        MoveRecord(Move(11, 27), null, null, null), // d5
+        MoveRecord(Move(36, 27), null, null, null), // exd5
+        MoveRecord(Move(10, 18), null, null, null), // c6
+        MoveRecord(Move(27, 18), null, null, null), // dxc6
+        MoveRecord(Move(2, 20), null, null, null), // Bc5
+        MoveRecord(Move(18, 9), null, null, null), // cxb7
+        MoveRecord(Move(20, 53), null, null, null), // Bxf2+
+        MoveRecord(Move(60, 53), null, null, null), // Kxf2
+        MoveRecord(Move(3, 11), null, null, null), // Qd6
         // White b7xa8=Q
-        MoveStackObject(Move(9, 0), null, null, null)
+        MoveRecord(Move(9, 0), null, null, null)
           ..promotion = true
           ..promotionType = ChessPieceType.queen,
       ];
@@ -84,13 +84,13 @@ void main() {
     test('Scholar\'s mate is detected as checkmate', () {
       // 1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#
       final moves = [
-        MoveStackObject(Move(52, 36), null, null, null), // e4
-        MoveStackObject(Move(12, 28), null, null, null), // e5
-        MoveStackObject(Move(61, 34), null, null, null), // Bc4
-        MoveStackObject(Move(1, 18), null, null, null), // Nc6
-        MoveStackObject(Move(59, 31), null, null, null), // Qh5
-        MoveStackObject(Move(6, 21), null, null, null), // Nf6
-        MoveStackObject(Move(31, 13), null, null, null), // Qxf7#
+        MoveRecord(Move(52, 36), null, null, null), // e4
+        MoveRecord(Move(12, 28), null, null, null), // e5
+        MoveRecord(Move(61, 34), null, null, null), // Bc4
+        MoveRecord(Move(1, 18), null, null, null), // Nc6
+        MoveRecord(Move(59, 31), null, null, null), // Qh5
+        MoveRecord(Move(6, 21), null, null, null), // Nf6
+        MoveRecord(Move(31, 13), null, null, null), // Qxf7#
       ];
 
       final service = ChessNotationService.instance;
@@ -107,18 +107,18 @@ void main() {
     test('Threefold repetition is accurately detected via evaluateOutcome', () {
       // Knight dance: 1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8
       final moves = [
-        MoveStackObject(Move(62, 45), null, null, null), // Nf3 (pos 1)
-        MoveStackObject(Move(6, 21), null, null, null), // Nf6
-        MoveStackObject(Move(45, 62), null, null, null), // Ng1
-        MoveStackObject(Move(21, 6), null, null, null), // Ng8 (pos 1 - initial)
-        MoveStackObject(Move(62, 45), null, null, null), // Nf3 (pos 2)
-        MoveStackObject(Move(6, 21), null, null, null), // Nf6
-        MoveStackObject(Move(45, 62), null, null, null), // Ng1
-        MoveStackObject(Move(21, 6), null, null, null), // Ng8 (pos 2)
-        MoveStackObject(Move(62, 45), null, null, null), // Nf3 (pos 3)
-        MoveStackObject(Move(6, 21), null, null, null), // Nf6
-        MoveStackObject(Move(45, 62), null, null, null), // Ng1
-        MoveStackObject(Move(21, 6), null, null, null), // Ng8 (pos 3 -> Draw!)
+        MoveRecord(Move(62, 45), null, null, null), // Nf3 (pos 1)
+        MoveRecord(Move(6, 21), null, null, null), // Nf6
+        MoveRecord(Move(45, 62), null, null, null), // Ng1
+        MoveRecord(Move(21, 6), null, null, null), // Ng8 (pos 1 - initial)
+        MoveRecord(Move(62, 45), null, null, null), // Nf3 (pos 2)
+        MoveRecord(Move(6, 21), null, null, null), // Nf6
+        MoveRecord(Move(45, 62), null, null, null), // Ng1
+        MoveRecord(Move(21, 6), null, null, null), // Ng8 (pos 2)
+        MoveRecord(Move(62, 45), null, null, null), // Nf3 (pos 3)
+        MoveRecord(Move(6, 21), null, null, null), // Nf6
+        MoveRecord(Move(45, 62), null, null, null), // Ng1
+        MoveRecord(Move(21, 6), null, null, null), // Ng8 (pos 3 -> Draw!)
       ];
 
       final service = ChessNotationService.instance;
@@ -138,13 +138,13 @@ void main() {
     test('nonRepeatingLegalUciMoves excludes moves that cause threefold repetition', () {
       // One move before 3rd repetition of initial position (Black to play Ng8)
       final movesBeforeRepetition = [
-        MoveStackObject(Move(62, 45), null, null, null), // Nf3
-        MoveStackObject(Move(6, 21), null, null, null), // Nf6
-        MoveStackObject(Move(45, 62), null, null, null), // Ng1
-        MoveStackObject(Move(21, 6), null, null, null), // Ng8 (2nd time)
-        MoveStackObject(Move(62, 45), null, null, null), // Nf3
-        MoveStackObject(Move(6, 21), null, null, null), // Nf6
-        MoveStackObject(Move(45, 62), null, null, null), // Ng1
+        MoveRecord(Move(62, 45), null, null, null), // Nf3
+        MoveRecord(Move(6, 21), null, null, null), // Nf6
+        MoveRecord(Move(45, 62), null, null, null), // Ng1
+        MoveRecord(Move(21, 6), null, null, null), // Ng8 (2nd time)
+        MoveRecord(Move(62, 45), null, null, null), // Nf3
+        MoveRecord(Move(6, 21), null, null, null), // Nf6
+        MoveRecord(Move(45, 62), null, null, null), // Ng1
       ];
 
       final service = ChessNotationService.instance;
@@ -156,8 +156,8 @@ void main() {
 
     test('PGN header generation includes player names and dates', () {
       final moves = [
-        MoveStackObject(Move(52, 36), null, null, null), // e4
-        MoveStackObject(Move(12, 28), null, null, null), // e5
+        MoveRecord(Move(52, 36), null, null, null), // e4
+        MoveRecord(Move(12, 28), null, null, null), // e5
       ];
 
       final testDate = DateTime(2026, 11, 15);
@@ -188,18 +188,16 @@ void main() {
       // White O-O-O (King 60 -> Rook 56)
       // Black O-O-O (King 4 -> Rook 0)
       final moves = [
-        MoveStackObject(Move(51, 35), null, null, null), // 1. d4
-        MoveStackObject(Move(11, 27), null, null, null), // 1... d5
-        MoveStackObject(Move(57, 42), null, null, null), // 2. Nc3
-        MoveStackObject(Move(1, 18), null, null, null), // 2... Nc6
-        MoveStackObject(Move(58, 37), null, null, null), // 3. Bf4
-        MoveStackObject(Move(2, 29), null, null, null), // 3... Bf5
-        MoveStackObject(Move(59, 51), null, null, null), // 4. Qd2
-        MoveStackObject(Move(3, 11), null, null, null), // 4... Qd7
-        MoveStackObject(Move(60, 56), null, null, null)
-          ..castled = true, // 5. O-O-O
-        MoveStackObject(Move(4, 0), null, null, null)
-          ..castled = true, // 5... O-O-O
+        MoveRecord(Move(51, 35), null, null, null), // 1. d4
+        MoveRecord(Move(11, 27), null, null, null), // 1... d5
+        MoveRecord(Move(57, 42), null, null, null), // 2. Nc3
+        MoveRecord(Move(1, 18), null, null, null), // 2... Nc6
+        MoveRecord(Move(58, 37), null, null, null), // 3. Bf4
+        MoveRecord(Move(2, 29), null, null, null), // 3... Bf5
+        MoveRecord(Move(59, 51), null, null, null), // 4. Qd2
+        MoveRecord(Move(3, 11), null, null, null), // 4... Qd7
+        MoveRecord(Move(60, 56), null, null, null)..castled = true, // 5. O-O-O
+        MoveRecord(Move(4, 0), null, null, null)..castled = true, // 5... O-O-O
       ];
 
       final service = ChessNotationService.instance;

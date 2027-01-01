@@ -58,7 +58,7 @@ class _PieceStylePickerState extends State<PieceStylePicker> {
               Provider.of<AppModel>(
                 context,
                 listen: false,
-              ).setPieceStyle(index);
+              ).settings.setPieceStyle(index);
             }
           });
         },

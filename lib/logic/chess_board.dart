@@ -3,8 +3,8 @@ import 'chess_piece.dart';
 import 'move_calculation/move_classes/direction.dart';
 import 'move_calculation/move_classes/move.dart';
 import 'move_calculation/move_classes/move_meta.dart';
-import 'move_calculation/move_classes/move_stack_object.dart';
-import 'shared_functions.dart';
+import 'move_calculation/move_classes/move_record.dart';
+import 'square_coordinates.dart';
 
 const _kingRowPieces = [
   ChessPieceType.rook,
@@ -45,8 +45,8 @@ const _kingQueenMovesList = [
 
 class ChessBoard {
   List<ChessPiece?> tiles = List.filled(64, null);
-  List<MoveStackObject> moveStack = [];
-  List<MoveStackObject> redoStack = [];
+  List<MoveRecord> moveStack = [];
+  List<MoveRecord> redoStack = [];
   List<ChessPiece> player1Pieces = [];
   List<ChessPiece> player2Pieces = [];
   List<ChessPiece> player1Rooks = [];
@@ -155,11 +155,11 @@ class ChessBoard {
 
     // Determine how many pawns promoted in total for this player across the game history
     final Map<ChessPieceType, int> totalPromoted = {};
-    for (final mso in moveStack) {
-      if (mso.promotion &&
-          mso.movedPiece != null &&
-          mso.movedPiece!.player == player) {
-        final promoType = mso.promotionType;
+    for (final record in moveStack) {
+      if (record.promotion &&
+          record.movedPiece != null &&
+          record.movedPiece!.player == player) {
+        final promoType = record.promotionType;
         if (promoType != null &&
             promoType != ChessPieceType.promotion &&
             promoType != ChessPieceType.pawn) {
@@ -237,67 +237,71 @@ class ChessBoard {
     if (invalidateCapturedCache) {
       _invalidateCapturedCache();
     }
-    var mso = MoveStackObject(
+    var record = MoveRecord(
       move,
       tiles[move.from],
       tiles[move.to],
       enPassantPiece,
     );
-    var meta = MoveMeta(move, mso.movedPiece?.player, mso.movedPiece?.type);
+    var meta = MoveMeta(
+      move,
+      record.movedPiece?.player,
+      record.movedPiece?.type,
+    );
     if (getMeta) {
       _checkMoveAmbiguity(move, meta);
     }
-    if (_castled(mso.movedPiece, mso.takenPiece)) {
-      _castle(mso, meta);
+    if (_castled(record.movedPiece, record.takenPiece)) {
+      _castle(record, meta);
     } else {
-      _standardMove(mso, meta);
-      if (mso.movedPiece?.type == ChessPieceType.pawn) {
-        if (_promotion(mso.movedPiece)) {
-          mso.promotionType = promotionType;
+      _standardMove(record, meta);
+      if (record.movedPiece?.type == ChessPieceType.pawn) {
+        if (_promotion(record.movedPiece)) {
+          record.promotionType = promotionType;
           meta.promotionType = promotionType;
-          _promote(mso, meta);
+          _promote(record, meta);
         }
-        _checkEnPassant(mso, meta);
+        _checkEnPassant(record, meta);
       }
     }
-    if (_canTakeEnPassant(mso.movedPiece)) {
-      enPassantPiece = mso.movedPiece;
+    if (_canTakeEnPassant(record.movedPiece)) {
+      enPassantPiece = record.movedPiece;
     } else {
       enPassantPiece = null;
     }
     if (meta.type == ChessPieceType.pawn && meta.took) {
       meta.rowIsAmbiguous = true;
     }
-    moveStack.add(mso);
+    moveStack.add(record);
     return meta;
   }
 
-  MoveMeta pushMSO(MoveStackObject mso) {
+  MoveMeta reapplyMoveRecord(MoveRecord record) {
     return push(
-      mso.move,
-      promotionType: mso.promotionType ?? ChessPieceType.promotion,
+      record.move,
+      promotionType: record.promotionType ?? ChessPieceType.promotion,
     );
   }
 
-  MoveStackObject pop({bool invalidateCapturedCache = true}) {
+  MoveRecord pop({bool invalidateCapturedCache = true}) {
     if (invalidateCapturedCache) {
       _invalidateCapturedCache();
     }
-    var mso = moveStack.removeLast();
-    enPassantPiece = mso.enPassantPiece;
-    if (mso.castled) {
-      _undoCastle(mso);
+    var record = moveStack.removeLast();
+    enPassantPiece = record.enPassantPiece;
+    if (record.castled) {
+      _undoCastle(record);
     } else {
-      _undoStandardMove(mso);
-      if (mso.promotion) {
-        _undoPromote(mso);
+      _undoStandardMove(record);
+      if (record.promotion) {
+        _undoPromote(record);
       }
-      if (mso.enPassant) {
-        _addPiece(mso.enPassantPiece);
-        _setTile(mso.enPassantPiece?.tile, mso.enPassantPiece);
+      if (record.enPassant) {
+        _addPiece(record.enPassantPiece);
+        _setTile(record.enPassantPiece?.tile, record.enPassantPiece);
       }
     }
-    return mso;
+    return record;
   }
 
   // ──────────────────────────────────────────────
@@ -410,33 +414,33 @@ class ChessBoard {
   // Private: Move Execution
   // ──────────────────────────────────────────────
 
-  void _standardMove(MoveStackObject mso, MoveMeta meta) {
-    _setTile(mso.move.to, mso.movedPiece);
-    _setTile(mso.move.from, null);
-    mso.movedPiece?.moveCount++;
-    if (mso.takenPiece != null) {
-      _removePiece(mso.takenPiece);
+  void _standardMove(MoveRecord record, MoveMeta meta) {
+    _setTile(record.move.to, record.movedPiece);
+    _setTile(record.move.from, null);
+    record.movedPiece?.moveCount++;
+    if (record.takenPiece != null) {
+      _removePiece(record.takenPiece);
       meta.took = true;
     }
   }
 
-  void _undoStandardMove(MoveStackObject mso) {
-    _setTile(mso.move.from, mso.movedPiece);
-    _setTile(mso.move.to, null);
-    if (mso.takenPiece != null) {
-      _addPiece(mso.takenPiece);
-      _setTile(mso.move.to, mso.takenPiece);
+  void _undoStandardMove(MoveRecord record) {
+    _setTile(record.move.from, record.movedPiece);
+    _setTile(record.move.to, null);
+    if (record.takenPiece != null) {
+      _addPiece(record.takenPiece);
+      _setTile(record.move.to, record.takenPiece);
     }
-    mso.movedPiece?.moveCount--;
+    record.movedPiece?.moveCount--;
   }
 
-  void _castle(MoveStackObject mso, MoveMeta meta) {
-    var king = mso.movedPiece?.type == ChessPieceType.king
-        ? mso.movedPiece
-        : mso.takenPiece;
-    var rook = mso.movedPiece?.type == ChessPieceType.rook
-        ? mso.movedPiece
-        : mso.takenPiece;
+  void _castle(MoveRecord record, MoveMeta meta) {
+    var king = record.movedPiece?.type == ChessPieceType.king
+        ? record.movedPiece
+        : record.takenPiece;
+    var rook = record.movedPiece?.type == ChessPieceType.rook
+        ? record.movedPiece
+        : record.takenPiece;
     _setTile(king?.tile, null);
     _setTile(rook?.tile, null);
     var kingCol = tileToCol(rook?.tile ?? 0) == 0 ? 2 : 6;
@@ -448,16 +452,16 @@ class ChessBoard {
         : meta.kingCastle = true;
     king?.moveCount++;
     rook?.moveCount++;
-    mso.castled = true;
+    record.castled = true;
   }
 
-  void _undoCastle(MoveStackObject mso) {
-    var king = mso.movedPiece?.type == ChessPieceType.king
-        ? mso.movedPiece
-        : mso.takenPiece;
-    var rook = mso.movedPiece?.type == ChessPieceType.rook
-        ? mso.movedPiece
-        : mso.takenPiece;
+  void _undoCastle(MoveRecord record) {
+    var king = record.movedPiece?.type == ChessPieceType.king
+        ? record.movedPiece
+        : record.takenPiece;
+    var rook = record.movedPiece?.type == ChessPieceType.rook
+        ? record.movedPiece
+        : record.takenPiece;
     _setTile(king?.tile, null);
     _setTile(rook?.tile, null);
     var rookCol = tileToCol(rook?.tile ?? 0) == 3 ? 0 : 7;
@@ -467,38 +471,39 @@ class ChessBoard {
     rook?.moveCount--;
   }
 
-  void _promote(MoveStackObject mso, MoveMeta meta) {
-    mso.movedPiece?.type = mso.promotionType ?? ChessPieceType.promotion;
-    if (mso.promotionType != ChessPieceType.promotion) {
-      addPromotedPiece(mso);
+  void _promote(MoveRecord record, MoveMeta meta) {
+    record.movedPiece?.type = record.promotionType ?? ChessPieceType.promotion;
+    if (record.promotionType != ChessPieceType.promotion) {
+      addPromotedPiece(record);
     }
     meta.promotion = true;
-    mso.promotion = true;
+    record.promotion = true;
   }
 
-  void addPromotedPiece(MoveStackObject mso) {
-    if (mso.promotionType == ChessPieceType.rook && mso.movedPiece != null) {
-      rooksForPlayer(mso.movedPiece?.player ?? Player.player1)
-          .add(mso.movedPiece!);
+  void addPromotedPiece(MoveRecord record) {
+    if (record.promotionType == ChessPieceType.rook &&
+        record.movedPiece != null) {
+      rooksForPlayer(record.movedPiece?.player ?? Player.player1)
+          .add(record.movedPiece!);
     }
   }
 
-  void _undoPromote(MoveStackObject mso) {
-    mso.movedPiece?.type = ChessPieceType.pawn;
-    if (mso.promotionType == ChessPieceType.rook) {
-      rooksForPlayer(mso.movedPiece?.player ?? Player.player1)
-          .remove(mso.movedPiece);
+  void _undoPromote(MoveRecord record) {
+    record.movedPiece?.type = ChessPieceType.pawn;
+    if (record.promotionType == ChessPieceType.rook) {
+      rooksForPlayer(record.movedPiece?.player ?? Player.player1)
+          .remove(record.movedPiece);
     }
   }
 
-  void _checkEnPassant(MoveStackObject mso, MoveMeta meta) {
-    var offset = mso.movedPiece?.player == Player.player1 ? 8 : -8;
-    var tile = (mso.movedPiece?.tile ?? 0) + offset;
+  void _checkEnPassant(MoveRecord record, MoveMeta meta) {
+    var offset = record.movedPiece?.player == Player.player1 ? 8 : -8;
+    var tile = (record.movedPiece?.tile ?? 0) + offset;
     var takenPiece = tiles[tile];
     if (takenPiece != null && takenPiece == enPassantPiece) {
       _removePiece(takenPiece);
       _setTile(takenPiece.tile, null);
-      mso.enPassant = true;
+      record.enPassant = true;
     }
   }
 

@@ -1,7 +1,7 @@
 import '../../chess_piece.dart';
 import 'move.dart';
 
-class MoveStackObject {
+class MoveRecord {
   Move move;
   ChessPiece? movedPiece;
   ChessPiece? takenPiece;
@@ -11,10 +11,5 @@ class MoveStackObject {
   ChessPieceType? promotionType;
   bool enPassant = false;
 
-  MoveStackObject(
-    this.move,
-    this.movedPiece,
-    this.takenPiece,
-    this.enPassantPiece,
-  );
+  MoveRecord(this.move, this.movedPiece, this.takenPiece, this.enPassantPiece);
 }

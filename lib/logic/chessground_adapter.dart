@@ -5,15 +5,33 @@ import 'package:dartchess/dartchess.dart' as dc;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../model/app_model.dart';
 import '../model/app_themes.dart';
 import '../model/piece_color_themes.dart';
 import '../model/player.dart';
 import 'chess_notation_service.dart';
 import 'move_calculation/move_classes/move.dart';
-import 'shared_functions.dart';
+import 'move_calculation/move_classes/move_record.dart';
+import 'piece_assets.dart';
 
-/// Stateless bridge between the internal [ChessBoard] / [AppModel] state
+/// Read-only inputs for rendering a position or changing orientation.
+abstract interface class BoardPresentation {
+  List<MoveRecord>? get displayedMoves;
+  Move? get latestMove;
+  Player get turn;
+  Player get playerSide;
+  bool get gameOver;
+  bool get isAIsTurn;
+  bool get playingWithAI;
+  bool get promotionRequested;
+  bool get showHints;
+  bool get enableRotation;
+  bool get enablePieceRotation;
+  bool get flipOpponentPieces;
+  int get playerCount;
+  int? get historyViewIndex;
+}
+
+/// Stateless bridge between the internal [ChessBoard] / [BoardPresentation] state
 /// and `chessground`'s [GameData] / [ChessboardSettings] API.
 class ChessgroundAdapter {
   ChessgroundAdapter._();
@@ -143,10 +161,9 @@ class ChessgroundAdapter {
   }
 
   /// Builds the [GameData] snapshot consumed by [ChessboardController].
-  static GameData buildGameData(AppModel appModel) {
-    final controller = appModel.gameController;
-    final board = controller?.board;
-    if (controller == null || board == null) {
+  static GameData buildGameData(BoardPresentation appModel) {
+    final moves = appModel.displayedMoves;
+    if (moves == null) {
       return const GameData(
         fen: dc.kInitialFEN,
         playerSide: PlayerSide.none,
@@ -155,7 +172,7 @@ class ChessgroundAdapter {
       );
     }
 
-    final position = ChessNotationService.instance.replayMoves(board.moveStack);
+    final position = ChessNotationService.instance.replayMoves(moves);
     final sideToMove = appModel.turn == Player.player1
         ? dc.Side.white
         : dc.Side.black;
@@ -183,7 +200,7 @@ class ChessgroundAdapter {
         ? dc.makeLegalMoves(position)
         : const {};
 
-    final Move? latest = controller.latestMove;
+    final Move? latest = appModel.latestMove;
     final dc.Move? lastMove = (latest != null && appModel.showHints)
         ? dc.NormalMove(
             from: tileToSquare(latest.from),
@@ -210,13 +227,15 @@ class ChessgroundAdapter {
     return (squareToTile(move.from), squareToTile(move.to));
   }
 
-  /// Maps [AppModel.isBoardInverted] to `chessground` board [dc.Side] orientation.
+  /// Maps [BoardPresentation.isBoardInverted] to `chessground` board [dc.Side] orientation.
   static dc.Side buildOrientation(bool isBoardInverted) {
     return isBoardInverted ? dc.Side.black : dc.Side.white;
   }
 
   /// Maps 2P piece-rotation preferences to [PieceOrientationBehavior].
-  static PieceOrientationBehavior buildPieceOrientation(AppModel appModel) {
+  static PieceOrientationBehavior buildPieceOrientation(
+    BoardPresentation appModel,
+  ) {
     if (!appModel.enableRotation &&
         !appModel.playingWithAI &&
         appModel.historyViewIndex == null &&

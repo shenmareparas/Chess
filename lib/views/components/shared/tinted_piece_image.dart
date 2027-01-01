@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../../../logic/piece_assets.dart';
 import '../../../logic/piece_image_cache.dart';
-import '../../../logic/shared_functions.dart';
 import '../../../model/piece_color_themes.dart';
 
 /// Renders a chess piece from its single-set `.webp` asset with a

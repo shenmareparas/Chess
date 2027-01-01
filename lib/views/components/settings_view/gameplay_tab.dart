@@ -85,7 +85,7 @@ class GameplayTab extends StatelessWidget {
                             'Highlight valid moves, last move, and checks',
                         icon: Icons.track_changes_rounded,
                         toggle: showHints,
-                        setFunc: appModel.setShowHints,
+                        setFunc: appModel.settings.setShowHints,
                       ),
                       const Divider(
                         height: 1,
@@ -98,7 +98,7 @@ class GameplayTab extends StatelessWidget {
                             'Display rank and file coordinates on the board',
                         icon: Icons.description_outlined,
                         toggle: showNotation,
-                        setFunc: appModel.setShowNotation,
+                        setFunc: appModel.settings.setShowNotation,
                       ),
                       const Divider(
                         height: 1,
@@ -110,7 +110,7 @@ class GameplayTab extends StatelessWidget {
                         subtitle: 'Enable taking back and replaying moves',
                         icon: Icons.history_rounded,
                         toggle: allowUndoRedo,
-                        setFunc: appModel.setAllowUndoRedo,
+                        setFunc: appModel.settings.setAllowUndoRedo,
                       ),
                       const Divider(
                         height: 1,
@@ -123,7 +123,7 @@ class GameplayTab extends StatelessWidget {
                             'Display the scrollable move list during games',
                         icon: Icons.list_alt_rounded,
                         toggle: showMoveHistory,
-                        setFunc: appModel.setShowMoveHistory,
+                        setFunc: appModel.settings.setShowMoveHistory,
                       ),
                       const Divider(
                         height: 1,
@@ -135,7 +135,7 @@ class GameplayTab extends StatelessWidget {
                         subtitle: 'Display captured pieces around the board',
                         icon: Icons.shield_outlined,
                         toggle: showCapturedPieces,
-                        setFunc: appModel.setShowCapturedPieces,
+                        setFunc: appModel.settings.setShowCapturedPieces,
                       ),
                     ],
                   ),

@@ -3,24 +3,75 @@ import 'dart:math' as math;
 
 import 'package:async/async.dart';
 
-import '../model/app_model.dart';
 import '../model/player.dart';
 
-import 'ad_service.dart';
+import 'audio_service.dart';
 import 'chess_board.dart';
 import 'chess_notation_service.dart';
 import 'chess_piece.dart';
+import 'haptic_service.dart';
 import 'move_calculation/move_classes/move.dart';
 import 'move_calculation/move_classes/move_meta.dart';
 import 'play_games_service.dart';
-import 'shared_functions.dart';
 import 'stockfish_service.dart';
+import 'timer_service.dart';
 
-/// Handles game logic orchestration: move execution, AI, undo/redo, promotion.
-/// Separated from ChessGame (the view/rendering layer) for clean MVVM.
+/// Match commands and state needed by the move coordinator. No dependency on
+/// menu settings, navigation, persistence implementations or the widget tree.
+abstract interface class MatchHost {
+  Player get turn;
+  Player get playerSide;
+  bool get gameOver;
+  bool get isExiting;
+  bool get isAIsTurn;
+  bool get playingWithAI;
+  bool get isCustomDifficulty;
+  int get aiDifficulty;
+  int? get customAiElo;
+  int? get historyViewIndex;
+  List<MoveMeta> get moveMetaList;
+  TimerService get timerService;
+  AudioService get audio;
+  HapticService get haptic;
+  void requestPromotion();
+  void update();
+  void saveGameState();
+  void changeTurn({bool silent = false});
+  void popMoveMeta({bool silent = false});
+  void pushMoveMeta(MoveMeta meta, {bool silent = false});
+  void preloadMatchAds();
+  void endGame({
+    bool silent = false,
+    Player? winner,
+    bool stalemate = false,
+    FideDrawReason? drawReason,
+  });
+  void undoEndGame({bool silent = false});
+}
+
+/// Coordinates move execution, AI, undo/redo and promotion.
 class GameController {
-  final AppModel appModel;
-  final ChessBoard board = ChessBoard();
+  final MatchHost appModel;
+  final ChessBoard liveBoard = ChessBoard();
+  ChessBoard? _reviewBoard;
+  ChessBoard get board => _reviewBoard ?? liveBoard;
+
+  /// Scrubbing never mutates live pieces, undo stacks or the persisted line.
+  void reviewThrough(int? index) {
+    if (index == null) {
+      _reviewBoard = null;
+      return;
+    }
+    final review = _reviewBoard ??= ChessBoard();
+    final target = (index + 1).clamp(0, liveBoard.moveStack.length);
+    while (review.moveStack.length > target) {
+      review.pop();
+    }
+    while (review.moveStack.length < target) {
+      review.reapplyMoveRecord(liveBoard.moveStack[review.moveStack.length]);
+    }
+  }
+
   // Single shared Random instance — avoids seeding a new PRNG per AI move.
   static final _random = math.Random();
 
@@ -44,7 +95,11 @@ class GameController {
   /// immediately without triggering the modal dialog. When `null` on a pawn
   /// promotion, [appModel.requestPromotion] is triggered for the GlassPanel UI.
   void executeMove(int fromTile, int toTile, {ChessPieceType? promotionType}) {
-    if (!appModel.gameOver && appModel.isAIsTurn) return;
+    if (appModel.isExiting ||
+        appModel.gameOver ||
+        appModel.isAIsTurn ||
+        !appModel.timerService.settle())
+      return;
     if (appModel.historyViewIndex != null) return;
 
     int normalizedToTile = toTile;
@@ -131,11 +186,13 @@ class GameController {
 
   bool get _canProceedWithAIMove =>
       !_isDisposed &&
+      !appModel.isExiting &&
       !appModel.gameOver &&
       appModel.isAIsTurn &&
       appModel.historyViewIndex == null;
 
   void _applyAIMove(Move move) {
+    if (!appModel.timerService.settle()) return;
     final meta = board.push(
       move,
       getMeta: true,
@@ -206,7 +263,7 @@ class GameController {
     }
 
     final movesStr = board.moveStack
-        .map((mso) => StockfishService.msoToUCI(mso))
+        .map((record) => StockfishService.moveRecordToUci(record))
         .join(' ');
     final op = CancelableOperation<Move>.fromFuture(
       StockfishService.instance.getBestMove(
@@ -294,7 +351,7 @@ class GameController {
   void redoMove() {
     appModel.haptic.light();
     _moveCompletion(
-      board.pushMSO(board.redoStack.removeLast()),
+      board.reapplyMoveRecord(board.redoStack.removeLast()),
       clearRedo: false,
     );
   }
@@ -302,13 +359,13 @@ class GameController {
   void redoTwoMoves() {
     appModel.haptic.light();
     _moveCompletion(
-      board.pushMSO(board.redoStack.removeLast()),
+      board.reapplyMoveRecord(board.redoStack.removeLast()),
       clearRedo: false,
       updateMetaList: true,
       triggerAI: false,
     );
     _moveCompletion(
-      board.pushMSO(board.redoStack.removeLast()),
+      board.reapplyMoveRecord(board.redoStack.removeLast()),
       clearRedo: false,
       updateMetaList: true,
     );
@@ -317,6 +374,7 @@ class GameController {
   // ── Promotion ──
 
   void promote(ChessPieceType type) {
+    if (!appModel.timerService.settle()) return;
     if (board.moveStack.isEmpty || appModel.moveMetaList.isEmpty) return;
     board.moveStack.last.movedPiece?.type = type;
     board.moveStack.last.promotionType = type;
@@ -327,6 +385,7 @@ class GameController {
       PlayGamesService.instance.onPawnPromotion();
     }
     _moveCompletion(appModel.moveMetaList.last, updateMetaList: false);
+    appModel.saveGameState();
   }
 
   // ── Move Completion ──
@@ -372,17 +431,16 @@ class GameController {
       appModel.undoEndGame(silent: true);
     } else if (updateMetaList) {
       appModel.pushMoveMeta(meta, silent: true);
-      // Preload exit interstitial ad on the first move so it is ready if the user exits later,
-      // without firing an ad request immediately on app startup.
-      if (appModel.moveMetaList.length == 1) {
-        AdService.instance.preloadExitInterstitialAd();
+      if (appModel.moveMetaList.length == 2 ||
+          appModel.moveMetaList.length % 20 == 0) {
+        appModel.preloadMatchAds();
       }
     }
     if (changeTurn) {
-      if (!undoing && appModel.timerMode == 'increment') {
+      if (!undoing && appModel.timerService.timerMode == TimerModes.increment) {
         appModel.timerService.addIncrement(
           appModel.turn,
-          appModel.timerIncrement,
+          appModel.timerService.incrementSeconds,
         );
       }
       appModel.changeTurn(silent: true);

@@ -1,5 +1,4 @@
 import 'package:confetti/confetti.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -139,7 +138,7 @@ class _DevTabState extends State<DevTab> {
   ) {
     showGeneralDialog(
       context: context,
-      barrierColor: CupertinoColors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 220),
@@ -148,11 +147,8 @@ class _DevTabState extends State<DevTab> {
           color: Colors.transparent,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: GlassPanel(
-              borderRadius: 24,
+            child: DialogPanel(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              color: const Color(0x90201F1F),
-              animation: anim1,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 340),
                 child: Column(
@@ -259,13 +255,12 @@ class _DevTabState extends State<DevTab> {
   }) {
     showGeneralDialog(
       context: context,
-      barrierColor: CupertinoColors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (dialogContext, anim1, anim2) => PromotionDialog(
         widget.appModel,
-        animation: anim1,
         canPop: true,
         previewTurn: turn,
       ),

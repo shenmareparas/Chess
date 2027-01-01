@@ -57,7 +57,10 @@ class _AppThemePickerState extends State<AppThemePicker> {
             _debounceTimer?.cancel();
             _debounceTimer = Timer(const Duration(milliseconds: 150), () {
               if (mounted) {
-                Provider.of<AppModel>(context, listen: false).setTheme(index);
+                Provider.of<AppModel>(
+                  context,
+                  listen: false,
+                ).settings.setTheme(index);
               }
             });
           },

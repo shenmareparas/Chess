@@ -50,3 +50,6 @@ app.*.map.json
 /screenshots_editor/.next/
 # Widget Preview related
 .widget_preview/
+
+# Firebase CLI diagnostic log
+/firepit-log.txt

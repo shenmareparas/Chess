@@ -11,7 +11,6 @@ import '../lib/logic/ad_service.dart';
 import '../lib/logic/chess_piece.dart';
 import '../lib/logic/move_calculation/move_classes/move.dart';
 import '../lib/logic/move_calculation/move_classes/move_meta.dart';
-import '../lib/logic/shared_functions.dart';
 import '../lib/model/app_model.dart';
 import '../lib/model/player.dart';
 import '../lib/model/user_preferences.dart';
@@ -36,6 +35,9 @@ void main() {
     testWidgets('Top bar renders GameStatus properly at width $width', (
       tester,
     ) async {
+      tester.view.physicalSize = Size(width, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final prefs = UserPreferences();
       await prefs.load();
       final appModel = AppModel(prefs: prefs);
@@ -55,6 +57,12 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 200));
 
+      final guide = tester.getCenter(find.byTooltip('Chess Guide'));
+      final hint = tester.getCenter(find.byTooltip('Hint'));
+      final settings = tester.getCenter(find.byTooltip('Settings'));
+      expect(hint.dx, inExclusiveRange(guide.dx, settings.dx));
+      expect(hint.dy, guide.dy);
+      expect(hint.dy, settings.dy);
       final gameStatusFinder = find.byType(GameStatus);
       expect(gameStatusFinder, findsOneWidget);
       final renderBox = tester.renderObject(gameStatusFinder) as RenderBox;

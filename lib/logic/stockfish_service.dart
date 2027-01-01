@@ -6,6 +6,7 @@ import 'package:multistockfish/multistockfish.dart';
 
 import 'chess_piece.dart';
 import 'move_calculation/move_classes/move.dart';
+import 'move_calculation/move_classes/move_record.dart';
 
 class StockfishService {
   static final StockfishService instance = StockfishService._();
@@ -15,7 +16,8 @@ class StockfishService {
   Completer<String>? _moveCompleter;
   Completer<void>? _readyOkCompleter;
   Future<Stockfish>? _engineInitFuture;
-  Future<void>? _inFlightSearch;
+  final _searchQueue = EngineSearchQueue();
+  int _generation = 0;
   bool _isDisposed = false;
 
   static final RegExp _uciMoveRegex = RegExp(r'^[a-h][1-8][a-h][1-8][qrbn]?$');
@@ -114,6 +116,11 @@ class StockfishService {
 
   /// Halts any in-flight move search immediately.
   void stop() {
+    _generation++;
+    _stopEngine();
+  }
+
+  void _stopEngine() {
     if (_engine != null && _engine!.state.value == StockfishState.ready) {
       if (kDebugMode) {
         debugPrint('[Stockfish stdin] stop');
@@ -147,31 +154,19 @@ class StockfishService {
     int difficulty, {
     int? customElo,
     List<String>? searchMoves,
+    bool rawDestination = false,
   }) async {
-    // Serialize searches so concurrent calls (e.g. rapid undo + move) never
-    // interleave stdin commands or overwrite _moveCompleter/_readyOkCompleter.
-    if (_inFlightSearch != null) {
-      stop();
-      try {
-        await _inFlightSearch;
-      } catch (_) {}
-    }
-
-    final completer = Completer<void>();
-    _inFlightSearch = completer.future;
-    try {
-      return await _getBestMoveInternal(
+    final generation = _generation;
+    return _searchQueue.run(_stopEngine, () {
+      if (generation != _generation) return Future.value(Move(0, 0));
+      return _getBestMoveInternal(
         movesString,
         difficulty,
         customElo: customElo,
         searchMoves: searchMoves,
+        rawDestination: rawDestination,
       );
-    } finally {
-      _inFlightSearch = null;
-      if (!completer.isCompleted) {
-        completer.complete();
-      }
-    }
+    });
   }
 
   /// Validates that every token in [movesString] matches UCI format and forms
@@ -225,6 +220,7 @@ class StockfishService {
     int difficulty, {
     int? customElo,
     List<String>? searchMoves,
+    bool rawDestination = false,
   }) async {
     final trimmedMoves = movesString.trim();
     if (!isLegalMoveSequence(trimmedMoves)) {
@@ -351,24 +347,25 @@ class StockfishService {
       if (uciMove == 'none' || uciMove.length < 4) {
         return Move(0, 0);
       }
-      return _uciToMove(uciMove);
+      return _uciToMove(uciMove, rawDestination);
     } catch (_) {
       return Move(0, 0);
     }
   }
 
-  Move _uciToMove(String uci) {
-    // Map standard UCI castling moves to the custom board's king-on-rook castling representation
-    if (uci == 'e1g1') {
-      return Move(60, 63);
-    } else if (uci == 'e1c1') {
-      return Move(60, 56);
-    } else if (uci == 'e8g8') {
-      return Move(4, 7);
-    } else if (uci == 'e8c8') {
-      return Move(4, 0);
+  Move _uciToMove(String uci, bool rawDestination) {
+    if (!rawDestination) {
+      // Map standard UCI castling moves to the custom board's king-on-rook castling representation
+      if (uci == 'e1g1') {
+        return Move(60, 63);
+      } else if (uci == 'e1c1') {
+        return Move(60, 56);
+      } else if (uci == 'e8g8') {
+        return Move(4, 7);
+      } else if (uci == 'e8c8') {
+        return Move(4, 0);
+      }
     }
-
     int fromFile = uci.codeUnitAt(0) - 97;
     int fromRank = 8 - int.parse(uci[1]);
     int toFile = uci.codeUnitAt(2) - 97;
@@ -398,13 +395,13 @@ class StockfishService {
     return Move(from, to, promotionType: promo);
   }
 
-  static String msoToUCI(dynamic mso) {
-    if (mso.castled == true) {
-      int kingTile = mso.move.from;
-      int otherTile = mso.move.to;
-      if (mso.movedPiece?.type == ChessPieceType.rook) {
-        kingTile = mso.move.to;
-        otherTile = mso.move.from;
+  static String moveRecordToUci(MoveRecord record) {
+    if (record.castled == true) {
+      int kingTile = record.move.from;
+      int otherTile = record.move.to;
+      if (record.movedPiece?.type == ChessPieceType.rook) {
+        kingTile = record.move.to;
+        otherTile = record.move.from;
       }
       if (kingTile == 60) {
         if (otherTile == 63) return 'e1g1';
@@ -415,7 +412,7 @@ class StockfishService {
       }
     }
 
-    Move move = mso.move;
+    Move move = record.move;
     int from = move.from;
     int to = move.to;
 
@@ -428,8 +425,8 @@ class StockfishService {
     String toStr = '${String.fromCharCode(97 + toFile)}$toRank';
 
     String promo = '';
-    if (mso.promotion) {
-      switch (mso.promotionType) {
+    if (record.promotion) {
+      switch (record.promotionType) {
         case ChessPieceType.queen:
           promo = 'q';
           break;
@@ -451,6 +448,7 @@ class StockfishService {
   }
 
   Future<void> dispose() async {
+    _generation++;
     _isDisposed = true;
     final engine = _engine;
     _engine = null;
@@ -467,5 +465,30 @@ class StockfishService {
     }
     _moveCompleter = null;
     _readyOkCompleter = null;
+  }
+}
+
+/// Reserve the tail before awaiting the previous command. A burst of requests
+/// must never share a predecessor and write to the same UCI stream together.
+class EngineSearchQueue {
+  Future<void>? _tail;
+
+  Future<T> run<T>(void Function() stop, Future<T> Function() search) async {
+    final previous = _tail;
+    final slot = Completer<void>();
+    _tail = slot.future;
+    try {
+      if (previous != null) {
+        try {
+          stop();
+        } finally {
+          await previous;
+        }
+      }
+      return await search();
+    } finally {
+      if (identical(_tail, slot.future)) _tail = null;
+      slot.complete();
+    }
   }
 }

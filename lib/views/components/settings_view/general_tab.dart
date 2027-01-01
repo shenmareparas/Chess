@@ -1,6 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../logic/monetization.dart';
 
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
@@ -26,6 +29,42 @@ class GeneralTab extends StatefulWidget {
 
 class _GeneralTabState extends State<GeneralTab> {
   late Future<bool> _privacyOptionsFuture;
+
+  bool _updatingAnalytics = false;
+
+  Future<void> _changeAnalytics(bool enabled) async {
+    if (_updatingAnalytics) return;
+    setState(() => _updatingAnalytics = true);
+    try {
+      await Monetization.instance.setAnalyticsEnabled(enabled);
+    } catch (_) {
+      if (mounted)
+        showAppToast(
+          context,
+          theme: widget.appModel.theme,
+          message: 'Could not confirm the analytics change. Please retry.',
+          isError: true,
+        );
+    } finally {
+      if (mounted) setState(() => _updatingAnalytics = false);
+    }
+  }
+
+  Future<void> _openDocument(String page) async {
+    final url = Uri.https('shenmareparas.github.io', '/Chess/$page.html');
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Show the address if the device has no browser.
+    }
+    if (mounted)
+      showAppToast(
+        context,
+        theme: widget.appModel.theme,
+        message: 'Open $url in a browser',
+        isError: true,
+      );
+  }
 
   @override
   void initState() {
@@ -60,7 +99,7 @@ class _GeneralTabState extends State<GeneralTab> {
   void _showPermissionDialog(BuildContext context) {
     showGeneralDialog(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
@@ -68,11 +107,7 @@ class _GeneralTabState extends State<GeneralTab> {
         return Center(
           child: Material(
             color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
+            child: DialogPanel(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: Column(
@@ -212,7 +247,7 @@ class _GeneralTabState extends State<GeneralTab> {
                 _showToast(
                   context,
                   theme,
-                  info ?? 'Unlimited Undos Pack restored!',
+                  info ?? 'Chess Offline Pro restored!',
                   icon: Icons.workspace_premium_rounded,
                 );
               }
@@ -261,7 +296,7 @@ class _GeneralTabState extends State<GeneralTab> {
                     subtitle: 'Play audio effects for moves and game events',
                     icon: Icons.volume_up_rounded,
                     toggle: soundEnabled,
-                    setFunc: appModel.setSoundEnabled,
+                    setFunc: appModel.settings.setSoundEnabled,
                   ),
                   const Divider(height: 1, color: dividerColor, thickness: 1),
                   Toggle(
@@ -269,7 +304,7 @@ class _GeneralTabState extends State<GeneralTab> {
                     subtitle: 'Vibrate on piece selection, moves, and captures',
                     icon: Icons.vibration_rounded,
                     toggle: hapticEnabled,
-                    setFunc: appModel.setHapticEnabled,
+                    setFunc: appModel.settings.setHapticEnabled,
                   ),
                 ],
               ),
@@ -302,22 +337,22 @@ class _GeneralTabState extends State<GeneralTab> {
                         final alreadyGranted = await appModel
                             .areNotificationPermissionsGranted();
                         if (alreadyGranted) {
-                          appModel.setDailyPracticeNotification(true);
+                          appModel.settings.setDailyPracticeNotification(true);
                           return;
                         }
 
                         final granted = await appModel
                             .requestNotificationPermissions();
                         if (granted) {
-                          appModel.setDailyPracticeNotification(true);
+                          appModel.settings.setDailyPracticeNotification(true);
                           return;
                         }
 
-                        appModel.setDailyPracticeNotification(false);
+                        appModel.settings.setDailyPracticeNotification(false);
                         _showPermissionDialog(nav.context);
                         return;
                       }
-                      appModel.setDailyPracticeNotification(enabled);
+                      appModel.settings.setDailyPracticeNotification(enabled);
                     },
                   ),
                   if (platform != TargetPlatform.iOS) ...[
@@ -330,6 +365,33 @@ class _GeneralTabState extends State<GeneralTab> {
                       onTap: appModel.showAchievements,
                     ),
                   ],
+                  const Divider(height: 1, color: dividerColor, thickness: 1),
+                  SettingsTile(
+                    label: 'Privacy Policy',
+                    icon: Icons.privacy_tip_outlined,
+                    subtitle: 'How data is collected and used',
+                    theme: theme,
+                    onTap: () => _openDocument('privacy-policy'),
+                  ),
+                  const Divider(height: 1, color: dividerColor, thickness: 1),
+                  SettingsTile(
+                    label: 'Terms of Use',
+                    icon: Icons.description_outlined,
+                    subtitle: 'Purchases, rewards and licences',
+                    theme: theme,
+                    onTap: () => _openDocument('terms-of-use'),
+                  ),
+                  if (Monetization.analyticsAvailable) ...[
+                    const Divider(height: 1, color: dividerColor, thickness: 1),
+                    Toggle(
+                      'Usage Analytics',
+                      icon: Icons.analytics_outlined,
+                      subtitle: 'Share app activity, device IDs, ad and purchase events with Google Firebase to improve the game. Optional. Turn off anytime.',
+                      enabled: !_updatingAnalytics,
+                      toggle: Monetization.instance.analyticsEnabled,
+                      setFunc: _changeAnalytics,
+                    ),
+                  ],
                   if (!isAdFree) ...[
                     const Divider(height: 1, color: dividerColor, thickness: 1),
                     SettingsTile(
@@ -337,8 +399,7 @@ class _GeneralTabState extends State<GeneralTab> {
                           ? 'Restoring Purchases...'
                           : 'Restore Purchases',
                       icon: Icons.restore_rounded,
-                      subtitle:
-                          'Recover a previous Unlimited Undos Pack purchase',
+                      subtitle: 'Recover a previous Chess Offline Pro purchase',
                       theme: theme,
                       onTap: isPurchasePending
                           ? () {}

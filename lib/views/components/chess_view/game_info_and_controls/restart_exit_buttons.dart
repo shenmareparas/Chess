@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../../../model/app_model.dart';
 import '../../../../model/app_themes.dart';
-import '../../../chess_view.dart';
 import '../../shared/glass_panel.dart';
+import '../exit_dialog.dart';
 
 class RestartExitButtons extends StatelessWidget {
   final AppModel appModel;
@@ -16,7 +16,7 @@ class RestartExitButtons extends StatelessWidget {
     appModel.pauseTimer();
     showGeneralDialog(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
@@ -24,11 +24,7 @@ class RestartExitButtons extends StatelessWidget {
         return Center(
           child: Material(
             color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
+            child: DialogPanel(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: Column(
@@ -90,7 +86,11 @@ class RestartExitButtons extends StatelessWidget {
                             padding: EdgeInsets.zero,
                             onPressed: () {
                               Navigator.pop(dialogContext);
-                              appModel.newGame();
+                              if (appModel.gameOver) {
+                                appModel.playAgain();
+                              } else {
+                                appModel.newGame();
+                              }
                             },
                             child: Container(
                               height: 46,

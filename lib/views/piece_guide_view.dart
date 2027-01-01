@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../logic/chess_piece.dart';
-import '../logic/shared_functions.dart';
+import '../logic/piece_assets.dart';
 import '../model/app_model.dart';
 import '../model/app_themes.dart';
 import 'components/chess_view/piece_guide/piece_description_card.dart';
@@ -54,9 +54,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
     final formattedStyle = formatPieceStyle(pieceStyle);
     for (final piece in pieceGuideOrder) {
       precacheImage(
-        AssetImage(
-          'assets/images/pieces/$formattedStyle/${pieceTypeToString(piece)}.webp',
-        ),
+        AssetImage('assets/images/pieces/$formattedStyle/${piece.name}.webp'),
         context,
       );
     }
@@ -245,7 +243,7 @@ class _PieceGuideViewState extends State<PieceGuideView> {
                   : null,
               child: TintedPieceImage(
                 pieceStyle: pieceStyle,
-                pieceName: pieceTypeToString(_selectedPiece),
+                pieceName: _selectedPiece.name,
                 isWhite: _selectedColor == 'white',
                 colorTheme: pieceColorTheme,
                 width: 190,

@@ -5,6 +5,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../model/user_preferences.dart';
 import 'ad_service.dart';
+import 'monetization.dart';
 
 /// Singleton service managing Google Play & App Store In-App Purchases (IAP).
 /// Handles querying product details, initiating non-consumable purchases,
@@ -13,8 +14,8 @@ class InAppPurchaseService {
   InAppPurchaseService._({
     InAppPurchase? iapOverride,
     TargetPlatform? platformOverride,
-  }) : _iapOverride = iapOverride,
-       _platformOverride = platformOverride;
+  })  : _iapOverride = iapOverride,
+        _platformOverride = platformOverride;
 
   static final InAppPurchaseService instance = InAppPurchaseService._();
 
@@ -175,6 +176,8 @@ class InAppPurchaseService {
 
   /// Launches the native store flow to buy Remove Ads (non-consumable).
   Future<bool> buyRemoveAds() async {
+    if (_isPurchasePending || _prefs?.isAdFree == true) return false;
+    Monetization.instance.event('premium_checkout');
     _lastPurchaseError = null;
     _lastPurchaseInfo = null;
 
@@ -235,7 +238,7 @@ class InAppPurchaseService {
 
     if (_prefs?.isAdFree == true) {
       _isPurchasePending = false;
-      _lastPurchaseInfo = 'Unlimited Undos Pack is already active.';
+      _lastPurchaseInfo = 'Chess Offline Pro is already active.';
       _notifyStateChanged();
       return;
     }
@@ -343,7 +346,8 @@ class InAppPurchaseService {
         pendingInBatch = true;
         _isPurchasePending = true;
         if (!wasSilentSync) {
-          _lastPurchaseInfo = 'Payment is pending confirmation. It will unlock automatically once approved.';
+          _lastPurchaseInfo =
+              'Payment is pending confirmation. It will unlock automatically once approved.';
         }
         continue;
       }
@@ -353,9 +357,12 @@ class InAppPurchaseService {
         _lastPurchaseError = null;
         final wasAdFree = _prefs?.isAdFree ?? false;
         await _unlockAdFree();
+        if (!wasAdFree && purchaseDetails.status == PurchaseStatus.purchased) {
+          Monetization.instance.event('premium_unlocked');
+        }
         unlockedInBatch = true;
         if (wasManualRestore && !wasAdFree) {
-          _lastPurchaseInfo = 'Unlimited Undos Pack restored!';
+          _lastPurchaseInfo = 'Chess Offline Pro restored!';
         }
       } else if (purchaseDetails.status == PurchaseStatus.error) {
         if (kDebugMode) {

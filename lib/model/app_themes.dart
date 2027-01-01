@@ -49,7 +49,8 @@ class AppTheme {
     darkTile,
     uiPrimaryColor,
     0.35,
-  )!.withValues(alpha: 0.45);
+  )!
+      .withValues(alpha: 0.45);
 
   /// High-contrast text color derived from [darkTile] for placement on
   /// [lightTile] surfaces (minimum 5.5:1 contrast).
@@ -93,9 +94,8 @@ class AppTheme {
   /// compositing it over the theme background first so alpha-blended surfaces
   /// are measured accurately.
   Color contrastTextOn(Color surface) {
-    final composited = surface.a < 1.0
-        ? Color.alphaBlend(surface, _bgBase)
-        : surface;
+    final composited =
+        surface.a < 1.0 ? Color.alphaBlend(surface, _bgBase) : surface;
     const lightText = Color(0xFFFFFFFF);
     const darkText = Color(0xFF000000);
     return _contrastRatio(lightText, composited) >=
@@ -119,9 +119,8 @@ class AppTheme {
     }
     const white = Color(0xFFFFFFFF);
     const black = Color(0xFF000000);
-    final target = _contrastRatio(white, bg) >= _contrastRatio(black, bg)
-        ? white
-        : black;
+    final target =
+        _contrastRatio(white, bg) >= _contrastRatio(black, bg) ? white : black;
     for (var step = 1; step <= 20; step++) {
       final candidate = Color.lerp(opaqueFg, target, step / 20.0)!;
       if (_contrastRatio(candidate, bg) >= minRatio) {

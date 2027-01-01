@@ -3,12 +3,42 @@ import 'dart:ui';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 
-class GlassPanel extends StatefulWidget {
+/// A solid surface keeps chess pieces and text from showing through dialogs.
+class DialogPanel extends StatelessWidget {
+  static const scrim = Color(0xA6000000);
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const DialogPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFF242626),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0x26FFFFFF)),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x52000000), blurRadius: 28, offset: Offset(0, 10)),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class GlassPanel extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final double borderRadius;
   final Color? color;
-  final Animation<double>? animation;
 
   const GlassPanel({
     Key? key,
@@ -16,51 +46,7 @@ class GlassPanel extends StatefulWidget {
     this.padding = const EdgeInsets.all(20),
     this.borderRadius = 16.0,
     this.color,
-    this.animation,
   }) : super(key: key);
-
-  @override
-  State<GlassPanel> createState() => _GlassPanelState();
-}
-
-class _GlassPanelState extends State<GlassPanel> {
-  bool _blurReady = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animation != null) {
-      // Listen for animation completion — only then enable the expensive blur.
-      widget.animation!.addStatusListener(_onAnimationStatus);
-    }
-  }
-
-  @override
-  void didUpdateWidget(GlassPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.animation != widget.animation) {
-      oldWidget.animation?.removeStatusListener(_onAnimationStatus);
-      if (widget.animation != null) {
-        widget.animation!.addStatusListener(_onAnimationStatus);
-        // If the new animation is already done, show blur immediately.
-        if (widget.animation!.isCompleted) {
-          _blurReady = true;
-        }
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.animation?.removeStatusListener(_onAnimationStatus);
-    super.dispose();
-  }
-
-  void _onAnimationStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed && mounted && !_blurReady) {
-      setState(() => _blurReady = true);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,19 +54,20 @@ class _GlassPanelState extends State<GlassPanel> {
 
     // Resolve background color: if Android (no blur), use a much higher opacity
     // to maintain readability and contrast against background elements.
+    final color = this.color;
     final resolvedColor = isAndroid
-        ? (widget.color != null
-              ? widget.color!.withValues(
-                  alpha: (widget.color!.a * 1.8).clamp(0.0, 0.95),
-                )
-              : const Color(0xB0201F1F))
-        : (widget.color ?? const Color(0x28201F1F));
+        ? (color != null
+            ? color.withValues(
+                alpha: (color.a * 1.8).clamp(0.0, 0.95),
+              )
+            : const Color(0xB0201F1F))
+        : (color ?? const Color(0x28201F1F));
 
     final panelContent = Container(
-      padding: widget.padding,
+      padding: padding,
       decoration: BoxDecoration(
         color: resolvedColor,
-        borderRadius: BorderRadius.circular(widget.borderRadius),
+        borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
           color: const Color(
             0x14F5F5F0,
@@ -96,18 +83,12 @@ class _GlassPanelState extends State<GlassPanel> {
           ),
         ],
       ),
-      child: widget.child,
+      child: child,
     );
 
-    // Android: never use BackdropFilter (performance).
-    // iOS with animation: skip blur while animating, apply once complete.
-    // iOS without animation: always apply blur.
-    final bool applyBlur =
-        !isAndroid && (widget.animation == null || _blurReady);
-
-    if (applyBlur) {
+    if (!isAndroid) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(widget.borderRadius),
+        borderRadius: BorderRadius.circular(borderRadius),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
           child: panelContent,
@@ -116,7 +97,7 @@ class _GlassPanelState extends State<GlassPanel> {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(widget.borderRadius),
+      borderRadius: BorderRadius.circular(borderRadius),
       child: panelContent,
     );
   }

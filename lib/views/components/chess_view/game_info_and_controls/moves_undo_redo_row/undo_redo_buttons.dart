@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../../model/app_model.dart';
 import '../../../../../model/app_themes.dart';
 import '../../../shared/glass_panel.dart';
+import '../../../shared/pro_offer.dart';
 import 'rounded_icon_button.dart';
 
 class UndoRedoButtons extends StatelessWidget {
@@ -70,143 +71,28 @@ class UndoRedoButtons extends StatelessWidget {
     }
   }
 
-  // ── Out-of-Undos Dialog ──
-
-  void _showOutOfUndosDialog(BuildContext context) {
-    showGeneralDialog<void>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
-      barrierDismissible: true,
-      barrierLabel: '',
-      transitionDuration: const Duration(milliseconds: 240),
-      pageBuilder: (dialogContext, anim1, anim2) {
-        return Center(
-          child: Material(
-            color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Out of Undos',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFE5E2E1),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'You\'ve used all your free undos for this game. Watch a short ad to earn 1 extra undo.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFFC3C8C2),
-                        height: 1.4,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        // Cancel Button
-                        Expanded(
-                          child: CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () => Navigator.of(dialogContext).pop(),
-                            child: Container(
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.1),
-                                  width: 1,
-                                ),
-                              ),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFC3C8C2),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Watch Ad Button
-                        Expanded(
-                          child: CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () {
-                              Navigator.of(dialogContext).pop();
-                              _requestAdUndo(context);
-                            },
-                            child: Container(
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF5F5F0),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x33000000),
-                                    blurRadius: 6,
-                                    offset: Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: const Text(
-                                'Watch Ad',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E211F),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-      transitionBuilder: (context, anim1, anim2, child) {
-        return Transform.scale(
-          scale: 0.95 + 0.05 * anim1.value,
-          child: FadeTransition(opacity: anim1, child: child),
-        );
-      },
-    );
+  Future<void> _showOutOfUndosDialog(BuildContext context) async {
+    final action=await showGameOffer(context,appModel,hint:false);
+    if(!context.mounted || appModel.isAdFree) return;
+    if(action==OfferAction.buy) await appModel.buyRemoveAds();
+    if(action==OfferAction.watch) _requestAdUndo(context);
   }
 
-  /// Asks [AppModel] to show a rewarded interstitial ad.
+  /// Asks [AppModel] to show a rewarded ad.
   /// On reward earned: grants an undo in the model, allowing the player
   /// to execute it manually when they are ready.
   void _requestAdUndo(BuildContext context) {
     appModel.requestRewardedUndo(
-      onAdNotAvailable: () => _showAdNotReadyDialog(context),
+      onAdNotAvailable: () {
+        if (context.mounted) _showAdNotReadyDialog(context);
+      },
     );
   }
 
   void _showAdNotReadyDialog(BuildContext context) {
     showGeneralDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
@@ -214,11 +100,7 @@ class UndoRedoButtons extends StatelessWidget {
         return Center(
           child: Material(
             color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
+            child: DialogPanel(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: Column(
@@ -311,9 +193,8 @@ class _UndoBadge extends StatelessWidget {
     final Color badgeColor = hasUndos
         ? theme.moveHint.withValues(alpha: 1.0)
         : theme.uiPrimaryColor.withValues(alpha: 0.28);
-    final Color textColor = hasUndos
-        ? theme.contrastTextOn(badgeColor)
-        : theme.uiPrimaryColor;
+    final Color textColor =
+        hasUndos ? theme.contrastTextOn(badgeColor) : theme.uiPrimaryColor;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../logic/chess_piece.dart';
-import '../../../logic/shared_functions.dart';
 import '../../../model/app_model.dart';
 import '../../../model/player.dart';
 import '../shared/tinted_piece_image.dart';
@@ -108,7 +107,7 @@ class _PromotionOptionState extends State<PromotionOption> {
                         : null,
                     child: TintedPieceImage(
                       pieceStyle: appModel.pieceStyle,
-                      pieceName: pieceTypeToString(promotionType),
+                      pieceName: promotionType.name,
                       isWhite: !isBlack,
                       colorTheme: appModel.pieceColorTheme,
                     ),

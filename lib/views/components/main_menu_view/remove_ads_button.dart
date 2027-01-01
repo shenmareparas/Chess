@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../logic/monetization.dart';
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
 import '../shared/app_toast.dart';
@@ -30,11 +31,12 @@ class RemoveAdsButton extends StatelessWidget {
   }
 
   void _showPurchaseDialog(BuildContext context, String priceLabel) {
+    Monetization.instance.event('premium_offer', {'placement': 'menu'});
     final theme = appModel.theme;
 
     showGeneralDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
@@ -42,11 +44,7 @@ class RemoveAdsButton extends StatelessWidget {
         return Center(
           child: Material(
             color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
+            child: DialogPanel(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: Column(
@@ -67,7 +65,7 @@ class RemoveAdsButton extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     const Text(
-                      'Unlimited Undos Pack',
+                      'Chess Offline Pro',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -77,7 +75,7 @@ class RemoveAdsButton extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Permanently unlock unlimited undos\n& remove all ads.',
+                      'Unlimited undos and AI hints. No ads. One-time purchase.',
                       style: TextStyle(
                         fontSize: 14,
                         color: Color(0xFFC3C8C2),
@@ -187,7 +185,7 @@ class RemoveAdsButton extends StatelessWidget {
 
     showGeneralDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
@@ -195,11 +193,7 @@ class RemoveAdsButton extends StatelessWidget {
         return Center(
           child: Material(
             color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(20),
-              color: const Color(0x80201F1F),
-              animation: anim1,
+            child: DialogPanel(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: Column(
@@ -322,7 +316,7 @@ class RemoveAdsButton extends StatelessWidget {
 
     showGeneralDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 280),
@@ -330,11 +324,8 @@ class RemoveAdsButton extends StatelessWidget {
         return Center(
           child: Material(
             color: Colors.transparent,
-            child: GlassPanel(
-              borderRadius: 24,
+            child: DialogPanel(
               padding: const EdgeInsets.all(22),
-              color: const Color(0x80201F1F),
-              animation: anim1,
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: Column(
@@ -359,7 +350,7 @@ class RemoveAdsButton extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Unlimited Undos Unlocked!',
+                      'Chess Offline Pro unlocked',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -369,7 +360,7 @@ class RemoveAdsButton extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'All ads are permanently removed and unlimited undos are now active.',
+                      'Enjoy unlimited AI hints and undos with no ads.',
                       style: TextStyle(
                         fontSize: 14,
                         color: Color(0xFFC3C8C2),
@@ -474,12 +465,11 @@ class RemoveAdsButton extends StatelessWidget {
         final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
         final isDarkBg =
             ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
-        final defaultColor = isDarkBg
-            ? const Color(0xFFC3C8C2)
-            : const Color(0xFF313030);
+        final defaultColor =
+            isDarkBg ? const Color(0xFFC3C8C2) : const Color(0xFF313030);
 
         return Tooltip(
-          message: isPending ? 'Purchase Pending' : 'Unlimited Undos Pack',
+          message: isPending ? 'Purchase Pending' : 'Chess Offline Pro',
           child: CupertinoButton(
             padding: EdgeInsets.zero,
             onPressed: () {
@@ -499,11 +489,16 @@ class RemoveAdsButton extends StatelessWidget {
                       valueColor: AlwaysStoppedAnimation<Color>(defaultColor),
                     ),
                   )
-                : Icon(
-                    Icons.workspace_premium_rounded,
-                    color: defaultColor,
-                    size: 24,
-                  ),
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.workspace_premium_rounded,
+                        color: defaultColor, size: 21),
+                    const SizedBox(width: 5),
+                    Text('Remove Ads',
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: defaultColor)),
+                  ]),
           ),
         );
       },

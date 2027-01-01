@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 
-import '../logic/shared_functions.dart';
+import '../logic/piece_assets.dart';
 import 'app_themes.dart';
 
 /// Represents a color tint theme applied to chess pieces via [ColorFilter].

@@ -8,9 +8,24 @@ import '../lib/logic/game_controller.dart';
 import '../lib/logic/game_state_storage.dart';
 import '../lib/logic/move_calculation/move_classes/move.dart';
 import '../lib/logic/move_calculation/move_classes/move_meta.dart';
+import '../lib/logic/notification_service.dart';
 import '../lib/model/app_model.dart';
 import '../lib/model/player.dart';
 import '../lib/model/user_preferences.dart';
+
+class _FakeNotifications extends Fake implements NotificationService {
+  @override
+  Future<void> recordGamePlayTime() async {}
+
+  @override
+  Future<void> scheduleAdaptiveDailyReminder({
+    int? precomputedHour,
+    SharedPreferences? prefs,
+  }) async {}
+}
+
+AppModel _createModel(UserPreferences prefs) =>
+    AppModel(prefs: prefs, notifications: _FakeNotifications());
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +53,7 @@ void main() {
     test('custom AI difficulty sets effective ELO and persists across save/restore', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       appModel.newGame();
 
       appModel.setCustomAIDifficulty(1450);
@@ -48,9 +63,9 @@ void main() {
 
       // Play one move so saveGameState persists
       appModel.executeBoardMove(52, 36);
-      await GameStateStorage.saveGameState(appModel);
+      await appModel.saveGameStateImmediate();
 
-      final restored = AppModel(prefs: prefs);
+      final restored = _createModel(prefs);
       await restored.restoreGameState();
       expect(restored.isCustomDifficulty, isTrue);
       expect(restored.effectiveAiElo, 1450);
@@ -73,7 +88,7 @@ void main() {
     test('history navigation clears active game selections', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
 
@@ -90,7 +105,7 @@ void main() {
     test('history navigation updates checkHintTile accurately and clears stale check highlights', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
 
@@ -143,7 +158,7 @@ void main() {
         ], // Fool's Mate sequence placing White (Player.player1) in check
       });
 
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       await appModel.restoreGameState();
 
       // Verify that the game restored successfully and player1 (White) is in check
@@ -165,7 +180,7 @@ void main() {
       () async {
         final prefs = UserPreferences();
         await prefs.load();
-        final appModel = AppModel(prefs: prefs);
+        final appModel = _createModel(prefs);
 
         // Simulate human as White, playing with AI, and White delivers checkmate (turn = player1)
         appModel.playerSide = Player.player1;
@@ -185,7 +200,7 @@ void main() {
     test('winner is correctly determined as the active player on checkmate in untimed games', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
 
       // Simulate human as White, playing with AI, and White delivers checkmate (turn = player1)
       appModel.playerSide = Player.player1;
@@ -206,7 +221,7 @@ void main() {
       () async {
         final prefs = UserPreferences();
         await prefs.load();
-        final appModel = AppModel(prefs: prefs);
+        final appModel = _createModel(prefs);
         appModel.playerCount = 2;
         appModel.newGame();
         appModel.executeBoardMove(52, 36); // Play first move (e2 -> e4)
@@ -230,7 +245,7 @@ void main() {
     test('saveAndExitChessView saves game state and marks isExiting', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       appModel.playerCount = 2;
       appModel.newGame();
       appModel.executeBoardMove(52, 36); // Play first move (e2 -> e4)
@@ -244,7 +259,7 @@ void main() {
     test('does not auto-save if no first move has been played', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       appModel.playerCount = 2;
       appModel.newGame();
 
@@ -263,10 +278,10 @@ void main() {
       await prefs.load();
       expect(prefs.showCapturedPieces, isTrue);
 
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       expect(appModel.showCapturedPieces, isTrue);
 
-      appModel.setShowCapturedPieces(false);
+      appModel.settings.setShowCapturedPieces(false);
       expect(appModel.showCapturedPieces, isFalse);
       expect(prefs.showCapturedPieces, isFalse);
 
@@ -274,7 +289,7 @@ void main() {
       await reloadedPrefs.load();
       expect(reloadedPrefs.showCapturedPieces, isFalse);
 
-      await appModel.resetSettingsToDefaults();
+      await appModel.settings.resetSettingsToDefaults();
       expect(appModel.showCapturedPieces, isTrue);
       expect(prefs.showCapturedPieces, isTrue);
     });
@@ -284,7 +299,7 @@ void main() {
       () async {
         final prefs = UserPreferences();
         await prefs.load();
-        final appModel = AppModel(prefs: prefs);
+        final appModel = _createModel(prefs);
         final controller = GameController(appModel);
         appModel.gameController = controller;
 
@@ -327,14 +342,14 @@ void main() {
     test('board and piece rotation in 2P mode behave like single player when viewing history', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
 
       // Configure 2P mode with auto board rotation
       appModel.setPlayerCount(2);
-      appModel.setEnableRotation(true);
-      appModel.setEnablePieceRotation(false);
+      appModel.settings.setEnableRotation(true);
+      appModel.settings.setEnablePieceRotation(false);
 
       // Play e2e4 (Player 1 move)
       final meta1 = controller.board.push(Move(48, 32));
@@ -362,8 +377,8 @@ void main() {
       expect(appModel.isBoardInverted, isFalse);
 
       // Configure 2P mode with auto piece rotation
-      appModel.setEnableRotation(false);
-      appModel.setEnablePieceRotation(true);
+      appModel.settings.setEnableRotation(false);
+      appModel.settings.setEnablePieceRotation(true);
 
       // Exit history view back to live game on Player 2's turn
       appModel.setHistoryViewIndex(null);
@@ -379,7 +394,7 @@ void main() {
     test('Undo after stalemate in AI mode restores human turn and clears game over', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
       appModel.playerCount = 1;
@@ -414,7 +429,7 @@ void main() {
     test('ViewModel undo and redo properties reflect board state', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
       appModel.playerCount = 2;
@@ -444,7 +459,7 @@ void main() {
       () async {
         final prefs = UserPreferences();
         await prefs.load();
-        final appModel = AppModel(prefs: prefs);
+        final appModel = _createModel(prefs);
         final controller = GameController(appModel);
         appModel.gameController = controller;
         appModel.playerCount = 2;
@@ -477,7 +492,7 @@ void main() {
     test('king check highlight (checkHintTile) is restored after undoing move in 2-player mode', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
       appModel.playerCount = 2;
@@ -511,7 +526,7 @@ void main() {
     test('king check highlight (checkHintTile) is restored after undoing moves in AI mode', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       final controller = GameController(appModel);
       appModel.gameController = controller;
       appModel.playerCount = 2;
@@ -552,7 +567,7 @@ void main() {
       await prefs.setEnableRotation(false);
       await prefs.setEnablePieceRotation(true);
 
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       appModel.setPlayerCount(2);
       appModel.setPlayerSideP1(Player.player2);
       appModel.newGame(notify: false);
@@ -575,7 +590,7 @@ void main() {
       await prefs.load();
       await prefs.setEnableRotation(false);
 
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       appModel.setPlayerCount(2);
       appModel.setPlayerSideP1(Player.random);
 
@@ -595,23 +610,25 @@ void main() {
       () async {
         final prefs = UserPreferences();
         await prefs.load();
-        final appModel = AppModel(prefs: prefs);
+        final appModel = _createModel(prefs);
 
-        appModel.setTwoPlayerOrientationMode(
+        appModel.settings.setTwoPlayerOrientationMode(
           TwoPlayerOrientationMode.rotateBoard,
         );
         expect(appModel.enableRotation, isTrue);
         expect(appModel.enablePieceRotation, isFalse);
         expect(appModel.flipOpponentPieces, isFalse);
 
-        appModel.setTwoPlayerOrientationMode(
+        appModel.settings.setTwoPlayerOrientationMode(
           TwoPlayerOrientationMode.flipPieces,
         );
         expect(appModel.enableRotation, isFalse);
         expect(appModel.enablePieceRotation, isTrue);
         expect(appModel.flipOpponentPieces, isFalse);
 
-        appModel.setTwoPlayerOrientationMode(TwoPlayerOrientationMode.fixed);
+        appModel.settings.setTwoPlayerOrientationMode(
+          TwoPlayerOrientationMode.fixed,
+        );
         expect(appModel.enableRotation, isFalse);
         expect(appModel.enablePieceRotation, isFalse);
         expect(appModel.flipOpponentPieces, isFalse);
@@ -621,7 +638,7 @@ void main() {
     test('consumePromotionRequest resets promotionRequested and cancelAIMove aborts pre-search delay', () async {
       final prefs = UserPreferences();
       await prefs.load();
-      final appModel = AppModel(prefs: prefs);
+      final appModel = _createModel(prefs);
       appModel.setPlayerCount(1);
       appModel.setPlayerSide(Player.player1);
       appModel.newGame(notify: false);

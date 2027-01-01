@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
@@ -24,7 +25,7 @@ class _FakeInAppPurchase implements InAppPurchase {
   List<PurchaseDetails> restoreResponse = const [];
   ProductDetails? product = ProductDetails(
     id: InAppPurchaseService.removeAdsProductId,
-    title: 'Unlimited Undos Pack',
+    title: 'Chess Offline Pro',
     description: 'Remove all ads and unlock unlimited undos',
     price: '₹99.00',
     rawPrice: 99.0,
@@ -164,6 +165,19 @@ void main() {
     },
   );
 
+  test('canceled checkout keeps ads enabled and allows another attempt', () async {
+    await service.initialize(prefs);
+    await service.buyRemoveAds();
+    fakeIap.controller.add([
+      _makePurchase(status: PurchaseStatus.canceled, pendingCompletePurchase: false),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+    expect(prefs.isAdFree, isFalse);
+    expect(service.isPurchasePending, isFalse);
+    expect(service.consumePurchaseSuccess(), isFalse);
+    expect(await service.buyRemoveAds(), isTrue);
+  });
+
   test('itemAlreadyOwned error triggers restore and unlocks ad-free', () async {
     await service.initialize(prefs);
     await service.buyRemoveAds();
@@ -184,7 +198,7 @@ void main() {
 
     expect(prefs.isAdFree, isTrue);
     expect(service.consumePurchaseError(), isNull);
-    expect(service.consumePurchaseInfo(), 'Unlimited Undos Pack restored!');
+    expect(service.consumePurchaseInfo(), 'Chess Offline Pro restored!');
     expect(service.isPurchasePending, isFalse);
   });
 
@@ -232,25 +246,31 @@ void main() {
     tester,
   ) async {
     final appModel = AppModel(prefs: prefs);
-    addTearDown(appModel.dispose);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('org.lichess/sound_effect'),
+      (_) async => null,
+    );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: appModel,
+      ChangeNotifierProvider<AppModel>(
+        create: (_) => appModel,
         child: CupertinoApp(home: Center(child: RemoveAdsButton(appModel))),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Remove Ads'), findsOneWidget);
     await tester.tap(find.byType(RemoveAdsButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Unlimited Undos Pack'), findsOneWidget);
+    expect(find.text('Chess Offline Pro'), findsOneWidget);
     expect(find.text('Restore Purchase'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('Unlimited Undos Pack'), findsNothing);
+    expect(find.text('Chess Offline Pro'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

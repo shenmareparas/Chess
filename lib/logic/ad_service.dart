@@ -4,56 +4,100 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Singleton service that manages Google Mobile Ads lifecycle.
-///
-/// Handles initialization, preloading, and displaying of [RewardedInterstitialAd]
-/// (for the "1 Ad = 1 Undo" mechanic) and standard [InterstitialAd] (for exit
-/// match transitions). All heavy AdMob logic is contained here, keeping it
-/// cleanly separated from UI views.
+import 'monetization.dart';
+
+enum Bonus { hint }
+
+enum BonusResult { earned, skipped, unavailable }
+
 class AdService {
   AdService._();
 
-  static final AdService instance = AdService._();
-
-  // ── Ad Unit IDs ──
-
-  /// Test App ID for Android: ca-app-pub-3940256099942544~3347511713
-  /// Test App ID for iOS:     ca-app-pub-3940256099942544~1458002511
-  static String get _rewardedInterstitialAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1620835257397609/5968714376';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/6978759866';
-    }
-    throw UnsupportedError('Unsupported platform for ads.');
+  @visibleForTesting
+  AdService.withLoadedReward(RewardedAd ad) {
+    _undo.ad = ad;
   }
 
-  static String get _interstitialAdUnitId {
-    if (Platform.isAndroid) {
-      return 'ca-app-pub-1620835257397609/9337114716';
-    } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/4411468910';
-    }
-    throw UnsupportedError('Unsupported platform for ads.');
+  @visibleForTesting
+  AdService.withLoadedBonus(Bonus bonus, RewardedAd ad) {
+    _bonuses[bonus]!.ad = ad;
   }
 
-  // ── State ──
+  static final instance = AdService._();
+  final _metrics = Monetization.instance;
+  static const _test = 'ca-app-pub-3940256099942544/';
+  bool get _standard =>
+      _metrics.standard && (!kReleaseMode || Platform.isAndroid);
+  String get _undoId {
+    if (_standard) {
+      return kReleaseMode
+          ? Monetization.standardId
+          : '${_test}${Platform.isAndroid ? '5224354917' : '1712485313'}';
+    }
+    if (Platform.isIOS) return '${_test}6978759866';
+    return kReleaseMode
+        ? 'ca-app-pub-1620835257397609/5968714376'
+        : '${_test}5354046379';
+  }
 
-  RewardedInterstitialAd? _rewardedInterstitialAd;
-  DateTime? _rewardedLoadedAt;
+  String get _exitId => Platform.isIOS
+      ? '${_test}4411468910'
+      : kReleaseMode
+          ? 'ca-app-pub-1620835257397609/9337114716'
+          : '${_test}1033173712';
 
-  InterstitialAd? _exitInterstitialAd;
-  DateTime? _exitInterstitialLoadedAt;
-
-  bool _isLoadingRewarded = false;
-  bool _isLoadingInterstitial = false;
   bool _isInitialized = false;
+  bool _isAdFree = false;
+  bool _showing = false;
+  bool _changingPrivacy = false;
+  int _generation = 0;
+  final _undo = _Slot('undo');
+  final _exit = _Slot('exit');
+  final _completed = _Slot('completed');
+  final _bonuses = {for (final bonus in Bonus.values) bonus: _Slot(bonus.name)};
+  static const _bonusIds = {
+    Bonus.hint: String.fromEnvironment('HINT_REWARDED_ANDROID'),
+  };
+  static const _completedId =
+      String.fromEnvironment('COMPLETED_INTERSTITIAL_ANDROID');
 
-  /// AdMob ads typically expire after 60 minutes.
-  /// Discard and reload if older than 50 minutes to avoid stale blank impressions.
-  static const Duration _adTtl = Duration(minutes: 50);
+  bool _configured(String id) =>
+      Platform.isAndroid &&
+      RegExp(r'^ca-app-pub-1620835257397609/\d{10}$').hasMatch(id) &&
+      id != _exitId &&
+      id != Monetization.standardId &&
+      !id.endsWith('/5186316714') &&
+      !id.endsWith('/5968714376') &&
+      [..._bonusIds.values, _completedId]
+              .where((value) => value == id)
+              .length ==
+          1;
 
-  // ── Initialization ──
+  bool supportsBonus(Bonus bonus) =>
+      !kReleaseMode || _configured(_bonusIds[bonus]!);
+  void preloadBonus(Bonus bonus) {
+    if (supportsBonus(bonus)) _load(_bonuses[bonus]!);
+  }
+
+  Future<BonusResult> showBonus(Bonus bonus) {
+    if (_isAdFree) return Future.value(BonusResult.earned);
+    if (!supportsBonus(bonus)) return Future.value(BonusResult.unavailable);
+    final result = Completer<BonusResult>();
+    _metrics.event('bonus_accepted', {'placement': bonus.name});
+    _show(_bonuses[bonus]!, () => result.complete(BonusResult.earned),
+        () => result.complete(BonusResult.unavailable),
+        skipped: () => result.complete(BonusResult.skipped));
+    return result.future;
+  }
+
+  bool get _separateCompleted => !kReleaseMode || _configured(_completedId);
+  void preloadCompleted() => _load(_separateCompleted ? _completed : _exit);
+  void showCompleted(VoidCallback next) =>
+      _show(_separateCompleted ? _completed : _exit, next, next);
+  bool _interstitial(_Slot slot) => slot == _exit || slot == _completed;
+
+  bool get isAdLoaded => _undo.ready;
+  bool get isExitAdLoaded => _exit.ready;
 
   Future<void>? _initFuture;
 
@@ -61,12 +105,12 @@ class AdService {
   /// Must be called once in [main()] after [WidgetsFlutterBinding.ensureInitialized()].
   /// Ads are loaded lazily on demand when gameplay begins or free undos run low,
   /// avoiding thousands of wasted ad requests on app launch.
-  Future<void> initialize() => _initFuture ??= _doInitialize();
+  Future<void> initialize() {
+    if (_isInitialized || _isAdFree) return Future.value();
+    return _initFuture ??= _doInitialize();
+  }
 
   Future<void> _doInitialize() async {
-    if (_isInitialized) return;
-    if (_isAdFree) return;
-
     try {
       final params = ConsentRequestParameters();
       final completer = Completer<void>();
@@ -102,56 +146,37 @@ class AdService {
       if (kDebugMode) {
         debugPrint('[AdService] Consent/MobileAds initialization error: $e');
       }
-      if (!_isInitialized) {
-        try {
-          await MobileAds.instance.initialize();
-          _isInitialized = true;
-        } catch (_) {}
-      }
+    } finally {
+      _initFuture = null;
     }
   }
 
   Future<void> _initMobileAdsIfPermitted() async {
-    if (_isAdFree) return;
     try {
-      final canRequest = await ConsentInformation.instance.canRequestAds();
-      if (canRequest && !_isInitialized) {
+      if (!_isAdFree && await ConsentInformation.instance.canRequestAds()) {
         await MobileAds.instance.initialize();
         _isInitialized = true;
-        if (kDebugMode) {
-          debugPrint(
-            '[AdService] MobileAds SDK initialized successfully with UMP consent.',
-          );
-        }
       }
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[AdService] Error verifying canRequestAds: $e');
-      }
-      if (!_isInitialized) {
-        await MobileAds.instance.initialize();
-        _isInitialized = true;
-      }
+      debugPrint('Ads unavailable: $e');
     }
   }
 
-  /// Presents the privacy options form allowing users to modify or withdraw consent.
   Future<void> showPrivacyOptionsForm() async {
-    final completer = Completer<void>();
-    ConsentForm.showPrivacyOptionsForm((formError) {
-      if (formError != null) {
-        if (kDebugMode) {
-          debugPrint(
-            '[AdService] Privacy options error: ${formError.errorCode}: ${formError.message}',
-          );
-        }
-      }
-      completer.complete();
-    });
-    return completer.future;
+    if (_changingPrivacy) return;
+    _changingPrivacy = true;
+    _clear();
+    try {
+      final done = Completer<void>();
+      ConsentForm.showPrivacyOptionsForm((_) => done.complete());
+      await done.future;
+    } finally {
+      _changingPrivacy = false;
+      _isInitialized = false;
+      await _initMobileAdsIfPermitted();
+    }
   }
 
-  /// Returns whether the user is in a jurisdiction requiring privacy options (e.g. EEA/UK).
   Future<bool> isPrivacyOptionsRequired() async {
     try {
       final status = await ConsentInformation.instance
@@ -162,260 +187,201 @@ class AdService {
     }
   }
 
-  bool _isAdFree = false;
+  void _clear() {
+    _generation++;
+    _undo.clear();
+    _exit.clear();
+    _completed.clear();
+    for (final slot in _bonuses.values) {
+      slot.clear();
+    }
+  }
 
-  /// Updates the ad-free status to suppress all ad loads and displays.
   void setAdFree(bool value) {
     _isAdFree = value;
-    if (value) {
-      _rewardedInterstitialAd?.dispose();
-      _rewardedInterstitialAd = null;
-      _rewardedLoadedAt = null;
-      _exitInterstitialAd?.dispose();
-      _exitInterstitialAd = null;
-      _exitInterstitialLoadedAt = null;
-    }
+    if (value) _clear();
   }
 
-  // ── Ad Loading ──
+  void preloadRewardedAd() => _load(_undo);
+  void preloadExitInterstitialAd() => _load(_exit);
 
-  /// Preloads a rewarded interstitial ad lazily when the user is likely to need one
-  /// (e.g. after using their free undo or opening the chess board).
-  void preloadRewardedAd() {
-    if (_isAdFree) return;
-    _loadRewardedAd();
-  }
-
-  /// Preloads an exit interstitial ad lazily during match play
-  /// (e.g. once the first move is made), rather than on app launch.
-  void preloadExitInterstitialAd() {
-    if (_isAdFree) return;
-    _loadExitInterstitialAd();
-  }
-
-  void _loadRewardedAd() async {
-    if (_isAdFree) return;
-    if (!_isInitialized) {
-      await initialize();
-      if (!_isInitialized) return;
+  Future<void> _load(_Slot slot) async {
+    if (_isAdFree ||
+        _changingPrivacy ||
+        slot.ready ||
+        slot.loading ||
+        slot.retry != null ||
+        (!Platform.isAndroid && !Platform.isIOS)) return;
+    final generation = _generation;
+    slot.clear();
+    slot.loading = true;
+    void failed(Object error) {
+      if (generation != _generation) return;
+      slot.loading = false;
+      _metrics.event('chess_ad_load_failed', {
+        'placement': slot.name,
+        'code': error is LoadAdError ? error.code : -1
+      });
+      if (slot.attempts < 3) {
+        slot.retry = Timer(Duration(seconds: 5 << slot.attempts++), () {
+          slot.retry = null;
+          _load(slot);
+        });
+      }
     }
 
-    // Check if current ad is still fresh
-    if (_rewardedInterstitialAd != null) {
-      if (_rewardedLoadedAt != null &&
-          DateTime.now().difference(_rewardedLoadedAt!) < _adTtl) {
+    void loaded(AdWithoutView ad) {
+      if (generation != _generation) {
+        ad.dispose();
         return;
       }
-      _rewardedInterstitialAd?.dispose();
-      _rewardedInterstitialAd = null;
+      slot.loading = false;
+      slot.attempts = 0;
+      slot.ad = ad;
+      slot.age.reset();
+      ad.onPaidEvent =
+          (_, micros, precision, currency) => _metrics.event('chess_ad_paid', {
+                'placement': slot.name,
+                'value': micros / 1000000,
+                'currency': currency,
+                'precision': precision.name,
+              });
     }
 
-    if (_isLoadingRewarded) return;
-    _isLoadingRewarded = true;
-
-    RewardedInterstitialAd.load(
-      adUnitId: _rewardedInterstitialAdUnitId,
-      request: const AdRequest(),
-      rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _rewardedInterstitialAd = ad;
-          _rewardedLoadedAt = DateTime.now();
-          _isLoadingRewarded = false;
-          if (kDebugMode) {
-            debugPrint('[AdService] Rewarded interstitial ad loaded.');
-          }
-        },
-        onAdFailedToLoad: (error) {
-          _isLoadingRewarded = false;
-          _rewardedInterstitialAd = null;
-          _rewardedLoadedAt = null;
-          if (kDebugMode) {
-            debugPrint(
-              '[AdService] Failed to load rewarded interstitial ad: $error',
-            );
-          }
-        },
-      ),
-    );
-  }
-
-  void _loadExitInterstitialAd() async {
-    if (_isAdFree) return;
-    if (!_isInitialized) {
+    try {
       await initialize();
-      if (!_isInitialized) return;
-    }
-
-    // Check if current ad is still fresh
-    if (_exitInterstitialAd != null) {
-      if (_exitInterstitialLoadedAt != null &&
-          DateTime.now().difference(_exitInterstitialLoadedAt!) < _adTtl) {
+      if (generation != _generation) return;
+      if (!_isInitialized ||
+          !await ConsentInformation.instance.canRequestAds()) {
+        slot.loading = false;
         return;
       }
-      _exitInterstitialAd?.dispose();
-      _exitInterstitialAd = null;
+      if (generation != _generation) return;
+      const request = AdRequest();
+      if (_interstitial(slot)) {
+        await InterstitialAd.load(
+            adUnitId:
+                slot == _completed && kReleaseMode ? _completedId : _exitId,
+            request: request,
+            adLoadCallback: InterstitialAdLoadCallback(
+                onAdLoaded: loaded, onAdFailedToLoad: failed));
+      } else if (slot != _undo || _standard) {
+        final id = slot == _undo
+            ? _undoId
+            : kReleaseMode
+                ? _bonusIds[
+                    _bonuses.keys.firstWhere((key) => _bonuses[key] == slot)]!
+                : '${_test}${Platform.isAndroid ? '5224354917' : '1712485313'}';
+        await RewardedAd.load(
+            adUnitId: id,
+            request: request,
+            rewardedAdLoadCallback: RewardedAdLoadCallback(
+                onAdLoaded: loaded, onAdFailedToLoad: failed));
+      } else {
+        await RewardedInterstitialAd.load(
+            adUnitId: _undoId,
+            request: request,
+            rewardedInterstitialAdLoadCallback:
+                RewardedInterstitialAdLoadCallback(
+                    onAdLoaded: loaded, onAdFailedToLoad: failed));
+      }
+    } catch (e) {
+      failed(e);
     }
-
-    if (_isLoadingInterstitial) return;
-    _isLoadingInterstitial = true;
-
-    InterstitialAd.load(
-      adUnitId: _interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _exitInterstitialAd = ad;
-          _exitInterstitialLoadedAt = DateTime.now();
-          _isLoadingInterstitial = false;
-          if (kDebugMode) {
-            debugPrint('[AdService] Exit interstitial ad loaded.');
-          }
-        },
-        onAdFailedToLoad: (error) {
-          _isLoadingInterstitial = false;
-          _exitInterstitialAd = null;
-          _exitInterstitialLoadedAt = null;
-          if (kDebugMode) {
-            debugPrint(
-              '[AdService] Failed to load exit interstitial ad: $error',
-            );
-          }
-        },
-      ),
-    );
   }
 
-  // ── Ad Display ──
-
-  /// Shows the preloaded rewarded interstitial ad for undos.
-  void showRewardedUndoAd({
-    required VoidCallback onRewardEarned,
-    VoidCallback? onAdNotAvailable,
-  }) {
+  void showRewardedUndoAd(
+      {required VoidCallback onRewardEarned, VoidCallback? onAdNotAvailable}) {
     if (_isAdFree) {
       onRewardEarned();
       return;
     }
-
-    if (_rewardedInterstitialAd == null) {
-      if (kDebugMode) {
-        debugPrint('[AdService] No rewarded ad available yet, preloading.');
-      }
-      _loadRewardedAd();
+    _metrics.event('undo_ad_accepted');
+    _show(_undo, onRewardEarned, () {
+      _metrics.event('undo_fallback');
       onAdNotAvailable?.call();
-      return;
-    }
-
-    final ad = _rewardedInterstitialAd!;
-    _rewardedInterstitialAd = null; // Consume loaded ad.
-
-    bool rewardEarned = false;
-
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        if (kDebugMode) {
-          debugPrint('[AdService] Rewarded ad dismissed. Preloading next.');
-        }
-        ad.dispose();
-        _loadRewardedAd();
-        if (rewardEarned) {
-          onRewardEarned();
-        }
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        if (kDebugMode) {
-          debugPrint(
-            '[AdService] Rewarded ad failed to show: $error. Preloading next.',
-          );
-        }
-        ad.dispose();
-        _loadRewardedAd();
-        onRewardEarned(); // Grant reward anyway to avoid blocking user.
-      },
-    );
-
-    ad.show(
-      onUserEarnedReward: (_, reward) {
-        if (kDebugMode) {
-          debugPrint(
-            '[AdService] User earned reward: ${reward.amount} ${reward.type}',
-          );
-        }
-        rewardEarned = true;
-      },
-    );
+    });
   }
 
-  /// Displays an interstitial ad when the user exits a chess match.
-  ///
-  /// Frequency capping is controlled server-side via the Google AdMob Console.
-  ///
-  /// [onAdDismissed] is called when the ad closes, fails to show, or is skipped
-  /// due to missing ad readiness or AdMob server capping. This ensures navigation
-  /// back to [MainMenuView] is never blocked.
   void showExitInterstitialAd({required VoidCallback onAdDismissed}) {
-    if (_isAdFree) {
-      onAdDismissed();
+    _show(_exit, onAdDismissed, onAdDismissed);
+  }
+
+  Future<void> _show(_Slot slot, VoidCallback success, VoidCallback unavailable,
+      {VoidCallback? skipped}) async {
+    final ad = slot.ad;
+    if (_showing || _isAdFree || !slot.ready || ad == null) {
+      if (!_showing && !_interstitial(slot)) _load(slot);
+      unavailable();
       return;
     }
+    slot.ad = null;
+    _showing = true;
+    bool done = false;
+    bool earned = false;
+    void finish(bool failed) {
+      if (done) return;
+      done = true;
+      _showing = false;
+      ad.dispose();
+      if (slot == _undo) _load(slot);
+      if (failed) {
+        _metrics.event('chess_ad_show_failed', {'placement': slot.name});
+        unavailable();
+      } else if (_interstitial(slot) || earned) {
+        if (earned)
+          _metrics.event(
+              slot == _undo ? 'undo_reward_completed' : 'bonus_completed',
+              {'placement': slot.name});
+        success();
+      } else {
+        _metrics.event(slot == _undo ? 'undo_ad_skipped' : 'bonus_skipped',
+            {'placement': slot.name});
+        skipped?.call();
+      }
+    }
 
-    if (_exitInterstitialAd == null) {
-      if (kDebugMode) {
-        debugPrint(
-          '[AdService] Exit interstitial ad not ready. Preloading next.',
+    FullScreenContentCallback<T> callbacks<T extends Ad>() =>
+        FullScreenContentCallback<T>(
+          onAdImpression: (_) => _metrics.impression(slot.name),
+          onAdDismissedFullScreenContent: (_) => finish(false),
+          onAdFailedToShowFullScreenContent: (_, error) => finish(true),
         );
-      }
-      _loadExitInterstitialAd();
-      onAdDismissed();
-      return;
+    void reward(AdWithoutView _, RewardItem item) {
+      earned = true;
     }
 
-    final ad = _exitInterstitialAd!;
-    _exitInterstitialAd = null; // Consume loaded ad.
-
-    bool dismissedCalled = false;
-    void safeCallback() {
-      if (!dismissedCalled) {
-        dismissedCalled = true;
-        onAdDismissed();
+    try {
+      if (ad is RewardedAd) {
+        ad.fullScreenContentCallback = callbacks();
+        await ad.show(onUserEarnedReward: reward);
+      } else if (ad is RewardedInterstitialAd) {
+        ad.fullScreenContentCallback = callbacks();
+        await ad.show(onUserEarnedReward: reward);
+      } else if (ad is InterstitialAd) {
+        ad.fullScreenContentCallback = callbacks();
+        await ad.show();
       }
+    } catch (e) {
+      finish(true);
     }
-
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (ad) {
-        if (kDebugMode) {
-          debugPrint('[AdService] Exit interstitial ad dismissed.');
-        }
-        ad.dispose();
-        _loadExitInterstitialAd();
-        safeCallback();
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        if (kDebugMode) {
-          debugPrint(
-            '[AdService] Exit interstitial ad failed to show: $error.',
-          );
-        }
-        ad.dispose();
-        _loadExitInterstitialAd();
-        safeCallback();
-      },
-    );
-
-    ad.show();
   }
+}
 
-  /// Whether a rewarded ad is currently preloaded, non-expired, and ready to show.
-  bool get isAdLoaded {
-    if (_rewardedInterstitialAd == null) return false;
-    if (_rewardedLoadedAt == null) return false;
-    return DateTime.now().difference(_rewardedLoadedAt!) < _adTtl;
-  }
-
-  /// Whether an exit interstitial ad is currently preloaded, non-expired, and ready to show.
-  bool get isExitAdLoaded {
-    if (_exitInterstitialAd == null) return false;
-    if (_exitInterstitialLoadedAt == null) return false;
-    return DateTime.now().difference(_exitInterstitialLoadedAt!) < _adTtl;
+class _Slot {
+  _Slot(this.name);
+  final String name;
+  AdWithoutView? ad;
+  final age = Stopwatch()..start();
+  bool loading = false;
+  Timer? retry;
+  int attempts = 0;
+  bool get ready => ad != null && age.elapsed < const Duration(minutes: 50);
+  void clear() {
+    retry?.cancel();
+    retry = null;
+    ad?.dispose();
+    ad = null;
+    loading = false;
   }
 }

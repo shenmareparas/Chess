@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../logic/chess_piece.dart';
-import '../../../../logic/shared_functions.dart';
 import '../../../../model/piece_color_themes.dart';
 import '../../shared/tinted_piece_image.dart';
 
@@ -31,9 +30,7 @@ class PieceSelectorItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBlack = pieceColor == 'black';
-    final pieceName =
-        pieceTypeToString(type)[0].toUpperCase() +
-        pieceTypeToString(type).substring(1);
+    final pieceName = type.name[0].toUpperCase() + type.name.substring(1);
 
     return Tooltip(
       message: pieceName,
@@ -84,7 +81,7 @@ class PieceSelectorItem extends StatelessWidget {
                     : null,
                 child: TintedPieceImage(
                   pieceStyle: pieceStyle,
-                  pieceName: pieceTypeToString(type),
+                  pieceName: type.name,
                   isWhite: !isBlack,
                   colorTheme: pieceColorTheme,
                 ),

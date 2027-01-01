@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../logic/chess_piece.dart';
-import '../../../logic/shared_functions.dart';
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
 import '../../../model/piece_color_themes.dart';
@@ -172,7 +171,7 @@ class _PieceGroupTombstone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isWhite = player == Player.player1;
-    final name = pieceTypeToString(pieceType);
+    final name = pieceType.name;
 
     final Widget pieceImage = Container(
       decoration: isWhite

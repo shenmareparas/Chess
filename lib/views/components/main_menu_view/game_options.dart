@@ -116,7 +116,7 @@ class GameOptions extends StatelessWidget {
                 selector: (_, m) => m.timerIncrement,
                 builder: (_, increment, __) => GlassPanel(
                   child: TimerIncrementPicker(increment, (val) {
-                    appModel.setTimerIncrement(val);
+                    appModel.settings.setTimerIncrement(val);
                     if (val > 0) {
                       _scrollToBottomDelayed();
                     }
@@ -128,7 +128,10 @@ class GameOptions extends StatelessWidget {
                 Selector<AppModel, String>(
                   selector: (_, m) => m.timerMode,
                   builder: (_, mode, __) => GlassPanel(
-                    child: TimerModePicker(mode, appModel.setTimerMode),
+                    child: TimerModePicker(
+                      mode,
+                      appModel.settings.setTimerMode,
+                    ),
                   ),
                 ),
               ],

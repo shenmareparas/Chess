@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 
 import '../model/piece_color_themes.dart';
-import 'shared_functions.dart';
+import 'piece_assets.dart';
 
 /// Bounded LRU cache of pre-tinted (and optionally silhouette-outlined)
 /// [ui.Image] handles for UI widgets such as previews, tombstones, and dialogs.

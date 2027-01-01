@@ -929,7 +929,6 @@ export function DeckCanvas({
 function SlideBackground({
   slide,
   cW,
-  cH,
   theme,
   noiseOpacity = 0.045,
 }: {

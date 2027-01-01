@@ -45,6 +45,7 @@
             android:name="flutterEmbedding"
             android:value="2" />
         <!-- AdMob App ID (test ID — replace with your production ID before release) -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-1620835257397609~1433142370" />

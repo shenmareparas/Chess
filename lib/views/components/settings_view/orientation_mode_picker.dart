@@ -23,7 +23,7 @@ class OrientationModePicker extends StatelessWidget {
   }
 
   void _selectMode(TwoPlayerOrientationMode mode) {
-    appModel.setTwoPlayerOrientationMode(mode);
+    appModel.settings.setTwoPlayerOrientationMode(mode);
   }
 
   @override
@@ -197,7 +197,7 @@ class OrientationModePicker extends StatelessWidget {
                 subtitle: 'Smoothly animate board rotation',
                 icon: Icons.animation_rounded,
                 toggle: enableRotation ? enableRotationAnimation : false,
-                setFunc: appModel.setEnableRotationAnimation,
+                setFunc: appModel.settings.setEnableRotationAnimation,
                 enabled: enableRotation,
               ),
             ],

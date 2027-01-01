@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart'
     show ColorScheme, Theme, ThemeData;
 import 'package:provider/provider.dart';
 
+import 'logic/monetization.dart';
 import 'model/app_model.dart';
 import 'model/user_preferences.dart';
 import 'views/main_menu_view.dart';
@@ -18,6 +19,7 @@ void main() async {
   // Load preferences first — lightweight SharedPreferences read only.
   final prefs = UserPreferences();
   await prefs.load();
+  await Monetization.instance.load();
 
   final appModel = AppModel(prefs: prefs);
 
@@ -29,6 +31,7 @@ void main() async {
   await _preloadLogoImage();
   unawaited(appModel.loadEssentialAssets());
   appModel.initializeAppServices();
+  unawaited(Monetization.instance.startFirebase());
 }
 
 /// Preloads logo.png into Flutter's image cache (single small image — fast).

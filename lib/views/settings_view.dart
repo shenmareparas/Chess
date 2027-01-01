@@ -42,7 +42,7 @@ class _SettingsViewState extends State<SettingsView> {
   void _showResetConfirmation(BuildContext context, AppModel appModel) {
     showGeneralDialog(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      barrierColor: DialogPanel.scrim,
       barrierDismissible: true,
       barrierLabel: '',
       transitionDuration: const Duration(milliseconds: 240),
@@ -52,11 +52,7 @@ class _SettingsViewState extends State<SettingsView> {
           builder: (dialogContext, theme, child) => Center(
             child: Material(
               color: Colors.transparent,
-              child: GlassPanel(
-                borderRadius: 24,
-                padding: const EdgeInsets.all(20),
-                color: const Color(0x80201F1F),
-                animation: anim1,
+              child: DialogPanel(
                 child: Container(
                   constraints: const BoxConstraints(maxWidth: 300),
                   child: Column(
@@ -118,7 +114,7 @@ class _SettingsViewState extends State<SettingsView> {
                               padding: EdgeInsets.zero,
                               onPressed: () {
                                 Navigator.pop(dialogContext);
-                                appModel.resetSettingsToDefaults();
+                                appModel.settings.resetSettingsToDefaults();
                               },
                               child: Container(
                                 height: 46,
