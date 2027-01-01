@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../logic/monetization.dart';
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
+import '../shared/app_loading_indicator.dart';
 import '../shared/app_toast.dart';
 import '../shared/glass_panel.dart';
 
@@ -465,8 +466,9 @@ class RemoveAdsButton extends StatelessWidget {
         final bgTop = theme.background?.colors.first ?? const Color(0xFF0A0F0C);
         final isDarkBg =
             ThemeData.estimateBrightnessForColor(bgTop) == Brightness.dark;
-        final defaultColor =
-            isDarkBg ? const Color(0xFFC3C8C2) : const Color(0xFF313030);
+        final defaultColor = isDarkBg
+            ? const Color(0xFFC3C8C2)
+            : const Color(0xFF313030);
 
         return Tooltip(
           message: isPending ? 'Purchase Pending' : 'Chess Offline Pro',
@@ -481,24 +483,26 @@ class RemoveAdsButton extends StatelessWidget {
               }
             },
             child: isPending
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(defaultColor),
-                    ),
-                  )
-                : Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.workspace_premium_rounded,
-                        color: defaultColor, size: 21),
-                    const SizedBox(width: 5),
-                    Text('Remove Ads',
+                ? AppLoadingIndicator(color: defaultColor, size: 20)
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.workspace_premium_rounded,
+                        color: defaultColor,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Remove Ads',
                         style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: defaultColor)),
-                  ]),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: defaultColor,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         );
       },

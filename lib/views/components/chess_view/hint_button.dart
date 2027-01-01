@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../logic/ad_service.dart';
 import '../../../model/app_model.dart';
+import '../shared/app_loading_indicator.dart';
 import '../shared/app_toast.dart';
 import '../shared/pro_offer.dart';
 
@@ -129,7 +130,7 @@ class _HintButtonState extends State<HintButton> {
         onPressed: enabled && !m.hintBusy ? () => suggest(m) : null,
         minimumSize: const Size(36, 36),
         child: _thinking
-            ? const CupertinoActivityIndicator(radius: 9)
+            ? AppLoadingIndicator(color: theme)
             : Icon(
                 active
                     ? Icons.lightbulb_rounded

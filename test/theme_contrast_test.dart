@@ -49,6 +49,21 @@ double _deltaE(Color c1, Color c2) {
 }
 
 void main() {
+  test('hint arrow stands out on both square colors', () {
+    for (final theme in themeList) {
+      final outline = theme.suggestionOutlineColor;
+      final accent = theme.suggestionColor;
+      expect(_contrastRatio(outline, accent), greaterThanOrEqualTo(9));
+      for (final tile in [theme.lightTile, theme.darkTile]) {
+        expect(
+          math.max(_contrastRatio(tile, outline), _contrastRatio(tile, accent)),
+          greaterThanOrEqualTo(3),
+          reason: theme.name,
+        );
+      }
+    }
+  });
+
   group('AppTheme contrast guarantees', () {
     for (final theme in themeList) {
       final name = theme.name ?? 'unnamed';

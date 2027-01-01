@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../logic/chessground_adapter.dart';
 import '../../../model/app_model.dart';
+import '../../../model/app_themes.dart';
 import '../../../model/piece_color_themes.dart';
 
 class ChessBoardWidget extends StatefulWidget {
@@ -325,7 +326,9 @@ class _ChessBoardWidgetState extends State<ChessBoardWidget>
                               Positioned.fill(
                                 child: IgnorePointer(
                                   child: CustomPaint(
+                                    key: const ValueKey('suggestion-arrow'),
                                     painter: _SuggestionArrow(
+                                      appModel.theme,
                                       move.from,
                                       move.to,
                                       appModel.isBoardInverted,
@@ -653,7 +656,8 @@ class _NotationOverlayState extends State<_NotationOverlay> {
 }
 
 class _SuggestionArrow extends CustomPainter {
-  const _SuggestionArrow(this.from, this.to, this.inverted);
+  const _SuggestionArrow(this.theme, this.from, this.to, this.inverted);
+  final AppTheme theme;
   final int from, to;
   final bool inverted;
 
@@ -670,35 +674,40 @@ class _SuggestionArrow extends CustomPainter {
     if (delta.distance == 0) return;
     final along = delta / delta.distance;
     final across = Offset(-along.dy, along.dx);
-    final tip = target - along * unit * 0.12;
-    final base = tip - along * unit * 0.33;
-    final start = source + along * unit * 0.32;
-    final path = Path()
+    // Leave the piece clear and keep the arrowhead inside the target square.
+    final start = source + along * unit * 0.48;
+    final tip = target - along * unit * 0.06;
+    final base = tip - along * unit * 0.19;
+    final wing = across * unit * 0.19;
+    final arrow = Path()
       ..moveTo(start.dx, start.dy)
-      ..lineTo(base.dx, base.dy);
-    final head = Path()
-      ..addPolygon([
-        tip,
-        base + across * unit * 0.21,
-        base - across * unit * 0.21,
-      ], true);
-    for (final outline in [true, false]) {
-      final paint = Paint()
-        ..color = outline ? const Color(0xDD103C37) : const Color(0xFF77FFD2)
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      paint.strokeWidth = unit * (outline ? 0.085 : 0.045);
-      canvas.drawCircle(source, unit * 0.42, paint);
-      paint.strokeWidth = unit * (outline ? 0.17 : 0.11);
-      canvas.drawPath(path, paint);
-      paint.strokeWidth = unit * (outline ? 0.08 : 0.025);
-      canvas.drawPath(head, paint);
-      canvas.drawPath(head, paint..style = PaintingStyle.fill);
-    }
+      ..lineTo(tip.dx, tip.dy)
+      ..moveTo(base.dx + wing.dx, base.dy + wing.dy)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(base.dx - wing.dx, base.dy - wing.dy);
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      arrow,
+      paint
+        ..color = theme.suggestionOutlineColor
+        ..strokeWidth = unit * 0.135,
+    );
+    canvas.drawPath(
+      arrow,
+      paint
+        ..color = theme.suggestionColor
+        ..strokeWidth = unit * 0.09,
+    );
   }
 
   @override
   bool shouldRepaint(_SuggestionArrow old) =>
-      old.from != from || old.to != to || old.inverted != inverted;
+      old.theme != theme ||
+      old.from != from ||
+      old.to != to ||
+      old.inverted != inverted;
 }

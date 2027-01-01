@@ -27,6 +27,10 @@ class AppTheme {
     this.pieceBlackLineColor = const Color(0xFFD8D8D8),
   });
 
+  // A 9:1 pair keeps at least one stroke at 3:1 against any square.
+  late final Color suggestionColor = _ensureContrast(uiAccentColor, _bgBase, 9);
+  Color get suggestionOutlineColor => _bgBase;
+
   Color get _bgBase => background?.colors.first ?? const Color(0xFF0A0F0C);
 
   /// High-contrast primary text/icon color derived from [lightTile] against

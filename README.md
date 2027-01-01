@@ -30,12 +30,32 @@ An offline chess application built with **Flutter**, **chessground** (by Lichess
 
 ## Hints, rewards and Chess Offline Pro
 
-Offline matches and board review work without a purchase. Each new game starts with one free undo. An optional ad adds one undo credit. Tap Undo again to use it.
+### When ads appear
 
-- **AI hints** — In a single-player game, tap **Hint** between Chess Guide and Settings on your turn. Watch a rewarded ad or use Pro to reveal a move calculated on the device. An arrow shows the suggested move. Tap the bulb to hide or show the arrow. Long-press the lit bulb for the move coordinates. You can view the same suggestion again until the position changes.
-- **Match results** — Play again, return to the menu or review the board. Review is always ad-free. Eligible transitions can show an interstitial.
+Offline play and board review are free. There are no banner ads, launch ads or automatic interruptions between moves. Free players can choose to watch an ad for an undo or hint, including during their first match.
 
-**Chess Offline Pro**
+| Action | What a free player sees |
+| --- | --- |
+| Undo | Each new game includes one free undo. With no credits left, choose **Watch ad for 1 undo**, buy Pro or cancel. Earning the reward adds one credit. Tap Undo again to use it. |
+| Hint | On your turn against the AI, tap **Hint** between Chess Guide and Settings. A rewarded ad unlocks one Stockfish suggestion for the current position. Tap the bulb to toggle the arrow or hold it to see coordinates. Viewing the same unlocked hint again is free. |
+| Leave an unfinished game | Confirming **Save & Exit** or leaving without saving can show the Exit interstitial. Cancelling the dialog or restarting an unfinished game skips this ad. |
+| Finish a game | The result appears first. **Play Again**, **Main Menu** or leaving a finished game can show the Game Completed interstitial. **Review Board** opens without an ad. |
+
+The hint arrow starts just beyond the piece and points to its destination. Its color follows your board theme, even if you switch themes while a hint is visible. Hint, Remove Ads, game status and menu controls use the same Material loading spinner on Android and iOS.
+
+**If an ad is unavailable**, Undo grants one courtesy credit after you choose to watch. A new hint stays locked. Closing an ad before earning the reward grants neither benefit. An unavailable interstitial never blocks leaving or replaying.
+
+### Automatic ad limits
+
+Build 20 uses these Android defaults for both Exit and Game Completed. Remote Config can change the numeric thresholds.
+
+- The first game started on an installation is exempt, even when resumed later.
+- A later game needs at least **6 half-moves** (three moves per side) and **30 seconds** of match time in the current session. Background time is excluded. Restoring a save starts a fresh time count.
+- At least **120 seconds** must have passed since the last full-screen ad impression, if any. This limit survives an app restart.
+
+Watching a hint or undo ad also starts the cooldown, even if the player closes it before earning the reward. The cooldown limits automatic ads only. For example, finishing a match 45 seconds after a hint ad lets you return to the menu without another ad.
+
+### Chess Offline Pro benefits
 
 Unlock ad-free chess, unlimited undos and unlimited AI hints with a single lifetime purchase.
 
@@ -81,7 +101,7 @@ flutter run
 
 Debug and profile builds use Google sample ads. To test the standard rewarded undo flow, run `flutter run --dart-define=UNDO_STANDARD_PERCENT=100` on a clean debug install. Use `0` for the rewarded interstitial.
 
-The current Android source uses five AdMob units. The older Pro Collection unit remains in AdMob but is unused by this source. The two undo formats share a 50/50 experiment. Best Move Hint has its own rewarded unit. Exit and Game Completed have separate interstitials with a shared cooldown.
+The current Android source uses five AdMob units. The older Pro Collection unit remains in AdMob but is unused by this source. The configured Build 20 default assigns installations 50/50 between standard rewarded and rewarded interstitial undo ads. The saved random bucket persists across launches. Updated Remote Config thresholds take effect on the next launch. Best Move Hint has its own rewarded unit. Exit and Game Completed have separate interstitials with a shared cooldown.
 
 1. Copy the [Release 1 JSON template](RELEASE_1.md) to a local file outside the repository.
 2. Add the [two Release 2 placement IDs](RELEASE_2.md#android-admob-configuration) and supply the Android Firebase client settings if enabled.

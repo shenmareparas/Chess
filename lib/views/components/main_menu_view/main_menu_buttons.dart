@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../model/app_model.dart';
 import '../../../model/app_themes.dart';
 import '../../chess_view.dart';
+import '../shared/app_loading_indicator.dart';
 
 class MainMenuButtons extends StatelessWidget {
   final AppModel appModel;
@@ -146,14 +146,7 @@ class MainMenuButtons extends StatelessWidget {
                     letterSpacing: 1.5,
                   ),
                 )
-              : SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: disabledTextColor,
-                  ),
-                ),
+              : AppLoadingIndicator(color: disabledTextColor),
         ),
       ),
     );

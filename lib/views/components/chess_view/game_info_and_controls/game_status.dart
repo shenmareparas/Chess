@@ -5,6 +5,7 @@ import '../../../../model/app_model.dart';
 import '../../../../model/app_themes.dart';
 import '../../../../model/game_state.dart';
 import '../../../../model/player.dart';
+import '../../shared/app_loading_indicator.dart';
 
 /// State tuple for GameStatus — only rebuilds when these fields change.
 typedef _StatusState = ({
@@ -142,10 +143,7 @@ class GameStatus extends StatelessWidget {
                 ),
                 if (statusTheme.showProgress) ...[
                   const SizedBox(width: 6),
-                  CupertinoActivityIndicator(
-                    radius: 7,
-                    color: statusTheme.textColor,
-                  ),
+                  AppLoadingIndicator(color: statusTheme.textColor, size: 14),
                 ],
               ],
             ),

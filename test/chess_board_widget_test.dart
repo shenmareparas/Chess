@@ -1,4 +1,6 @@
+import 'package:chess/logic/move_calculation/move_classes/move.dart' as chess;
 import 'package:chess/model/app_model.dart';
+import 'package:chess/model/app_themes.dart';
 import 'package:chess/model/user_preferences.dart';
 import 'package:chess/views/components/chess_view/chess_board_widget.dart';
 import 'package:chessground/chessground.dart';
@@ -11,6 +13,40 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('visible hint follows board theme changes', (tester) async {
+    final prefs = UserPreferences();
+    await prefs.load();
+    final model = AppModel(prefs: prefs);
+    model.playerCount = 1;
+    model.newGame(notify: false);
+    model.revealHint(chess.Move(52, 36));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox.square(dimension: 360, child: ChessBoardWidget(model)),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final arrow = find.byKey(const ValueKey('suggestion-arrow'));
+    CustomPainter? previous;
+    for (final (index, theme) in themeList.indexed) {
+      await prefs.setTheme(index);
+      await tester.pump();
+      final painter = tester.widget<CustomPaint>(arrow).painter!;
+      if (previous != null) expect(painter.shouldRepaint(previous), isTrue);
+      expect(
+        arrow,
+        paints
+          ..path(color: theme.suggestionOutlineColor)
+          ..path(color: theme.suggestionColor),
+      );
+      previous = painter;
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
   });
 
   testWidgets(

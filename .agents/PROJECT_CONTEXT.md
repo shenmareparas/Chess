@@ -14,17 +14,52 @@
 
 The [Google Play product](https://play.google.com/console/u/0/developers/5625933656259473047/app/4975903409064618273/one-time-products/sku/remove_ads) is **Chess Offline Pro**. Its one-time purchase option `remove-ads` under `remove_ads` was active in 174 countries and regions. The description was updated in 19 locales with no pricing changes. The approved English text is in the [README](../README.md#hints-rewards-and-chess-offline-pro).
 
-[AdMob](https://admob.google.com/v2/apps/1433142370/adunits/list) showed six active units, ad serving enabled, no active mediation groups and no current serving restrictions. Current source uses five units. Each undo format grants one undo and Best Move Hint grants one hint. The console caps Exit at one impression per minute and Game Completed at one per two minutes. The app also applies a shared cooldown.
+[AdMob](https://admob.google.com/v2/apps/1433142370/adunits/list) showed six active units, ad serving enabled, no active mediation groups and no current serving restrictions. Current source uses five units. Each undo format grants one undo and Best Move Hint grants one hint. The recorded console caps were one Exit impression per minute and one Game Completed impression per two minutes. Recheck AdMob for live limits. The app also applies a shared cooldown.
 
 **Build 20 artifact verification** — The new signed APK and AAB match the previous upload certificate. Each of the three ABI libraries in both artifacts contains five ad units. The retired Pro Collection unit and Imperial Amber are absent. Build 19 still included those assets. Verify the new upload and review state in Play Console before claiming tester availability.
 
 | Placement | Current Android source | Missing configuration |
 | --- | --- | --- |
-| Undo Reward Ad / V2 | Persistent 50/50 assignment between rewarded interstitial and standard rewarded | Original rewarded interstitial |
+| Undo Reward Ad / V2 | Persistent installation bucket, default 50/50 split in configured build 20 | Original rewarded interstitial |
 | Best Move Hint | One suggestion on the human turn against Stockfish | Pro only |
 | Exit ad / Game Completed | Separate interstitial units with shared eligibility | Existing Exit unit handles both |
 
 Use the [combined configuration](../RELEASE_2.md#android-admob-configuration) for rebuilds. The local Release 2 configuration enables Remote Config and exposes the optional Analytics switch. Release 1 and Release 2 have separate local JSON files. The archived builds under `build/release-1/` and `build/release-2/` are local copies. Flutter writes fresh APKs under `build/app/outputs/flutter-apk/`.
+
+## Ad delivery and measurement
+
+See [player-facing behavior](../README.md#when-ads-appear). These rules describe Android build 20. The live Firebase values and AdMob serving limits can differ from build defaults.
+
+### Placement lifecycle
+
+| Placement | Preload | Display and outcome |
+| --- | --- | --- |
+| Undo, either format | After two half-moves or when credits reach zero. Reload after dismissal. | An empty bank opens the offer. The watch action earns one credit on reward or unavailability. A skip grants nothing. The player taps Undo again to spend it. |
+| Hint | After two half-moves against AI and when opening the hint offer. | On the human turn, calculate a legal move before showing an ad. Check the session and position again after the reward. A skipped or unavailable ad leaves the hint locked. |
+| Exit | After two half-moves outside the first match. | Confirmed save or discard of an unfinished game routes through `AppModel.handleGameExit`. |
+| Game Completed | At game over if already eligible. | Recheck eligibility on replay or exit. The result and review screens open without an ad. An immediate replay can beat the preload, so an eligible transition may have no impression. |
+
+`GameController` calls `preloadMatchAds()` after two half-moves and at multiples of 20. Restore also checks these slots. `AdService` skips ready or loading slots, expires cached ads at 50 minutes and retries failed loads after 5, 10 and 20 seconds. Only one full-screen ad can show at a time. Pro activation clears slots and retries. Changing ad privacy options clears cached ads and rechecks UMP permission.
+
+### Remote Config and eligibility
+
+| Key | Configured Android default | Code limits |
+| --- | ---: | ---: |
+| `undo_standard_percent` | 50 | 0–100 |
+| `exit_min_moves` | 6 half-moves | 2–200 |
+| `exit_min_seconds` | 30 seconds | 10–3,600 |
+| `exit_cooldown_seconds` | 120 seconds | 60–86,400 |
+
+`Monetization.load()` reads cached settings at startup. `startFirebase()` stores fetched values for the next launch. The persistent `undo_bucket` is 0–99. Buckets below the configured percentage use the standard rewarded format when its ID is valid. Others use the rewarded interstitial. Release builds without the standard ID fall back to the original format. iOS release uses sample undo and exit units, reuses Exit for completion and lacks a configured rewarded hint.
+
+`started_chess` is set at game start. The snapshot preserves `firstMatch`. Automatic ads also check Pro ownership, current move count and `matchTime`. This stopwatch stops in the background and at game over and resets on restore. It is separate from the chess clocks. Every recorded full-screen impression updates `last_fullscreen_ms`, even when the reward is skipped. Only automatic interstitials check this timestamp.
+
+### Analytics and debugging
+
+- Consent to request ads, Pro ownership and opt-in Usage Analytics are independent. The impression timestamp updates even with analytics off.
+- Inspect [AdService](../lib/logic/ad_service.dart) for `chess_ad_load_failed`, `chess_ad_show_failed` and `chess_ad_paid`. The paid callback records placement, value converted from micros, currency and precision.
+- [Monetization](../lib/logic/monetization.dart) records `chess_ad_shown` on impression and tags custom events with `undo_variant`. Compare `undo_ad_accepted`, `undo_reward_completed`, `undo_ad_skipped` and `undo_fallback` separately. Hints use `bonus_accepted`, `bonus_completed`, `bonus_skipped` and `hint_revealed`. A Pro hint can also trigger `hint_revealed`.
+- Custom Firebase events cover opted-in players only. A preload, offer acceptance, impression, earned reward and paid event represent different stages.
 
 ## Overview
 
@@ -82,6 +117,8 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 - **`haptic_service.dart`**: Centralized haptic output. Methods: `selection()`, `light()`, `medium()`, `heavy()`, `vibrate()`, `warning()` (double-light), `doubleLight()`. Exposed on `AppModel` as `appModel.haptic`. **Never call `HapticFeedback.*` directly.**
 - **`monetization.dart`**: Owns the persistent undo experiment bucket, optional Firebase configuration, event reporting and shared transition thresholds. [Release 1](../RELEASE_1.md) documents flags, defaults and events.
 - **`ad_service.dart`**: Handles consent, ad caches, undo variants, hint rewards, and exit and completed-match interstitials. Missing Android release IDs disable the corresponding bonus offer or fall back to the original exit or undo placement. See [Release 2](../RELEASE_2.md) for the placement map and device checks.
+- **Hint rendering** — Stockfish supplies the move. `ChessBoardWidget` draws `_SuggestionArrow` above `chessground` inside `IgnorePointer`. The painter tracks the move, board orientation and theme. The accent and outline have at least 9:1 contrast so one stroke reaches 3:1 against either square color. Legal move dots are configured separately in `ChessgroundAdapter`.
+- **Loading states** — Hint, Remove Ads, game status and main menu controls share [AppLoadingIndicator](../lib/views/components/shared/app_loading_indicator.dart). Its Material spinner scales the stroke with the requested size and uses the foreground color supplied by the control.
 - **Release 2 UI (1.1.0+20)**: Under `lib/views/components/`, see `chess_view/hint_button.dart` for human-turn Stockfish suggestions, `chess_view/match_result.dart` for replay, menu and ad-free review, and `shared/pro_offer.dart` for matching Hint and Undo dialogs. The existing `remove_ads` purchase permanently includes unlimited hints and undos and ad removal.
 - **Release status**: Analytics defaults off. Store pricing, mediation and production iOS ads require separate configuration. Daily puzzles, streaks and post-game engine analysis are roadmap ideas. Board review currently lets players inspect moves manually.
 - **`in_app_purchase_service.dart`**: Singleton managing `package:in_app_purchase` (via lazy `_iap` getter) for the non-consumable `remove_ads` product. Handles querying product metadata / localized price, initiating purchases via `buyNonConsumable`, processing purchase stream updates (resetting `_isPurchasePending = false` on empty lists, errors, and cancellations, and surfacing user-facing error messages via `consumePurchaseError()`), finishing transactions (`completePurchase`), restoring previous purchases, activating ad-free state, and silently reconciling/revoking refunded entitlements on Android startup (`syncPendingPurchases()` / `_revokeAdFree()`).
