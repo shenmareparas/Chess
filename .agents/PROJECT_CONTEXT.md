@@ -2,7 +2,7 @@
 
 ## Android Release 2 handoff
 
-**Build 20** — Android `com.shenmareparas.chess`, `1.1.0+20`. The previous build 19 was confirmed active in Open testing for unlimited testers in 178 countries and regions. Recheck the [track](https://play.google.com/console/u/0/developers/5625933656259473047/app/4975903409064618273/tracks/open-testing?releaseType=defaultReleases) and [Publishing overview](https://play.google.com/console/u/0/developers/5625933656259473047/app/4975903409064618273/publishing) before taking action or reporting availability. Production is outside this rollout.
+**Build 20** — Android `com.shenmareparas.chess`, `1.1.0+20`. Play Console confirmed one change sent for review and listed **Open testing → 20 (1.1.0) → Start full rollout** under **Changes in review**. The rollout targets 100% of the open track with release notes in all 19 locales. Managed publishing was off. Build 20 availability is unconfirmed. The previous build 19 was confirmed active in Open testing for unlimited testers in 178 countries and regions. Recheck the [track](https://play.google.com/console/u/0/developers/5625933656259473047/app/4975903409064618273/tracks/open-testing?releaseType=defaultReleases) and [Publishing overview](https://play.google.com/console/u/0/developers/5625933656259473047/app/4975903409064618273/publishing) before taking action or reporting availability. Production is outside this rollout.
 
 **Local verification** — Flutter analysis passed with 214 tests, five analytics-enabled tests and the 27-test release subset. The two subsets repeat tests from the default suite. Android debug and iOS simulator builds passed. Physical-device upgrades, real purchases and live Firebase delivery remain unverified.
 

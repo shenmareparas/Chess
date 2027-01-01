@@ -1,5 +1,9 @@
 # Chess Offline Pro • Android 1.1.0 (20)
 
+## Open testing submission
+
+Google Play accepted the signed build 20 app bundle for review with a 100% Open testing rollout and release notes in all 19 locales. The last observed status was **Changes in review**. See [Publishing overview](https://play.google.com/console/u/0/developers/5625933656259473047/app/4975903409064618273/publishing) for the current status. Production was unchanged.
+
 ## Build 20 changes
 
 - Preserve the live game while reviewing earlier moves and clear obsolete saves after undoing to the start.
