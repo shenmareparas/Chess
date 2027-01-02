@@ -1,0 +1,76 @@
+name: Editor verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: editor-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+# Three independent jobs, so the wait is the slowest one rather than their sum.
+jobs:
+  checks:
+    name: types, lint, unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test:unit
+  chrome:
+    name: chrome (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [dev, production]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install chrome --with-deps
+      - if: matrix.mode == 'production'
+        run: bun run build
+      - run: bun run test:e2e
+        env:
+          SCREENSHOTS_E2E_PRODUCTION: ${{ matrix.mode == 'production' && '1' || '0' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-e2e-${{ matrix.mode }}
+          # A passing job leaves out the exported ZIPs, about 95% of the upload.
+          path: |
+            .e2e/
+            ${{ job.status == 'success' && '!.e2e/results/**/downloads/**' || '' }}
+          include-hidden-files: true
+          retention-days: 7
+  browsers:
+    name: webkit, firefox
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install webkit firefox --with-deps
+      - run: bun run test:browsers
+        env:
+          REQUIRE_BROWSERS: "1"

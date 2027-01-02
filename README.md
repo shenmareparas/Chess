@@ -126,7 +126,7 @@ flutter test --dart-define=ENABLE_FIREBASE=true --dart-define=ENABLE_ANALYTICS=t
 flutter test -r expanded test/benchmarks/match_history.dart
 ```
 
-The [codebase audit](CODEBASE_AUDIT.md) includes regression results and host benchmark timings. The [CI workflow](.github/workflows/checks.yml) checks Flutter and the screenshot editor. Run `bun run typecheck` and `bun run build` inside `screenshots_editor/` after installing its locked dependencies.
+The [codebase audit](CODEBASE_AUDIT.md) includes regression results and host benchmark timings. Run `bun run typecheck` and `bun run build` inside `screenshots_editor/` after installing its locked dependencies.
 
 ## Match history and recovery
 
@@ -143,6 +143,8 @@ lib/
 ├── view_models/              # Settings commands and match history playback
 ├── logic/                    # ChessBoard, GameController, StockfishService, timers, audio, storage
 └── views/                    # MainMenuView, ChessView, SettingsView, PieceGuideView, components
+website/                      # Next.js static site (deployed via .github/workflows/pages.yml)
+screenshots_editor/           # Next.js screenshot editor (updated manually from upstream)
 ```
 
 ## License

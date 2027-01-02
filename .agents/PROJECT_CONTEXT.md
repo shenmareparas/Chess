@@ -8,7 +8,7 @@
 
 **Architecture** — Settings commands and history playback live in `lib/view_models/`. AppModel coordinates these through Provider. The controller owns a separate review board. Persist only the live line. TimerService charges monotonic elapsed time and EngineSearchQueue serializes Stockfish searches. See [implementation findings](../CODEBASE_AUDIT.md#implementation-update).
 
-**Privacy handoff** — Build 18 enabled Analytics automatically in the configured beta. Build 19 requires player opt-in. Settings → General contains the two legal links and, when configured, Usage Analytics. The website changes were pushed to `gh-pages` at `adecac4`. Live deployment was unverified at handoff. Play Console already pointed to GitHub Pages. Its target audience included ages 13–15 while the written policy said 16+. The intended audience remains unresolved.
+**Privacy handoff** — Build 18 enabled Analytics automatically in the configured beta. Build 19 requires player opt-in. Settings → General contains the two legal links and, when configured, Usage Analytics. Website sources previously lived on `gh-pages` (`adecac4`) and have now moved to `website/` on `main`, deploying via `.github/workflows/pages.yml` (Settings → Pages → Source: GitHub Actions). Play Console already pointed to GitHub Pages. Its target audience included ages 13–15 while the written policy said 16+. The intended audience remains unresolved.
 
 ## Play product and AdMob handoff
 
@@ -130,7 +130,7 @@ A feature-rich chess application built with **Flutter** and **chessground** (by 
 
 ### 4. Marketing & Screenshots (`screenshots_editor/`)
 
-A local Next.js web tool for designing and exporting App Store (iOS) and Google Play (Android) screenshots. Supports custom slide layouts (`two-devices`, `three-devices`), thin concentric bezels (notch toggleable), film noise overlay, per-element horizontal/vertical alignment, stage snap-centering, and real-time auto-save to `screenshots_editor/app-store-screenshots.json`. Runs on the full Bun runtime (`bun --bun`); start with `bun run dev` from within `screenshots_editor/`.
+A local Next.js 16.5.1 web tool for designing and exporting App Store (iOS) and Google Play (Android) screenshots, based on `ParthJadhav/app-store-screenshots` (`ed6801a`). Updated manually on request (no auto-sync workflow). Preserves `app-store-screenshots.json`, `public/app-icon.png`, `public/screenshots/`, and custom ported features: `two-devices`, `three-devices`, `feature-graphic-cards`, `deviceTertiary`/`screenshotTertiary`, 5 Chess themes + per-slide `themeId`, and `showCameraDot`/`thinBezels` schema fields. Start with `bun run dev` from within `screenshots_editor/`, and verify with `bun run typecheck` and `bun run build`.
 
 ---
 
@@ -158,4 +158,5 @@ A local Next.js web tool for designing and exporting App Store (iOS) and Google 
 | In-app purchases / remove ads | `lib/logic/in_app_purchase_service.dart` + `lib/views/components/main_menu_view/remove_ads_button.dart` |
 | Game persistence              | `lib/logic/game_state_storage.dart` + `AppModel.restoreGameState`                                       |
 | Themes                        | `lib/model/app_themes.dart` (board themes), `lib/model/piece_color_themes.dart` (piece colors), `lib/model/user_preferences.dart` (piece styles) |
-| Screenshot editor             | `screenshots_editor/` — run `bun run dev` (`bun --bun`) to test                                         |
+| Screenshot editor             | `screenshots_editor/` — run `bun run dev`, `bun run typecheck`, `bun run build` (Bun)                     |
+| Project website               | `website/` — Next.js static export deployed via `.github/workflows/pages.yml`                             |

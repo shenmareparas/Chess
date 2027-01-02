@@ -1,9 +1,12 @@
 "use client";
 import * as React from "react";
 import { Image as ImageIcon, Upload, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { didFail, img, setImage } from "@/lib/image-cache";
+import { didFail, img, readAsDataUrl, setImage } from "@/lib/image-cache";
 import { resolveScreenshot } from "@/lib/locale";
+import { uploadImage } from "@/lib/upload-image";
+import { UPLOADED_ASSETS, UPLOAD_ERRORS } from "@/lib/uploaded-assets";
 
 type Props = {
   label: string;
@@ -12,78 +15,62 @@ type Props = {
   onChange: (v: string) => void;
 };
 
-const ACCEPTED = ["image/png", "image/jpeg"];
+const { types, maxBytes, maxPixels } = UPLOADED_ASSETS.image;
 
-async function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
+// Clipboard and picker imports use the same limits, validation and disk fallback.
+export async function importImage(file: File, current: () => boolean, onSaving?: () => void) {
+  if (!Object.values(types).includes(file.type)) throw new Error("Use PNG or JPG (App Store rejects other formats)");
+  if (file.size > maxBytes) throw new Error(UPLOAD_ERRORS.imageTooLarge);
+  const dataUrl = await readAsDataUrl(file).catch(() => { throw new Error("Failed to read file"); });
+  if (!current()) return;
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode().catch(() => { throw new Error(UPLOAD_ERRORS.imageCorrupt); });
+  const { naturalWidth: w, naturalHeight: h } = image;
+  if (!w || !h || w * h > maxPixels) throw new Error(UPLOAD_ERRORS.imageCorrupt);
+  if (!current()) return;
+  onSaving?.();
+  const src = await uploadImage(dataUrl, current, () => {
+    toast("Can't reach the editor's server", { id: "upload-retry", description: "Still trying to save the image. You can keep working." });
   });
-}
-
-async function uploadDataUrl(dataUrl: string): Promise<string | null> {
-  try {
-    const resp = await fetch("/api/upload", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ dataUrl }),
-    });
-    if (!resp.ok) return null;
-    const json = (await resp.json()) as { ok: boolean; path?: string };
-    return json.ok && json.path ? json.path : null;
-  } catch {
-    return null;
-  }
+  if (!src || !current()) return;
+  setImage(src, dataUrl, { w, h });
+  return { src, w, h };
 }
 
 export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
+  const requestId = React.useRef(0);
+  React.useEffect(() => () => { requestId.current += 1; }, []);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);
 
-  React.useEffect(() => {
+  // A message about one screenshot must not linger on the next one.
+  const shown = `${locale}\n${value}`;
+  const [errorFor, setErrorFor] = React.useState(shown);
+  if (errorFor !== shown) {
+    setErrorFor(shown);
     setError(null);
-  }, [value, locale]);
+  }
 
   async function handleFile(file: File) {
-    setError(null);
-    if (!ACCEPTED.includes(file.type)) {
-      setError("Use PNG or JPG (App Store rejects other formats)");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setError("Image too large (>8MB)");
-      return;
-    }
-    let dataUrl: string;
-    try {
-      dataUrl = await fileToDataUrl(file);
-    } catch {
-      setError("Failed to read file");
-      return;
-    }
-    // Try to persist to disk so the screenshot survives a git clone.
-    // If the upload endpoint is unreachable (e.g. static export), fall back
-    // to the inline data URI — still works in the current session.
-    setUploading(true);
-    const uploadedPath = await uploadDataUrl(dataUrl);
+    const request = ++requestId.current;
     setUploading(false);
-    if (uploadedPath) {
-      setImage(uploadedPath, dataUrl);
-      onChange(uploadedPath);
-    } else {
-      setImage(dataUrl, dataUrl);
-      onChange(dataUrl);
+    setError(null);
+    try {
+      const result = await importImage(file, () => request === requestId.current, () => setUploading(true));
+      if (result && request === requestId.current) onChange(result.src);
+    } catch (error) {
+      if (request === requestId.current) setError(error instanceof Error ? error.message : "Image upload failed");
+    } finally {
+      if (request === requestId.current) setUploading(false);
     }
   }
 
   const hasValue = !!value;
   const isData = hasValue && value.startsWith("data:");
-  const resolvedValue =
-    hasValue && !isData && locale ? resolveScreenshot(value, locale) : value;
+  const resolvedValue = hasValue && !isData && locale ? resolveScreenshot(value, locale) : value;
   const previewSrc = isData ? value : hasValue ? img(resolvedValue) : "";
   // Only flag "image not found" when the path is a real URL that we tried and failed.
   const knownMissing = hasValue && !isData && didFail(resolvedValue);
@@ -96,12 +83,10 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         : value.replace(/^.*\/(?=[^/]+\/[^/]+$)/, "…/");
 
   return (
-    <div className="space-y-1">
+    <div className="stack-1">
       <div
         className={`flex items-center gap-3 rounded-md border p-2 transition-colors ${
-          dragging
-            ? "border-primary bg-accent ring-2 ring-primary/30"
-            : "border-input"
+          dragging ? "border-primary bg-accent ring-2 ring-primary/30" : "border-input"
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -119,7 +104,6 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
       >
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
           {previewSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={previewSrc}
               alt=""
@@ -133,14 +117,14 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-xs font-medium">{label}</span>
-          <span className="truncate text-[10px] text-muted-foreground">
+          <span className="truncate text-xs text-muted-foreground">
             {dragging ? "Drop to upload" : valueLabel}
           </span>
         </div>
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg"
+          accept={Object.values(types).join(",")}
           className="hidden"
           onChange={async (e) => {
             const input = e.currentTarget;
@@ -166,6 +150,8 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
             size="icon"
             className="h-8 w-8"
             onClick={() => {
+              requestId.current += 1;
+              setUploading(false);
               onChange("");
               setError(null);
             }}
@@ -177,11 +163,9 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         )}
       </div>
       {error ? (
-        <p className="text-[11px] text-destructive">{error}</p>
+        <p className="text-xs text-destructive">{error}</p>
       ) : knownMissing ? (
-        <p className="text-[11px] text-destructive">
-          Image not found at {resolvedValue}
-        </p>
+        <p className="text-xs text-destructive">Image not found at {resolvedValue}</p>
       ) : null}
     </div>
   );
