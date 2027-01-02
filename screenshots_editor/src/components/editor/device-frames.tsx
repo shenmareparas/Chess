@@ -68,7 +68,7 @@ function Capture({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
-function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
+function AndroidPhone({ src, style, hideEmpty, showCameraDot = false }: FrameProps & { showCameraDot?: boolean }) {
   const resolved = img(src);
   return (
     <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.android, ...style }}>
@@ -83,28 +83,30 @@ function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
           overflow: "hidden",
         }}
       >
+        {showCameraDot && (
+          <div
+            style={{
+              position: "absolute",
+              top: "1.5%",
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: "3%",
+              height: "1.4%",
+              borderRadius: "50%",
+              background: "#0d0d0f",
+              border: "1px solid rgba(255,255,255,0.06)",
+              zIndex: 20,
+            }}
+          />
+        )}
         <div
           style={{
             position: "absolute",
-            top: "1.5%",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "3%",
-            height: "1.4%",
-            borderRadius: "50%",
-            background: "#0d0d0f",
-            border: "1px solid rgba(255,255,255,0.06)",
-            zIndex: 20,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: "3.5%",
-            top: "2%",
-            width: "93%",
-            height: "96%",
-            borderRadius: "5.5% / 2.6%",
+            left: "1.5%",
+            top: "0.7%",
+            width: "97%",
+            height: "98.6%",
+            borderRadius: "6.8% / 3.4%",
             overflow: "hidden",
             background: "#000",
           }}
@@ -113,7 +115,7 @@ function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
             <img
               src={resolved}
               alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
               draggable={false}
             />
           ) : hideEmpty ? null : (
@@ -125,7 +127,7 @@ function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
-function AndroidTabletP({ src, style, hideEmpty }: FrameProps) {
+function AndroidTabletP({ src, style, hideEmpty, showCameraDot = false }: FrameProps & { showCameraDot?: boolean }) {
   const resolved = img(src);
   return (
     <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.tabletPortrait, ...style }}>
@@ -140,27 +142,29 @@ function AndroidTabletP({ src, style, hideEmpty }: FrameProps) {
           overflow: "hidden",
         }}
       >
+        {showCameraDot && (
+          <div
+            style={{
+              position: "absolute",
+              top: "1.2%",
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: "1.4%",
+              height: "0.88%",
+              borderRadius: "50%",
+              background: "#0d0d0f",
+              zIndex: 20,
+            }}
+          />
+        )}
         <div
           style={{
             position: "absolute",
-            top: "1.2%",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "1.4%",
-            height: "0.88%",
-            borderRadius: "50%",
-            background: "#0d0d0f",
-            zIndex: 20,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: "3.5%",
-            top: "2.2%",
-            width: "93%",
-            height: "95.6%",
-            borderRadius: "2.5% / 1.6%",
+            left: "1.5%",
+            top: "0.9%",
+            width: "97%",
+            height: "98.2%",
+            borderRadius: "3.1% / 1.9%",
             overflow: "hidden",
             background: "#000",
           }}
@@ -169,7 +173,7 @@ function AndroidTabletP({ src, style, hideEmpty }: FrameProps) {
             <img
               src={resolved}
               alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
               draggable={false}
             />
           ) : hideEmpty ? null : (
@@ -181,7 +185,7 @@ function AndroidTabletP({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
-function AndroidTabletL({ src, style, hideEmpty }: FrameProps) {
+function AndroidTabletL({ src, style, hideEmpty, showCameraDot = false }: FrameProps & { showCameraDot?: boolean }) {
   const resolved = img(src);
   return (
     <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.tabletLandscape, ...style }}>
@@ -196,27 +200,29 @@ function AndroidTabletL({ src, style, hideEmpty }: FrameProps) {
           overflow: "hidden",
         }}
       >
+        {showCameraDot && (
+          <div
+            style={{
+              position: "absolute",
+              left: "1.2%",
+              top: "50%",
+              transform: "translateY(-50%)",
+              width: "0.88%",
+              height: "1.4%",
+              borderRadius: "50%",
+              background: "#0d0d0f",
+              zIndex: 20,
+            }}
+          />
+        )}
         <div
           style={{
             position: "absolute",
-            left: "1.2%",
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: "0.88%",
-            height: "1.4%",
-            borderRadius: "50%",
-            background: "#0d0d0f",
-            zIndex: 20,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: "2.2%",
-            top: "3.5%",
-            width: "95.6%",
-            height: "93%",
-            borderRadius: "1.6% / 2.5%",
+            left: "0.9%",
+            top: "1.5%",
+            width: "98.2%",
+            height: "97%",
+            borderRadius: "1.9% / 3.1%",
             overflow: "hidden",
             background: "#000",
           }}
@@ -225,7 +231,7 @@ function AndroidTabletL({ src, style, hideEmpty }: FrameProps) {
             <img
               src={resolved}
               alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
               draggable={false}
             />
           ) : hideEmpty ? null : (

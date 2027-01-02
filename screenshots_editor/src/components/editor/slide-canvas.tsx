@@ -383,6 +383,80 @@ const SlideBackground = React.memo(function SlideBackground({
 }) {
   const inverted = !!slide.inverted;
   const colors = slideColors(theme, slide);
+  const isCustomThemesSlide = slide.id === "s_chess_3";
+
+  if (isCustomThemesSlide && !slide.backgroundColor) {
+    return (
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          overflow: "hidden",
+          color: colors.fg,
+          background: "linear-gradient(90deg, #0B0E14 0%, #0F1B15 50%, #0F070C 100%)",
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage: `radial-gradient(circle, ${theme.fg}18 1.5px, transparent 1.5px)`,
+            backgroundSize: `${cW * 0.035}px ${cW * 0.035}px`,
+            opacity: 0.6,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "radial-gradient(circle, transparent 30%, rgba(0, 0, 0, 0.28) 160%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: "-10%",
+            top: "50%",
+            width: "50%",
+            aspectRatio: "1 / 1",
+            borderRadius: "50%",
+            background: "#5B9CF8",
+            filter: `blur(${cW * 0.08}px)`,
+            opacity: 0.25,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: "35%",
+            top: "50%",
+            width: "45%",
+            aspectRatio: "1 / 1",
+            borderRadius: "50%",
+            background: "#E0B634",
+            filter: `blur(${cW * 0.08}px)`,
+            opacity: 0.22,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: "80%",
+            top: "50%",
+            width: "50%",
+            aspectRatio: "1 / 1",
+            borderRadius: "50%",
+            background: "#E5B2B8",
+            filter: `blur(${cW * 0.08}px)`,
+            opacity: 0.25,
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
@@ -405,6 +479,26 @@ const SlideBackground = React.memo(function SlideBackground({
         dark={isDarkColor(slide.backgroundColor || (inverted ? theme.bgAlt : theme.bg))}
         inverted={inverted && !slide.backgroundColor}
         blobsInverted={inverted}
+      />
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: `radial-gradient(circle, ${theme.fg}18 1.5px, transparent 1.5px)`,
+          backgroundSize: `${cW * 0.035}px ${cW * 0.035}px`,
+          opacity: 0.6,
+          pointerEvents: "none",
+        }}
+      />
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "radial-gradient(circle, transparent 30%, rgba(0, 0, 0, 0.28) 160%)",
+          pointerEvents: "none",
+        }}
       />
     </div>
   );

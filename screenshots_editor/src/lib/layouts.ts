@@ -133,28 +133,31 @@ function getDefaultRects(
           height: (deviceW * 0.9) / frameAspect,
         },
       };
-    case "three-devices":
+    case "three-devices": {
+      const w = deviceW * 0.85;
+      const h = w / frameAspect;
       return {
         caption: { x: cW * 0.08, y: cH * 0.05, width: capW, height: capH, align: "center" },
         deviceSecondary: {
           x: -cW * 0.12,
-          y: cH - (smallW * 0.85) / frameAspect - cH * 0.02,
-          width: smallW * 0.85,
-          height: (smallW * 0.85) / frameAspect,
+          y: cH - h - cH * 0.02,
+          width: w,
+          height: h,
         },
         deviceTertiary: {
-          x: cW - smallW * 0.85 + cW * 0.12,
-          y: cH - (smallW * 0.85) / frameAspect - cH * 0.02,
-          width: smallW * 0.85,
-          height: (smallW * 0.85) / frameAspect,
+          x: cW - w + cW * 0.12,
+          y: cH - h - cH * 0.02,
+          width: w,
+          height: h,
         },
         device: {
-          x: (cW - deviceW * 0.85) / 2,
-          y: cH - (deviceW * 0.85) / frameAspect - cH * 0.01,
-          width: deviceW * 0.85,
-          height: (deviceW * 0.85) / frameAspect,
+          x: (cW - w) / 2,
+          y: cH - h - cH * 0.01,
+          width: w,
+          height: h,
         },
       };
+    }
     case "no-device":
       return {
         caption: {

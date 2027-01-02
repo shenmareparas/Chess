@@ -1,7 +1,8 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "appName": "Chess",
   "themeId": "forest-mint",
+  "fontId": "template-default",
   "connectedCanvas": true,
   "locales": [
     "en"
@@ -89,6 +90,14 @@
         "transforms": {
           "deviceSecondary": {
             "x": -129.5999999999999,
+            "y": 631.8736599423636,
+            "width": 576.7967723342939,
+            "height": 1249.7263400576367,
+            "rotation": 0,
+            "zIndex": 2
+          },
+          "deviceTertiary": {
+            "x": 632.803227665706,
             "y": 631.8736599423636,
             "width": 576.7967723342939,
             "height": 1249.7263400576367,
@@ -227,5 +236,6 @@
     "feature-graphic": []
   },
   "showCameraDot": false,
-  "thinBezels": true
+  "thinBezels": true,
+  "tabletOrientation": "portrait"
 }

@@ -4,6 +4,9 @@ const nextConfig = {
   // Next 16.3+ otherwise writes AGENTS.md / CLAUDE.md into every scaffolded
   // project on first `dev`, leaving a dirty tree before anything is edited.
   agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   devIndicators: false,
   // Slides use plain <img>, so nothing calls the image optimiser. Turning it
   // off removes the /_next/image endpoint rather than leaving it unused.

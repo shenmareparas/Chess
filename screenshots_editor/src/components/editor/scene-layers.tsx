@@ -60,7 +60,9 @@ export function SceneBackdrop(props: BackdropProps) {
   const offset = span ? -index * cW : 0;
   const baseFill =
     scene.backdrop === "gradient"
-      ? `linear-gradient(160deg, ${base} 0%, ${shade(base, props.inverted ? -8 : -6)} 100%)`
+      ? !props.inverted && props.theme.bgGrad && base === props.theme.bg
+        ? `linear-gradient(160deg, ${base} 0%, ${props.theme.bgGrad} 100%)`
+        : `linear-gradient(160deg, ${base} 0%, ${shade(base, props.inverted ? -8 : -6)} 100%)`
       : base;
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", background: baseFill, pointerEvents: "none" }}>
